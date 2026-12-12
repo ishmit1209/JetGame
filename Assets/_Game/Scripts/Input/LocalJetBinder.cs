@@ -1,4 +1,5 @@
 using JetCombat.Camera;
+using JetCombat.Camera;
 using JetCombat.Damage;
 using JetCombat.Flight;
 using JetCombat.Settings;
@@ -18,6 +19,7 @@ namespace JetCombat.Input
         [Header("Local Client Systems")]
         [SerializeField] private PlayerJetInput playerInput;
         [SerializeField] private JetCameraController cameraController;
+        [SerializeField] private CameraModeController cameraModeController;
         [SerializeField] private TargetingCameraController targetingCameraController;
         [SerializeField] private FighterHUDController hudController;
         [SerializeField] private DamageDebugController damageDebugController;
@@ -96,7 +98,10 @@ namespace JetCombat.Input
 
             if (cockpitAnchor == null)
             {
-                cockpitAnchor = jet.transform.Find("CockpitAnchor") ?? jet.transform;
+                JetAttachmentPoints attachmentPoints = jet.GetComponentInChildren<JetAttachmentPoints>();
+                cockpitAnchor = attachmentPoints != null && attachmentPoints.cockpitCam != null
+                    ? attachmentPoints.cockpitCam
+                    : jet.transform.Find("CockpitCam") ?? jet.transform.Find("CockpitAnchor") ?? jet.transform;
             }
 
             if (playerInput != null)
@@ -121,6 +126,19 @@ namespace JetCombat.Input
                     Resources.FindObjectsOfTypeAll<UnityEngine.InputSystem.InputActionAsset>().Length > 0 ? Resources.FindObjectsOfTypeAll<UnityEngine.InputSystem.InputActionAsset>()[0] : null);
                 targetingCameraController.Bind(jet);
                 if (playerInput != null) playerInput.BindTargetingCamera(targetingCameraController);
+            }
+
+            if (cameraModeController == null && cameraController != null)
+            {
+                cameraModeController = cameraController.GetComponent<CameraModeController>()
+                    ?? cameraController.gameObject.AddComponent<CameraModeController>();
+            }
+            if (cameraModeController != null)
+            {
+                cameraModeController.Configure(jet, cockpitAnchor,
+                    playerInput != null ? playerInput.InputActions : null,
+                    cameraController, targetingCameraController);
+                if (playerInput != null) playerInput.BindCameraModeController(cameraModeController);
             }
 
             if (hudController != null)
@@ -172,6 +190,7 @@ namespace JetCombat.Input
             }
             boundJet = null;
             if (playerInput != null) playerInput.Unbind();
+            if (playerInput != null) playerInput.BindCameraModeController(null);
             if (cameraController != null) cameraController.Unbind();
             if (targetingCameraController != null) targetingCameraController.Unbind();
             if (hudController != null) hudController.Unbind();

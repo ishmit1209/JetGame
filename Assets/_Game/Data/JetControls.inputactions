@@ -87,6 +87,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "CameraModeToggle",
+                    "type": "Button",
+                    "id": "b6d0d5b0-1111-4000-8000-000000000060",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Fire",
                     "type": "Button",
                     "id": "b6d0d5b0-1111-4000-8000-000000000018",
@@ -569,12 +578,12 @@
                 },
                 {
                     "name": "",
-                    "id": "b6d0d5b0-2222-4000-8000-000000000027",
+                    "id": "b6d0d5b0-2222-4000-8000-000000000061",
                     "path": "<Keyboard>/v",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
-                    "action": "Camera",
+                    "action": "CameraModeToggle",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -585,7 +594,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "Camera",
+                    "action": "CameraModeToggle",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -596,7 +605,18 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Joystick",
-                    "action": "Camera",
+                    "action": "CameraModeToggle",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "b6d0d5b0-2222-4000-8000-000000000062",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
+                    "action": "CameraModeToggle",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

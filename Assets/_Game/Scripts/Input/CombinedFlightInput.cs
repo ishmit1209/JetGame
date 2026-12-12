@@ -198,6 +198,7 @@ namespace JetCombat.Input
                 if (max - axis.center > 0.0001f) axis.max = max;
                 if (axis.center - min > 0.0001f) axis.min = min;
                 axis.hasMoved = false;
+                PlayerPrefs.SetInt(axis.prefKey + ".guided", 1);
             }
             for (int i = 0; i < 4; i++)
             {
@@ -206,6 +207,7 @@ namespace JetCombat.Input
                 if (calibration.center - guidedSerialMin[i] > 0.0001f) calibration.min = guidedSerialMin[i];
                 calibration.hasMoved = false;
                 serialCalibration[i] = calibration;
+                PlayerPrefs.SetInt(SerialPrefKey((SerialAxis)i) + ".guided", 1);
                 SyncSerialMapping((SerialAxis)i, calibration);
             }
             guidedCalibration = false;
@@ -388,6 +390,7 @@ namespace JetCombat.Input
                 PlayerPrefs.DeleteKey(axes[i].prefKey + ".max");
                 PlayerPrefs.DeleteKey(axes[i].prefKey + ".seenMin");
                 PlayerPrefs.DeleteKey(axes[i].prefKey + ".seenMax");
+                PlayerPrefs.DeleteKey(axes[i].prefKey + ".guided");
                 InitializeCalibration(axes[i], true);
             }
             if (serial != null && serial.Connected)
@@ -410,6 +413,7 @@ namespace JetCombat.Input
                     PlayerPrefs.SetFloat(key + ".max", calibration.max);
                     PlayerPrefs.SetFloat(key + ".seenMin", calibration.seenMin);
                     PlayerPrefs.SetFloat(key + ".seenMax", calibration.seenMax);
+                    PlayerPrefs.DeleteKey(key + ".guided");
                 }
                 for (int i = 0; i < Enum.GetValues(typeof(FlightAxisAction)).Length; i++)
                 {
@@ -518,6 +522,12 @@ namespace JetCombat.Input
                     seenMin = PlayerPrefs.GetFloat(key + ".seenMin", defaultCenter),
                     seenMax = PlayerPrefs.GetFloat(key + ".seenMax", defaultCenter)
                 };
+                if (PlayerPrefs.GetInt(key + ".guided", 0) == 0 && serialCalibration[i].max - serialCalibration[i].min <
+                    (axis == SerialAxis.Throttle ? 1f : 2f) * 0.8f)
+                {
+                    serialCalibration[i].min = defaultMin;
+                    serialCalibration[i].max = 1f;
+                }
             }
         }
 
@@ -672,6 +682,16 @@ namespace JetCombat.Input
                 axis.max = PlayerPrefs.GetFloat(axis.prefKey + ".max", raw);
                 axis.seenMin = PlayerPrefs.GetFloat(axis.prefKey + ".seenMin", raw);
                 axis.seenMax = PlayerPrefs.GetFloat(axis.prefKey + ".seenMax", raw);
+                // Reject stale auto-calibration that captured only the plateau portion of an axis.
+                // Explicit guided calibration can still intentionally establish asymmetric ranges.
+                InferInitialRange(axis.control, raw, out float expectedMin, out float expectedMax);
+                float expectedSpan = Mathf.Max(0.0001f, expectedMax - expectedMin);
+                bool explicitlyGuided = PlayerPrefs.GetInt(axis.prefKey + ".guided", 0) != 0;
+                if (!explicitlyGuided && axis.max - axis.min < expectedSpan * 0.8f)
+                {
+                    axis.min = expectedMin;
+                    axis.max = expectedMax;
+                }
             }
             else
             {

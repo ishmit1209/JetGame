@@ -205,16 +205,22 @@ namespace JetCombat.Input
             // 4) Roll command from (desiredBank - currentBank) + measured roll-rate damper (+ because +Roll produces -Z angVel) + slew limit
             float bankError = Mathf.DeltaAngle(currentBank, desiredBank);
             float bankSmallScale = 0.4f + 0.6f * Mathf.Clamp01(Mathf.Abs(bankError) / 20f);
-            float targetRoll = Mathf.Clamp(bankError * rollGain * bankSmallScale + rollRateDeg * rollDamper, -1f, 1f);
+            float rateDamping = Mathf.Clamp(rollRateDeg * rollDamper, -0.45f, 0.45f);
+            float targetRoll = Mathf.Clamp(bankError * rollGain * bankSmallScale + rateDamping, -1f, 1f);
             outRoll = Mathf.MoveTowards(outRoll, targetRoll, rollSlew * dt);
 
             // 5) Pitch & yaw with near-target taper, G-limit, turn-rate limit, and measured rate damping
             float pitchScale = 0.35f + 0.65f * Mathf.Clamp01(Mathf.Abs(pitchErrDeg) / 15f);
             float yawScale = 0.35f + 0.65f * Mathf.Clamp01(Mathf.Abs(horizErrDeg) / 15f);
 
-            float gLimitScale = 1f - Mathf.InverseLerp(maxG * 0.75f, maxG, Mathf.Abs(jet.GForce));
-            float pitchRateScale = 1f - Mathf.InverseLerp(maxTurnRate * 0.75f, maxTurnRate, Mathf.Abs(localAngVelDeg.x));
-            float yawRateScale = 1f - Mathf.InverseLerp(maxTurnRate * 0.75f, maxTurnRate, Mathf.Abs(localAngVelDeg.y));
+            // Preserve meaningful authority at high load/rate so a full mouse deflection
+            // still produces a sharp turn, while retaining damping and smooth slew limits.
+            float gLimitScale = Mathf.Lerp(0.35f, 1f,
+                1f - Mathf.InverseLerp(maxG * 0.75f, maxG, Mathf.Abs(jet.GForce)));
+            float pitchRateScale = Mathf.Lerp(0.35f, 1f,
+                1f - Mathf.InverseLerp(maxTurnRate * 0.75f, maxTurnRate, Mathf.Abs(localAngVelDeg.x)));
+            float yawRateScale = Mathf.Lerp(0.35f, 1f,
+                1f - Mathf.InverseLerp(maxTurnRate * 0.75f, maxTurnRate, Mathf.Abs(localAngVelDeg.y)));
 
             float targetPitch = (pitchErrDeg * pitchGain * pitchScale - localAngVelDeg.x * pitchDamper)
                                 * Mathf.Clamp01(gLimitScale) * Mathf.Clamp01(pitchRateScale);
@@ -248,7 +254,8 @@ namespace JetCombat.Input
 
             float targetPitch = Mathf.Clamp(-localAngVelDeg.x * pitchDamper, -0.35f, 0.35f);
             float targetYaw = Mathf.Clamp(-localAngVelDeg.y * yawDamper, -0.35f, 0.35f);
-            float targetRoll = Mathf.Clamp(-currentBank * (rollGain * 0.35f) + rollRateDeg * rollDamper, -1f, 1f);
+            float targetRoll = Mathf.Clamp(-currentBank * (rollGain * 0.35f) +
+                                           Mathf.Clamp(rollRateDeg * rollDamper, -0.45f, 0.45f), -1f, 1f);
 
             outPitch = Mathf.MoveTowards(outPitch, targetPitch, rollSlew * 1.5f * dt);
             outYaw = Mathf.MoveTowards(outYaw, targetYaw, rollSlew * 1.5f * dt);

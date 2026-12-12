@@ -73,6 +73,7 @@ namespace JetCombat.Input
         private bool manualLockModeActive;
         private Vector2 manualPointerScreenPos;
         private TargetingCameraController targetingCamera;
+        private CameraModeController cameraModeController;
         private int lastFiredHardpointIndex = -1;
         private bool rmbHeld;
         private float rmbDownTime;
@@ -84,6 +85,7 @@ namespace JetCombat.Input
         private int lastWeaponDisplayCount = -1;
 
         public SecondaryWeaponCategory SelectedCategory => selectedCategory;
+        public InputActionAsset InputActions => inputActions;
         public MissileSeekerMode SelectedSeekerMode => selectedSeekerMode;
         public bool LockSystemEnabled => lockSystemEnabled;
         public bool ManualLockModeActive => manualLockModeActive;
@@ -302,6 +304,11 @@ namespace JetCombat.Input
             if (targetingCamera != null) targetingCamera.SetTargetingActive(manualLockModeActive);
         }
 
+        public void BindCameraModeController(CameraModeController controller)
+        {
+            cameraModeController = controller;
+        }
+
         public void SetManualLockMode(bool active)
         {
             if (manualLockModeActive == active) return;
@@ -312,6 +319,8 @@ namespace JetCombat.Input
                 manualPointerScreenPos = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
             }
             SetSuppressMouseAim(manualLockModeActive);
+            if (cameraModeController != null)
+                cameraModeController.SetMode(manualLockModeActive ? CameraMode.Targeting : CameraMode.External);
             if (targetingCamera != null) targetingCamera.SetTargetingActive(manualLockModeActive);
             UpdateSeekerActiveState();
         }

@@ -30,6 +30,7 @@
 | Key | What it does |
 |---|---|
 | `V` | Cycle external and cockpit |
+| `Tab` | Cycle external and cockpit |
 | `Right Mouse` | Hold orbit, click unlock |
 | `Scroll Wheel` | Zoom camera in and out |
 

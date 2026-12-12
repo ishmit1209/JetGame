@@ -10,7 +10,8 @@ namespace JetCombat.Camera
     public enum CameraMode
     {
         External = 0,
-        Cockpit = 1
+        Cockpit = 1,
+        Targeting = 2
     }
 
     /// <summary>
@@ -90,6 +91,18 @@ namespace JetCombat.Camera
 
             flightController = jet;
             cockpitAnchor = anchor;
+            if (cockpitCamera == null)
+            {
+                CinemachineCamera[] cameras = GetComponentsInChildren<CinemachineCamera>(true);
+                for (int i = 0; i < cameras.Length; i++)
+                {
+                    if (cameras[i] != chaseCamera && cameras[i].name.IndexOf("cockpit", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        cockpitCamera = cameras[i];
+                        break;
+                    }
+                }
+            }
             playerInput = input;
 
             if (playerInput != null)
@@ -310,7 +323,9 @@ namespace JetCombat.Camera
 
             if (cockpitCamera != null)
             {
-                cockpitCamera.Priority = currentMode == CameraMode.Cockpit ? activePriority : inactivePriority;
+                // Manual targeting uses priority 30; cockpit must win while selected.
+                int cockpitPriority = Mathf.Max(activePriority + 10, 40);
+                cockpitCamera.Priority = currentMode == CameraMode.Cockpit ? cockpitPriority : inactivePriority;
             }
 
             if (freeLookCamera != null)
