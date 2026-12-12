@@ -1,4 +1,5 @@
 using JetCombat.Weapons;
+using JetCombat.Enemies;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -148,6 +149,8 @@ namespace JetCombat.UI
                     if (e != null && e.LockedTarget == radarTarget) return RwrThreatType.RadarTrack;
                 }
             }
+
+            if (GroundEnemyVehicle.RadarPlayerDetected) return RwrThreatType.RadarTrack;
 
             return RwrThreatType.None;
         }

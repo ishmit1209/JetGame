@@ -5,6 +5,7 @@ using JetCombat.Flight;
 using JetCombat.Input;
 using JetCombat.UI;
 using JetCombat.Weapons;
+using JetCombat.Enemies;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -108,6 +109,17 @@ namespace JetCombat.Missions
                 sum += playerDamage.GetCondition(JetPartType.Tail);
                 return Mathf.Clamp((1f - sum / 5f) * 100f, 0f, 100f);
             }
+        }
+
+        public void RegisterGroundTarget(GroundTarget target)
+        {
+            if (target == null) return;
+            for (int i = 0; i < sceneGroundTargets.Length; i++) if (sceneGroundTargets[i] == target) return;
+            System.Array.Resize(ref sceneGroundTargets, sceneGroundTargets.Length + 1);
+            System.Array.Resize(ref lastGroundHealth, sceneGroundTargets.Length);
+            sceneGroundTargets[sceneGroundTargets.Length - 1] = target;
+            lastGroundHealth[lastGroundHealth.Length - 1] = target.Health;
+            if (activeMission != null && activeMission.missionType == MissionType.Destroy) requiredGroundCount++;
         }
 
         private void Awake()
