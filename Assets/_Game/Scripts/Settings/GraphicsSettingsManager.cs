@@ -6,13 +6,27 @@ using UnityEngine.Rendering.Universal;
 
 namespace JetCombat.Settings
 {
+    public enum EnemyDifficulty
+    {
+        Easy = 0,
+        Normal = 1,
+        Hard = 2
+    }
+
     /// <summary>
-    /// Applies GraphicsSettingsData presets (Low, Medium, High, Ultra) to Terrains and URP shadow distance.
+    /// Applies GraphicsSettingsData presets (Low, Medium, High, Ultra) to Terrains and URP shadow distance,
+    /// and stores global EnemyDifficulty (Easy, Normal, Hard).
     /// </summary>
     public class GraphicsSettingsManager : MonoBehaviour
     {
+        public static EnemyDifficulty CurrentEnemyDifficulty { get; private set; } = EnemyDifficulty.Normal;
+        public static float EnemyDamageMultiplier => CurrentEnemyDifficulty switch { EnemyDifficulty.Easy => 0.5f, EnemyDifficulty.Hard => 1.5f, _ => 1f };
+        public static float EnemySpreadMultiplier => CurrentEnemyDifficulty switch { EnemyDifficulty.Easy => 1.5f, EnemyDifficulty.Hard => 0.7f, _ => 1f };
+        public static float EnemyFireRateMultiplier => CurrentEnemyDifficulty switch { EnemyDifficulty.Easy => 0.75f, EnemyDifficulty.Hard => 1.3f, _ => 1f };
+
         [SerializeField] private GraphicsSettingsData settingsData;
         [SerializeField] private GraphicsQualityLevel currentLevel = GraphicsQualityLevel.Medium;
+        [SerializeField] private EnemyDifficulty enemyDifficulty = EnemyDifficulty.Normal;
 
         public GraphicsQualityLevel CurrentLevel => currentLevel;
         public GraphicsPreset CurrentPreset => settingsData != null ? settingsData.GetPreset(currentLevel) : default;
@@ -20,7 +34,20 @@ namespace JetCombat.Settings
 
         private void Start()
         {
+            CurrentEnemyDifficulty = enemyDifficulty;
             ApplyQualityLevel(currentLevel);
+        }
+
+        public void CycleEnemyDifficulty()
+        {
+            EnemyDifficulty next = (EnemyDifficulty)(((int)enemyDifficulty + 1) % 3);
+            ApplyEnemyDifficulty(next);
+        }
+
+        public void ApplyEnemyDifficulty(EnemyDifficulty difficulty)
+        {
+            enemyDifficulty = difficulty;
+            CurrentEnemyDifficulty = difficulty;
         }
 
         private void Update()

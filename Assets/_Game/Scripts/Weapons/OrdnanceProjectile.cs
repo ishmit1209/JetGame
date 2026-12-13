@@ -56,9 +56,29 @@ namespace JetCombat.Weapons
         private bool switchedToCoastSmoke;
         private string damageSourceReason;
         private string damageSourceObject;
+        private float overrideExplosionEnergy = -1f;
 
+        public bool IsAiMissile => damageSourceReason == "AI missile";
         public RadarTarget LockedRadarTarget => launched && !exploded && isRadarMissile && decoyChaff == null ? currentRadarTarget : null;
         public HeatSource LockedHeatTarget => launched && !exploded && !isBomb && !isRocket && !isRadarMissile ? currentTarget : null;
+
+        public void SetOverrideExplosionEnergy(float energy) => overrideExplosionEnergy = energy;
+
+        public void ConfigureEnemyTrailScale(float sizeMult, float lifeMult)
+        {
+            if (fireTrail != null)
+            {
+                var main = fireTrail.main;
+                main.startSizeMultiplier *= sizeMult;
+                main.startLifetimeMultiplier *= lifeMult;
+            }
+            if (smokeTrail != null)
+            {
+                var main = smokeTrail.main;
+                main.startSizeMultiplier *= sizeMult;
+                main.startLifetimeMultiplier *= lifeMult;
+            }
+        }
 
         public void SetDamageSource(string reason, string sourceObj)
         {
@@ -720,11 +740,13 @@ namespace JetCombat.Weapons
                 : (isBomb
                     ? (loadoutData != null ? loadoutData.bombExplosionRadius : 210f)
                     : (missileData != null ? missileData.explosionRadius : 70f));
-            float energy = isRocket
-                ? (rocketData != null ? rocketData.explosionEnergy : 180f)
-                : (isBomb
-                    ? (loadoutData != null ? loadoutData.bombExplosionEnergy : 600f)
-                    : (missileData != null ? missileData.explosionEnergy : impactEnergy));
+            float energy = overrideExplosionEnergy > 0f
+                ? overrideExplosionEnergy
+                : (isRocket
+                    ? (rocketData != null ? rocketData.explosionEnergy : 180f)
+                    : (isBomb
+                        ? (loadoutData != null ? loadoutData.bombExplosionEnergy : 600f)
+                        : (missileData != null ? missileData.explosionEnergy : impactEnergy)));
             float innerKillRadius = isBomb
                 ? radius * (loadoutData != null ? loadoutData.bombInnerKillRadiusFraction : 0.4f)
                 : 0f;

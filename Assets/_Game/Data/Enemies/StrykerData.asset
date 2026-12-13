@@ -25,8 +25,22 @@ MonoBehaviour:
   gunDegreesPerSecond: 70
   gunBurstDuration: 1.2
   gunBurstCooldown: 1.4
-  missileCooldown: 8
+  aimConeDeg: 1.5
+  spreadPerKm: 0.5
+  leadFactor: 0.65
+  reactionDelay: 0.6
+  burstLength: 0.75
+  restTime: 2.5
+  damagePerHit: 20
+  maxEffectiveRange: 1500
+  missileCooldown: 10
   missileCount: 4
+  enemyMissileDamageEnergy: 65
+  enemyMissileMesh: {fileID: -5695190236787423882, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
+  enemyMissileMaterials:
+  - {fileID: 2100000, guid: 16d56e83fffaa5a4cac0fa90dc76f279, type: 2}
+  - {fileID: 2100000, guid: f7f21a34fb18ec744b17a89053095bec, type: 2}
+  enemyMissileVisualScale: 2.5
   gunAccuracy: 0.65
   gunDamage: 20
   wheelRadius: 0.35

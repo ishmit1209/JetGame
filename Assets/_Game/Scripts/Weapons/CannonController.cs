@@ -35,6 +35,16 @@ namespace JetCombat.Weapons
         private Mesh sharedCubeMesh;
         private string damageSourceReason;
         private string damageSourceObject;
+        private float spreadOverrideDeg = -1f;
+        private float energyOverride = -1f;
+        private float fireRateMultiplier = 1f;
+
+        public void SetExternalOverrides(float spreadDeg, float dmgEnergy, float rateMult)
+        {
+            spreadOverrideDeg = spreadDeg;
+            energyOverride = dmgEnergy;
+            fireRateMultiplier = rateMult > 0.05f ? rateMult : 1f;
+        }
 
         public void SetDamageSource(string reason, string sourceObj)
         {
@@ -151,7 +161,8 @@ namespace JetCombat.Weapons
             if (canFire && fireCooldown <= 0f)
             {
                 FireOneRound();
-                fireCooldown = 60f / Mathf.Max(cannonData.roundsPerMinute, 60f);
+                float rpm = Mathf.Max(cannonData.roundsPerMinute * fireRateMultiplier, 60f);
+                fireCooldown = 60f / rpm;
             }
 
             StepProjectiles(dt);
@@ -162,9 +173,10 @@ namespace JetCombat.Weapons
             Transform muzzle = muzzleTransform != null ? muzzleTransform : transform;
             Vector3 dir = muzzle.forward;
 
-            if (cannonData.spreadDegrees > 0.001f)
+            float spread = spreadOverrideDeg >= 0f ? spreadOverrideDeg : cannonData.spreadDegrees;
+            if (spread > 0.001f)
             {
-                Vector2 rand = Random.insideUnitCircle * cannonData.spreadDegrees;
+                Vector2 rand = Random.insideUnitCircle * spread;
                 dir = (muzzle.rotation * Quaternion.Euler(rand.x, rand.y, 0f)) * Vector3.forward;
             }
 
@@ -244,7 +256,9 @@ namespace JetCombat.Weapons
         private void HandleHit(in RaycastHit hit, Vector3 bulletVelocity)
         {
             float speed = bulletVelocity.magnitude;
-            float energy = 0.5f * cannonData.bulletMassKg * speed * speed * cannonData.damageEnergyScale;
+            float energy = energyOverride > 0f
+                ? energyOverride
+                : 0.5f * cannonData.bulletMassKg * speed * speed * cannonData.damageEnergyScale;
 
             var hb = hit.collider.GetComponent<JetPartHitbox>();
             if (hb != null && hb.Receiver != null)

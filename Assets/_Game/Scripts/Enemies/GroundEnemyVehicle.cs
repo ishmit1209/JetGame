@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using JetCombat.Weapons;
 using JetCombat.Flight;
 using JetCombat.Missions;
+using JetCombat.Settings;
 
 namespace JetCombat.Enemies
 {
@@ -26,6 +27,7 @@ namespace JetCombat.Enemies
         [SerializeField] private Transform[] wheels;
 
         private Transform player;
+        private FlightController playerFlight;
         private Rigidbody playerRb;
         private HeatSource playerHeat;
         private RadarTarget playerRadar;
@@ -49,6 +51,8 @@ namespace JetCombat.Enemies
         private int missileCursor;
         private float missileTimer;
         private float burstTimer;
+        private float reactionTimer;
+        private Vector3 aimedLeadPoint;
         private bool burstFiring;
         private int waypoint;
         private bool wasDestroyed;
@@ -105,6 +109,7 @@ namespace JetCombat.Enemies
             CacheOriginalMaterials();
 
             cannon = GetComponent<CannonController>();
+            if (cannon != null) cannon.SetDamageSource("AI gun", name);
             if (data.role == GroundEnemyVehicleRole.Stryker) BuildMissilePool();
             PrewarmDamageVfx();
         }
@@ -117,7 +122,11 @@ namespace JetCombat.Enemies
 
         private void OnDisable()
         {
-            if (cannon != null) cannon.SetFiring(false);
+            if (cannon != null)
+            {
+                cannon.SetFiring(false);
+                cannon.ResetAmmo();
+            }
             if (IsRadar)
             {
                 RadarNetworkActive = false;
@@ -132,7 +141,11 @@ namespace JetCombat.Enemies
             missileTimer = 1.5f;
             burstTimer = 0f;
             burstFiring = false;
-            if (cannon != null) cannon.SetFiring(false);
+            if (cannon != null)
+            {
+                cannon.SetFiring(false);
+                cannon.ResetAmmo();
+            }
 
             if (antenna != null && antennaOriginalParent != null)
             {
@@ -171,6 +184,7 @@ namespace JetCombat.Enemies
         private void ResolvePlayer()
         {
             FlightController jet = FindAnyObjectByType<FlightController>();
+            playerFlight = jet;
             player = jet != null ? jet.transform : null;
             playerRb = player != null ? player.GetComponent<Rigidbody>() : null;
             playerHeat = player != null ? player.GetComponentInChildren<HeatSource>() : null;
@@ -257,29 +271,54 @@ namespace JetCombat.Enemies
             {
                 burstFiring = false;
                 burstTimer = 0f;
+                reactionTimer = 0f;
                 lastChoseToFire = false;
                 if (cannon != null) cannon.SetFiring(false);
                 lastDebugReason = player == null ? "No player" : (!lastLosClear ? $"LOS blocked ({lastLosBlocker})" : "Out of gun range");
                 return;
             }
 
-            Vector3 leadPos = ComputeLeadPosition(data.cannonData != null ? data.cannonData.muzzleSpeed : 950f);
-            AimVisualPart(gun, leadPos, data.gunDegreesPerSecond);
+            float dist = Vector3.Distance(transform.position, player.position);
+            float bulletSpeed = data.cannonData != null ? data.cannonData.muzzleSpeed : 950f;
+            reactionTimer -= Time.deltaTime;
+            if (reactionTimer <= 0f || aimedLeadPoint == Vector3.zero)
+            {
+                reactionTimer = Mathf.Max(0.05f, data.reactionDelay);
+                aimedLeadPoint = ComputeLeadPosition(bulletSpeed, data.leadFactor);
+            }
+
+            AimVisualPart(gun, aimedLeadPoint, data.gunDegreesPerSecond);
             if (muzzle != null)
             {
-                Vector3 dir = (leadPos - muzzle.position).normalized;
+                Vector3 dir = (aimedLeadPoint - muzzle.position).normalized;
                 if (dir.sqrMagnitude > 0.001f) muzzle.rotation = Quaternion.LookRotation(dir, Vector3.up);
             }
+
+            float gLoad = playerFlight != null ? Mathf.Abs(playerFlight.GForce) : 1f;
+            float speed = playerFlight != null ? playerFlight.Speed : 0f;
+            float spreadDeg = data.aimConeDeg + (dist * 0.001f) * data.spreadPerKm;
+            if (gLoad > 4f) spreadDeg += (gLoad - 4f) * 0.45f;
+            if (speed > 180f) spreadDeg += (speed - 180f) * 0.01f;
+            if (dist > data.maxEffectiveRange) spreadDeg *= 2.5f;
+            spreadDeg *= RadarPlayerDetected ? 0.7f : 1.3f;
+            spreadDeg *= GraphicsSettingsManager.EnemySpreadMultiplier;
+
+            float dmgEnergy = data.damagePerHit * GraphicsSettingsManager.EnemyDamageMultiplier;
+            float rateMult = GraphicsSettingsManager.EnemyFireRateMultiplier;
 
             burstTimer -= Time.deltaTime;
             if (burstTimer <= 0f)
             {
                 burstFiring = !burstFiring;
-                burstTimer = burstFiring ? data.gunBurstDuration : data.gunBurstCooldown;
+                burstTimer = burstFiring ? data.burstLength : data.restTime / Mathf.Max(0.5f, rateMult);
             }
             lastChoseToFire = burstFiring;
-            if (cannon != null) cannon.SetFiring(burstFiring);
-            lastDebugReason = burstFiring ? "Firing burst" : "Burst cooldown";
+            if (cannon != null)
+            {
+                cannon.SetExternalOverrides(spreadDeg, dmgEnergy, rateMult);
+                cannon.SetFiring(burstFiring);
+            }
+            lastDebugReason = burstFiring ? $"Firing burst (spread={spreadDeg:0.0}d)" : "Burst rest";
         }
 
         private void UpdateSam()
@@ -292,7 +331,7 @@ namespace JetCombat.Enemies
                 return;
             }
 
-            Vector3 leadPos = ComputeLeadPosition(420f);
+            Vector3 leadPos = ComputeLeadPosition(420f, 0.85f);
             Vector3 flatTarget = new Vector3(leadPos.x, turret.position.y, leadPos.z);
             AimVisualPart(turret, flatTarget, data.gunDegreesPerSecond);
             if (launcher != null) AimVisualPart(launcher, leadPos, data.gunDegreesPerSecond);
@@ -311,13 +350,13 @@ namespace JetCombat.Enemies
             }
         }
 
-        private Vector3 ComputeLeadPosition(float projectileSpeed)
+        private Vector3 ComputeLeadPosition(float projectileSpeed, float leadScale = 1f)
         {
             if (player == null) return transform.position;
             Vector3 pPos = player.position + Vector3.up * 1.5f;
             if (playerRb == null || projectileSpeed < 10f) return pPos;
             float dist = Vector3.Distance(transform.position, pPos);
-            float t = Mathf.Clamp(dist / projectileSpeed, 0f, 2.5f);
+            float t = Mathf.Clamp(dist / projectileSpeed, 0f, 2.5f) * Mathf.Clamp01(leadScale);
             return pPos + playerRb.linearVelocity * t;
         }
 
@@ -383,7 +422,20 @@ namespace JetCombat.Enemies
             {
                 GameObject go = new GameObject($"{name}_Missile_{i}");
                 go.transform.SetParent(transform, false);
+                SphereCollider sc = go.AddComponent<SphereCollider>();
+                sc.radius = 1.2f;
                 OrdnanceProjectile projectile = go.AddComponent<OrdnanceProjectile>();
+                projectile.EnsureTrailSystems(true, true);
+                projectile.ConfigureEnemyTrailScale(2.8f, 2.2f);
+                if (data.enemyMissileMesh != null)
+                {
+                    projectile.SetVisualFromHardpointChild(
+                        data.enemyMissileMesh,
+                        data.enemyMissileMaterials,
+                        Quaternion.Euler(-90f, 0f, 0f),
+                        Vector3.one * Mathf.Max(0.5f, data.enemyMissileVisualScale));
+                    projectile.SetMeshVisible(true);
+                }
                 go.SetActive(false);
                 missilePool[i] = projectile;
             }
@@ -402,8 +454,10 @@ namespace JetCombat.Enemies
             Vector3 dir = (aimPoint - spawn.position).normalized;
             Vector3 spawnPos = spawn.position + dir * 2.5f;
             p.gameObject.SetActive(true);
+            p.SetMeshVisible(true);
+            p.SetOverrideExplosionEnergy(data.enemyMissileDamageEnergy * GraphicsSettingsManager.EnemyDamageMultiplier);
             p.LaunchFromAi(spawnPos, Quaternion.LookRotation(dir), Vector3.zero, ownColliders, missile, playerHeat, playerRadar, name);
-            missileTimer = data.missileCooldown;
+            missileTimer = data.missileCooldown / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier);
         }
 
         private void UpdatePatrol()
@@ -483,7 +537,11 @@ namespace JetCombat.Enemies
         private void OnDestroyed()
         {
             wasDestroyed = true;
-            if (cannon != null) cannon.SetFiring(false);
+            if (cannon != null)
+            {
+                cannon.SetFiring(false);
+                cannon.ResetAmmo();
+            }
             if (IsRadar) { RadarNetworkActive = false; RadarPlayerDetected = false; }
             if (antenna != null) antenna.SetParent(null, true);
             if (explosionInstance != null)

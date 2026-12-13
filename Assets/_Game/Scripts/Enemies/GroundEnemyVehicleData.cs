@@ -22,8 +22,23 @@ namespace JetCombat.Enemies
         [Min(0f)] public float gunDegreesPerSecond = 80f;
         [Min(0.1f)] public float gunBurstDuration = 1.2f;
         [Min(0.1f)] public float gunBurstCooldown = 1.4f;
-        [Min(0f)] public float missileCooldown = 8f;
+        [Header("Gun Aim & Bursts")]
+        [Min(0.1f)] public float aimConeDeg = 1.5f;
+        [Min(0f)] public float spreadPerKm = 0.5f;
+        [Range(0.1f, 1f)] public float leadFactor = 0.65f;
+        [Min(0.05f)] public float reactionDelay = 0.6f;
+        [Min(0.1f)] public float burstLength = 0.75f;
+        [Min(0.1f)] public float restTime = 2.5f;
+        [Min(0.5f)] public float damagePerHit = 20f;
+        [Min(200f)] public float maxEffectiveRange = 1500f;
+
+        [Header("Enemy Missiles")]
+        [Min(0f)] public float missileCooldown = 10f;
         [Min(1)] public int missileCount = 4;
+        [Min(5f)] public float enemyMissileDamageEnergy = 65f;
+        public Mesh enemyMissileMesh;
+        public Material[] enemyMissileMaterials;
+        [Min(0.5f)] public float enemyMissileVisualScale = 2.5f;
         [Min(0f)] public float gunAccuracy = 0.65f;
         [Min(0f)] public float gunDamage = 20f;
         [Min(0f)] public float wheelRadius = 0.35f;

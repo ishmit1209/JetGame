@@ -37,6 +37,7 @@ namespace JetCombat.UI
         private TMP_Text objectivesText;
         private TMP_Text completeSummaryText;
         private TMP_Text failedReasonText;
+        private TMP_Text difficultyBtnText;
 
         private PlayerJetInput playerInput;
 
@@ -131,6 +132,8 @@ namespace JetCombat.UI
             settingsInfo.text = "Graphics & control settings placeholder.";
             var settingsStack = CreateButtonStack(settingsPanel.transform, "SettingsButtons", new Vector2(0f, -160f));
             settingsFirstBtn = CreateMenuButton(settingsStack, "BtnBack", "Back", () => manager?.EnterMainMenu());
+            GameObject diffBtn = CreateMenuButton(settingsStack, "BtnDifficulty", "Enemy Difficulty: NORMAL", CycleDifficultyFromMenu);
+            difficultyBtnText = diffBtn.GetComponentInChildren<TMP_Text>();
             CreateMenuButton(settingsStack, "BtnControllerSetup", "Controller Setup", () => manager?.OpenControllerSetup());
 
             // 3. Full-screen Pause Menu (Esc)
@@ -248,6 +251,14 @@ namespace JetCombat.UI
                 manager.AppendObjectiveChecklist(sb);
             }
             objectivesText.SetText(sb);
+        }
+
+        private void CycleDifficultyFromMenu()
+        {
+            var mgr = FindAnyObjectByType<JetCombat.Settings.GraphicsSettingsManager>();
+            if (mgr != null) mgr.CycleEnemyDifficulty();
+            if (difficultyBtnText != null)
+                difficultyBtnText.text = $"Enemy Difficulty: {JetCombat.Settings.GraphicsSettingsManager.CurrentEnemyDifficulty.ToString().ToUpperInvariant()}";
         }
 
         private static GameObject CreateFullscreenPanel(Transform parent, string name, Color bgCol)
