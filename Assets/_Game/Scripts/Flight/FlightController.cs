@@ -33,6 +33,7 @@ namespace JetCombat.Flight
         public float Throttle => throttle;
         public bool AfterburnerActive { get; private set; }
         public float Fuel { get; private set; }
+        public void RefuelToFull() { Fuel = MaxFuel; }
         public float MaxFuel => jetData != null ? jetData.maxFuel : 1f;
         public float FuelNormalized => MaxFuel > 0f ? Mathf.Clamp01(Fuel / MaxFuel) : 0f;
         public float GForce { get; private set; }

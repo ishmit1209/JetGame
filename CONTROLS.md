@@ -25,6 +25,7 @@
 |---|---|
 | `T` | Hold airbrake and wheel brakes |
 | `N` | Deploy or detach drag chute |
+| `P` | Repair and rearm at base |
 
 ## Camera
 | Key | What it does |

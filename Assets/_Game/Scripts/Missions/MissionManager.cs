@@ -634,6 +634,17 @@ namespace JetCombat.Missions
 
         private void HandlePlayerDestroyed(JetDestructionCause cause)
         {
+            if (currentState != MissionState.Active && currentState != MissionState.FreeFly) return;
+
+            var serviceHud = FindAnyObjectByType<JetCombat.UI.ServiceZoneHUD>();
+            if (serviceHud != null)
+            {
+                var zone = FindAnyObjectByType<ServiceZone>();
+                float delay = zone != null && zone.Data != null ? zone.Data.aircraftLostScreenSeconds : 3f;
+                serviceHud.ShowAircraftLost(delay);
+                return;
+            }
+
             if (currentState != MissionState.Active) return;
             string reason = playerDamage != null && !string.IsNullOrEmpty(playerDamage.DestructionDisplayReason)
                 ? playerDamage.DestructionDisplayReason

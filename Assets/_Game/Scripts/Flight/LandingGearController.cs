@@ -141,6 +141,13 @@ namespace JetCombat.Flight
             UpdateWheelSpin(forwardSpeed, deltaTime);
         }
 
+        public void ResetWheel()
+        {
+            wheelSpinAngle = 0f;
+            currentWheelAngularSpeedDeg = 0f;
+            if (wheelTransform != null) wheelTransform.localRotation = wheelBaseLocalRotation;
+        }
+
         private void UpdateWheelSpin(float forwardSpeed, float deltaTime)
         {
             if (wheelTransform == null) return;
@@ -281,6 +288,13 @@ namespace JetCombat.Flight
         [SerializeField] private GearDoorSettings doorRight = new GearDoorSettings { openAxis = Vector3.up, openAngle = 90f, invert = false };
 
         private bool targetDeployed = true;
+
+        public void ResetWheelSpin()
+        {
+            gearFront.ResetWheel();
+            gearLeft.ResetWheel();
+            gearRight.ResetWheel();
+        }
         private float sequenceProgress; // 0 = deployed + doors open, 1 = retracted + doors closed
         private float noseDipVisual;
         private Rigidbody jetRigidbody;
