@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c0d9c8531ae08840b2bb59e27ecd7df, type: 3}
+  m_Name: RadarJeepData
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Enemies.GroundEnemyVehicleData
+  role: 0
+  maxHealth: 350
+  detectionRange: 6000
+  gunRange: 2500
+  samRange: 6000
+  radarAccuracyBonus: 0.5
+  radarLockRangeBonus: 1500
+  antennaDegreesPerSecond: 24
+  gunDegreesPerSecond: 80
+  gunBurstDuration: 1.2
+  gunBurstCooldown: 1.4
+  missileCooldown: 8
+  missileCount: 4
+  gunAccuracy: 0.65
+  gunDamage: 20
+  wheelRadius: 0.35
+  patrolSpeed: 0
+  samMissileMode: 1
+  cannonData: {fileID: 0}
+  heatMissile: {fileID: 0}
+  radarMissile: {fileID: 0}
+  burntWreckMaterial: {fileID: 0}
+  explosionPrefab: {fileID: 0}
+  smokePrefab: {fileID: 0}
+  firePrefab: {fileID: 0}

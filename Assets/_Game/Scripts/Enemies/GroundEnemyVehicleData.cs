@@ -18,6 +18,8 @@ namespace JetCombat.Enemies
         [Min(0f)] public float radarLockRangeBonus = 1000f;
         [Min(0f)] public float antennaDegreesPerSecond = 18f;
         [Min(0f)] public float gunDegreesPerSecond = 80f;
+        [Min(0.1f)] public float gunBurstDuration = 1.2f;
+        [Min(0.1f)] public float gunBurstCooldown = 1.4f;
         [Min(0f)] public float missileCooldown = 8f;
         [Min(1)] public int missileCount = 4;
         [Min(0f)] public float gunAccuracy = 0.65f;

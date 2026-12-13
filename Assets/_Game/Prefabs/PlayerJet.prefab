@@ -12231,6 +12231,8 @@ MonoBehaviour:
     wheelSpinAxis: {x: 1, y: 0, z: 0}
     wheelRadius: 0.26
     wheelSpinSign: 1
+    wheelAirSpinDownTime: 3
+    wheelGroundSpinUpTime: 0.3
     duration: 3
   gearLeft:
     gearTransform: {fileID: 3133310643828568919}
@@ -12243,6 +12245,8 @@ MonoBehaviour:
     wheelSpinAxis: {x: 1, y: 0, z: 0}
     wheelRadius: 0.36
     wheelSpinSign: 1
+    wheelAirSpinDownTime: 3
+    wheelGroundSpinUpTime: 0.3
     duration: 3
   gearRight:
     gearTransform: {fileID: 5893333037316351608}
@@ -12255,6 +12259,8 @@ MonoBehaviour:
     wheelSpinAxis: {x: 1, y: 0, z: 0}
     wheelRadius: 0.36
     wheelSpinSign: 1
+    wheelAirSpinDownTime: 3
+    wheelGroundSpinUpTime: 0.3
     duration: 3
   doorPhaseFraction: 0.25
   doorFrontLeft:
@@ -12664,6 +12670,55 @@ MonoBehaviour:
     pooledOuterRb: {fileID: 0}
     outerDebrisTimer: 0
     outerDebrisParticles: []
+  hardpointBreakTable:
+  - hardpointNumber: 1
+    piece: 2
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 2
+    piece: 0
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 3
+    piece: 3
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 4
+    piece: 1
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 5
+    piece: 3
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 6
+    piece: 1
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 7
+    piece: 3
+    detachWithWholeWingOnly: 1
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 8
+    piece: 1
+    detachWithWholeWingOnly: 1
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
 --- !u!1001 &1906797698282083217
 PrefabInstance:
   m_ObjectHideFlags: 0

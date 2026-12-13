@@ -55,7 +55,7 @@
 | `F2` | Toggle camera smoothing |
 | `F3` | Cycle graphics quality |
 | `F5` | Recalibrate joystick |
-| `F6` | Spawn ground test vehicles |
+| `F9` | Respawn ground test vehicles |
 | `Enter` | Confirm controller calibration |
 | `F7` | Toggle joystick input debug |
 | `F8` | Toggle mouse-aim debug |

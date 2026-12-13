@@ -4854,6 +4854,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 137569264}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &143665026
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 143665027}
+  m_Layer: 0
+  m_Name: Spawn_Gun_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &143665027
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143665026}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.00000004371139, z: -0, w: 1}
+  m_LocalPosition: {x: 30, y: 0, z: 0.0000026226833}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 258696162}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &144487651
 GameObject:
   m_ObjectHideFlags: 0
@@ -13162,6 +13193,62 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 254226644}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &258696160
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 258696162}
+  - component: {fileID: 258696161}
+  m_Layer: 0
+  m_Name: EnemyBase_Spawn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &258696161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 258696160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bd047906bc5343458e3e757585755ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Enemies.GroundEnemySpawner
+  radarPrefab: {fileID: 2870852143650077409, guid: c0415e2f054957841a0bfa2f41f90b0f, type: 3}
+  gunPrefab: {fileID: 2138234571728188644, guid: 1e86fd5b841f44a42bf757c63367e199, type: 3}
+  strykerPrefab: {fileID: 5241015449785451908, guid: b85373b45ec2a9346a3f79d6eb2de5df, type: 3}
+  spawnPoints:
+  - {fileID: 1756962836}
+  - {fileID: 1016668164}
+  - {fileID: 143665027}
+  - {fileID: 1362095244}
+--- !u!4 &258696162
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 258696160}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+  m_LocalPosition: {x: 0, y: 0.0073242188, z: 1850}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1756962836}
+  - {fileID: 1016668164}
+  - {fileID: 143665027}
+  - {fileID: 1362095244}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &260662500
 GameObject:
   m_ObjectHideFlags: 0
@@ -39428,6 +39515,7 @@ MonoBehaviour:
     stubSize: {x: 0.65, y: 0.24, z: 1.2}
     detached: 0
     outerDetached: 0
+    createdPlaceholderStub: 0
     pooledDetachedPiece: {fileID: 0}
     pooledRb: {fileID: 0}
     debrisTimer: 0
@@ -39451,6 +39539,7 @@ MonoBehaviour:
     stubSize: {x: 0.65, y: 0.24, z: 1.2}
     detached: 0
     outerDetached: 0
+    createdPlaceholderStub: 0
     pooledDetachedPiece: {fileID: 0}
     pooledRb: {fileID: 0}
     debrisTimer: 0
@@ -39475,6 +39564,7 @@ MonoBehaviour:
     stubSize: {x: 0.35, y: 0.45, z: 1}
     detached: 0
     outerDetached: 0
+    createdPlaceholderStub: 0
     pooledDetachedPiece: {fileID: 0}
     pooledRb: {fileID: 0}
     debrisTimer: 0
@@ -39483,6 +39573,55 @@ MonoBehaviour:
     pooledOuterRb: {fileID: 0}
     outerDebrisTimer: 0
     outerDebrisParticles: []
+  hardpointBreakTable:
+  - hardpointNumber: 1
+    piece: 2
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 2
+    piece: 0
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 3
+    piece: 3
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 4
+    piece: 1
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 5
+    piece: 3
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 6
+    piece: 1
+    detachWithWholeWingOnly: 0
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 7
+    piece: 3
+    detachWithWholeWingOnly: 1
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
+  - hardpointNumber: 8
+    piece: 1
+    detachWithWholeWingOnly: 1
+    hardpoint: {fileID: 0}
+    outerDebrisVisual: {fileID: 0}
+    mainDebrisVisual: {fileID: 0}
 --- !u!114 &964157449
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40561,6 +40700,37 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 781597688658351331, guid: ddce0960afc068f43a2f62e54177db57, type: 3}
   m_PrefabInstance: {fileID: 52376259}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1016668163
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1016668164}
+  m_Layer: 0
+  m_Name: Spawn_Gun_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1016668164
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1016668163}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.00000004371139, z: -0, w: 1}
+  m_LocalPosition: {x: -30, y: 0, z: -0.0000026226833}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 258696162}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1018621618
 GameObject:
   m_ObjectHideFlags: 0
@@ -55539,6 +55709,7 @@ GameObject:
   - component: {fileID: 1256172169}
   - component: {fileID: 1256172170}
   - component: {fileID: 1256172171}
+  - component: {fileID: 1256172172}
   m_Layer: 0
   m_Name: FighterHUDCanvas
   m_TagString: Untagged
@@ -55826,6 +55997,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41b0b775f74998d42a41b24823f30b4b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.UI.MissionHUD
+--- !u!114 &1256172172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1256172157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cce7cd3d6cae5c4fa6264069726301c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.UI.GroundEnemyMarkerHUD
+  canvas: {fileID: 1256172163}
+  refreshSeconds: 0.5
 --- !u!1 &1257702458
 GameObject:
   m_ObjectHideFlags: 0
@@ -59656,6 +59841,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1361038588}
   m_CullTransparentMesh: 1
+--- !u!1 &1362095243
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1362095244}
+  m_Layer: 0
+  m_Name: Spawn_Radar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1362095244
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1362095243}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.00000004371139, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -30}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 258696162}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1362215466
 GameObject:
   m_ObjectHideFlags: 0
@@ -78000,6 +78216,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1756540318}
   m_CullTransparentMesh: 1
+--- !u!1 &1756962835
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1756962836}
+  m_Layer: 0
+  m_Name: Spawn_Stryker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1756962836
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1756962835}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.00000004371139, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 258696162}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1763166312
 GameObject:
   m_ObjectHideFlags: 0
@@ -88017,3 +88264,4 @@ SceneRoots:
   - {fileID: 1350242064}
   - {fileID: 1081298437}
   - {fileID: 1574983447}
+  - {fileID: 258696162}
