@@ -9,13 +9,19 @@ namespace JetCombat.Flight
     {
         public Transform gearTransform;
         public WheelCollider wheelCollider;
+        public Transform wheelTransform;
         public Vector3 foldAxis = Vector3.right;
         [Range(0f, 180f)] public float foldAngle = 95f;
         public bool invert;
+        public Vector3 suspensionAxis = Vector3.up;
+        public Vector3 wheelSpinAxis = Vector3.right;
+        public bool invertWheelSpin;
         [Min(0.1f)] public float duration = 3f;
 
         private Vector3 baseLocalPosition;
         private Quaternion deployedRotation;
+        private Quaternion wheelBaseLocalRotation;
+        private float wheelSpinAngle;
         private float baseWheelLocalY;
         private float retractProgress; // 0 = deployed, 1 = retracted
         private bool initialized;
@@ -35,6 +41,12 @@ namespace JetCombat.Flight
                 baseLocalPosition = gearTransform.localPosition;
                 deployedRotation = gearTransform.localRotation;
                 initialized = true;
+            }
+
+            if (wheelTransform != null)
+            {
+                wheelBaseLocalRotation = wheelTransform.localRotation;
+                wheelSpinAngle = 0f;
             }
 
             if (wheelCollider != null)
@@ -85,12 +97,13 @@ namespace JetCombat.Flight
             wheelCollider.sidewaysFriction = side;
         }
 
-        public void Update(bool targetDeployed, float deltaTime, Transform jetRoot, float maxSuspDist, bool braking, float brakeTorque, float extraCompression = 0f, float gearCondition = 1f)
+        public void Update(bool targetDeployed, float deltaTime, Transform jetRoot, float maxSuspDist, bool braking, float brakeTorque, float extraCompression = 0f, float gearCondition = 1f, float targetRetractOverride = -1f, float forwardSpeed = 0f)
         {
             if (!initialized && gearTransform != null)
             {
                 baseLocalPosition = gearTransform.localPosition;
                 deployedRotation = gearTransform.localRotation;
+                if (wheelTransform != null) wheelBaseLocalRotation = wheelTransform.localRotation;
                 initialized = true;
             }
 
@@ -106,8 +119,12 @@ namespace JetCombat.Flight
                 };
             }
 
-            float target = targetDeployed ? 0f : 1f;
-            if (!Mathf.Approximately(retractProgress, target))
+            float target = targetRetractOverride >= 0f ? Mathf.Clamp01(targetRetractOverride) : (targetDeployed ? 0f : 1f);
+            if (targetRetractOverride >= 0f)
+            {
+                retractProgress = target;
+            }
+            else if (!Mathf.Approximately(retractProgress, target))
             {
                 float step = deltaTime / Mathf.Max(duration, 0.1f);
                 retractProgress = Mathf.MoveTowards(retractProgress, target, step);
@@ -115,6 +132,20 @@ namespace JetCombat.Flight
 
             Apply(targetDeployed, braking, brakeTorque);
             UpdateSuspensionVisual(targetDeployed, jetRoot, maxSuspDist, extraCompression);
+            UpdateWheelSpin(forwardSpeed, deltaTime);
+        }
+
+        private void UpdateWheelSpin(float forwardSpeed, float deltaTime)
+        {
+            if (wheelTransform == null) return;
+            if (!IsExtended) return;
+
+            float radius = wheelCollider != null && wheelCollider.radius > 0.05f ? wheelCollider.radius : 0.35f;
+            float sign = invertWheelSpin ? -1f : 1f;
+            float deltaDeg = (forwardSpeed / radius) * Mathf.Rad2Deg * deltaTime * sign;
+            wheelSpinAngle = (wheelSpinAngle + deltaDeg) % 360f;
+            Vector3 axis = wheelSpinAxis.sqrMagnitude > 0.0001f ? wheelSpinAxis.normalized : Vector3.right;
+            wheelTransform.localRotation = wheelBaseLocalRotation * Quaternion.AngleAxis(wheelSpinAngle, axis);
         }
 
         private void Apply(bool targetDeployed, bool braking, float brakeTorque)
@@ -148,7 +179,42 @@ namespace JetCombat.Flight
                 compOffset = Mathf.Clamp((currentLocalY - fullExtendY) + extraCompression, 0f, maxSuspDist);
             }
 
-            gearTransform.localPosition = baseLocalPosition + Vector3.up * compOffset;
+            Vector3 suspAxis = suspensionAxis.sqrMagnitude > 0.0001f ? suspensionAxis.normalized : Vector3.up;
+            gearTransform.localPosition = baseLocalPosition + suspAxis * compOffset;
+        }
+    }
+
+    [Serializable]
+    public class GearDoorSettings
+    {
+        public Transform doorTransform;
+        public Vector3 openAxis = Vector3.up;
+        [Range(0f, 150f)] public float openAngle = 90f;
+        public bool invert;
+
+        private Quaternion closedLocalRotation;
+        private bool initialized;
+
+        public void Initialize(float openRatio)
+        {
+            if (doorTransform == null) return;
+            closedLocalRotation = doorTransform.localRotation;
+            initialized = true;
+            Apply(openRatio);
+        }
+
+        public void Apply(float openRatio)
+        {
+            if (doorTransform == null) return;
+            if (!initialized)
+            {
+                closedLocalRotation = doorTransform.localRotation;
+                initialized = true;
+            }
+
+            float sign = invert ? -1f : 1f;
+            Vector3 axis = openAxis.sqrMagnitude > 0.0001f ? openAxis.normalized : Vector3.up;
+            doorTransform.localRotation = closedLocalRotation * Quaternion.AngleAxis(Mathf.Clamp01(openRatio) * openAngle * sign, axis);
         }
     }
 
@@ -184,7 +250,15 @@ namespace JetCombat.Flight
             duration = 3f
         };
 
+        [Header("Gear Doors")]
+        [Range(0.1f, 0.45f)] [SerializeField] private float doorPhaseFraction = 0.25f;
+        [SerializeField] private GearDoorSettings doorFrontLeft = new GearDoorSettings { openAxis = Vector3.up, openAngle = 90f, invert = true };
+        [SerializeField] private GearDoorSettings doorFrontRight = new GearDoorSettings { openAxis = Vector3.up, openAngle = 90f, invert = false };
+        [SerializeField] private GearDoorSettings doorLeft = new GearDoorSettings { openAxis = Vector3.up, openAngle = 90f, invert = true };
+        [SerializeField] private GearDoorSettings doorRight = new GearDoorSettings { openAxis = Vector3.up, openAngle = 90f, invert = false };
+
         private bool targetDeployed = true;
+        private float sequenceProgress; // 0 = deployed + doors open, 1 = retracted + doors closed
         private float noseDipVisual;
 
         public bool IsFullyExtended =>
@@ -228,6 +302,13 @@ namespace JetCombat.Flight
             gearFront.Initialize(targetDeployed, frontSusp);
             gearLeft.Initialize(targetDeployed, mainSusp);
             gearRight.Initialize(targetDeployed, mainSusp);
+
+            sequenceProgress = targetDeployed ? 0f : 1f;
+            float initialDoorOpen = targetDeployed ? 1f : 0f;
+            doorFrontLeft.Initialize(initialDoorOpen);
+            doorFrontRight.Initialize(initialDoorOpen);
+            doorLeft.Initialize(initialDoorOpen);
+            doorRight.Initialize(initialDoorOpen);
 
             IgnoreJetSelfCollisions();
         }
@@ -281,9 +362,27 @@ namespace JetCombat.Flight
             float condLeft = damageReceiver != null ? damageReceiver.GetCondition(JetCombat.Damage.JetPartType.GearLeft) : 1f;
             float condRight = damageReceiver != null ? damageReceiver.GetCondition(JetCombat.Damage.JetPartType.GearRight) : 1f;
 
-            gearFront.Update(targetDeployed, dt, transform, frontDist, applyWheelTorque, brakeTorque, frontExtraCompress, condNose);
-            gearLeft.Update(targetDeployed, dt, transform, mainDist, applyWheelTorque, brakeTorque, 0f, condLeft);
-            gearRight.Update(targetDeployed, dt, transform, mainDist, applyWheelTorque, brakeTorque, 0f, condRight);
+            float targetSeq = targetDeployed ? 0f : 1f;
+            float seqDuration = Mathf.Max(gearFront.duration, 0.1f);
+            if (!Mathf.Approximately(sequenceProgress, targetSeq))
+            {
+                sequenceProgress = Mathf.MoveTowards(sequenceProgress, targetSeq, dt / seqDuration);
+            }
+
+            float gearPhase = Mathf.Max(0.1f, 1f - doorPhaseFraction);
+            float gearRetractT = Mathf.Clamp01(sequenceProgress / gearPhase);
+            float doorClosedT = Mathf.Clamp01((sequenceProgress - gearPhase) / Mathf.Max(0.05f, doorPhaseFraction));
+            float doorOpenRatio = 1f - doorClosedT;
+
+            float groundSpeed = flightController != null ? flightController.Speed : 0f;
+            gearFront.Update(targetDeployed, dt, transform, frontDist, applyWheelTorque, brakeTorque, frontExtraCompress, condNose, gearRetractT, groundSpeed);
+            gearLeft.Update(targetDeployed, dt, transform, mainDist, applyWheelTorque, brakeTorque, 0f, condLeft, gearRetractT, groundSpeed);
+            gearRight.Update(targetDeployed, dt, transform, mainDist, applyWheelTorque, brakeTorque, 0f, condRight, gearRetractT, groundSpeed);
+
+            doorFrontLeft.Apply(doorOpenRatio);
+            doorFrontRight.Apply(doorOpenRatio);
+            doorLeft.Apply(doorOpenRatio);
+            doorRight.Apply(doorOpenRatio);
             FrameSpikeLogger.End(SpikeSystemId.Gear, tGear);
         }
     }

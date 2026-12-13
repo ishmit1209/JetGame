@@ -55,6 +55,8 @@ namespace JetCombat.Flight
         [Range(0f, 60f)] public float landingTiltAngle = 38f;
 
         [Header("Hinge & Smoothing")]
+        [Tooltip("When true, rotates directly around the flap Transform's origin without mesh-bounds hinge offset or slide.")]
+        public bool useOriginAsHinge;
         [Tooltip("Offset added to the mesh-derived front-edge hinge point in flap local space.")]
         public Vector3 hingeOffset = Vector3.zero;
         public Vector3 hingeAxis = Vector3.right;
@@ -103,6 +105,17 @@ namespace JetCombat.Flight
             if (!initialized) Initialize();
 
             FlapSetting effective = damaged ? FlapSetting.Up : setting;
+            if (useOriginAsHinge)
+            {
+                float targetAngle = GetTiltAngle(effective);
+                currentTilt = Mathf.MoveTowards(currentTilt, targetAngle, deltaTime * speed * 18f);
+                float originSign = invert ? -1f : 1f;
+                Vector3 originAxis = hingeAxis.sqrMagnitude > 0.0001f ? hingeAxis.normalized : Vector3.right;
+                flap.localRotation = baseLocalRotation * Quaternion.AngleAxis(currentTilt * originSign, originAxis);
+                flap.localPosition = baseLocalPosition;
+                return;
+            }
+
             float targetSlide = GetSlideDistance(effective);
             float targetTilt = GetTiltAngle(effective);
 
