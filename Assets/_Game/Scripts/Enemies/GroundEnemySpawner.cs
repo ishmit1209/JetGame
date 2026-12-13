@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using JetCombat.Flight;
 using JetCombat.Missions;
 using JetCombat.Weapons;
@@ -13,7 +14,7 @@ namespace JetCombat.Enemies
 
         private void Update()
         {
-            if (!spawned && Input.GetKeyDown(KeyCode.F6)) Spawn();
+            if (!spawned && Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame) Spawn();
         }
 
         public void Spawn()
