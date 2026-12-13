@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: GunJeepData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Enemies.GroundEnemyVehicleData
   role: 1
+  visualScale: 3
+  hitToleranceMultiplier: 2
   maxHealth: 400
   detectionRange: 4000
   gunRange: 2500

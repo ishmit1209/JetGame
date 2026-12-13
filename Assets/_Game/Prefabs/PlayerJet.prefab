@@ -12537,13 +12537,21 @@ MonoBehaviour:
   flightController: {fileID: 2589308109674334100}
   aircraftRigidbody: {fileID: 2852941216559179950}
   pilotChute:
-    visual: {fileID: 5618576405038534019}
+    visual: {fileID: 6021144979240347233}
     animator: {fileID: 0}
-    openAnimSpeed: 7
+    openDurationSeconds: 0.3
+    openOvershootScale: 1
+    collapseDurationSeconds: 1
+    collapseEndScale: 0.2
+    swayDegrees: 3.5
   mainChute:
-    visual: {fileID: 1888000724703764224}
+    visual: {fileID: 1635202417317796898}
     animator: {fileID: 0}
-    openAnimSpeed: 7
+    openDurationSeconds: 0.8
+    openOvershootScale: 1.1
+    collapseDurationSeconds: 1
+    collapseEndScale: 0.2
+    swayDegrees: 3.5
 --- !u!114 &5593258553126433625
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12842,6 +12850,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8331797705625798495, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
   m_PrefabInstance: {fileID: 1906797698282083217}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &1635202417317796898 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 920750313931313075, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
+  m_PrefabInstance: {fileID: 1906797698282083217}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &2013897687836585022 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 109356470899326895, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
@@ -12920,6 +12933,11 @@ GameObject:
 --- !u!4 &5893333037316351608 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -3765258554677496343, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
+  m_PrefabInstance: {fileID: 1906797698282083217}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6021144979240347233 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3893035243919264272, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
   m_PrefabInstance: {fileID: 1906797698282083217}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &6940592452550871250 stripped

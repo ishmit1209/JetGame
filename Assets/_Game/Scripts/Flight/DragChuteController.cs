@@ -15,62 +15,136 @@ namespace JetCombat.Flight
     {
         public Transform visual;
         public Animator animator;
-        [Min(1f)] public float openAnimSpeed = 7f;
+        [Min(0.05f)] public float openDurationSeconds = 0.8f;
+        [Range(1f, 1.3f)] public float openOvershootScale = 1.1f;
+        [Min(0.1f)] public float collapseDurationSeconds = 1.0f;
+        [Range(0.05f, 0.5f)] public float collapseEndScale = 0.2f;
+        [Range(0f, 15f)] public float swayDegrees = 3.5f;
 
         private static readonly int DeployHash = Animator.StringToHash("Deploy");
         private static readonly int ReleaseHash = Animator.StringToHash("Release");
 
+        private Transform originalParent;
+        private Vector3 baseLocalPosition;
+        private Quaternion baseLocalRotation = Quaternion.identity;
         private Vector3 fullScale = Vector3.one;
         private float openProgress;
+        private float collapseTimer;
+        private float swayPhaseOffset;
         private bool active;
+        private bool collapsing;
 
-        public void Initialize()
+        public void Initialize(float phaseOffset = 0f)
         {
+            swayPhaseOffset = phaseOffset;
             if (visual != null)
             {
-                fullScale = visual.localScale;
+                originalParent = visual.parent;
+                baseLocalPosition = visual.localPosition;
+                baseLocalRotation = visual.localRotation;
+                fullScale = visual.localScale.sqrMagnitude > 0.001f ? visual.localScale : Vector3.one;
                 visual.localScale = Vector3.zero;
                 visual.gameObject.SetActive(false);
             }
             active = false;
+            collapsing = false;
             openProgress = 0f;
+            collapseTimer = 0f;
         }
 
         public void Deploy()
         {
             if (active) return;
             active = true;
-            if (visual != null) visual.gameObject.SetActive(true);
+            collapsing = false;
+            collapseTimer = 0f;
+            openProgress = 0f;
+            if (visual != null)
+            {
+                if (originalParent != null && visual.parent != originalParent)
+                {
+                    visual.SetParent(originalParent, false);
+                    visual.localPosition = baseLocalPosition;
+                    visual.localRotation = baseLocalRotation;
+                }
+                visual.localScale = Vector3.zero;
+                visual.gameObject.SetActive(true);
+            }
             if (animator != null) animator.SetTrigger(DeployHash);
         }
 
-        public void Release()
+        public void Release(Transform jetTransform)
         {
-            if (!active) return;
+            if (!active && !collapsing) return;
             active = false;
+            collapsing = true;
+            collapseTimer = collapseDurationSeconds;
+            if (visual != null)
+            {
+                visual.SetParent(null, true);
+            }
             if (animator != null) animator.SetTrigger(ReleaseHash);
         }
 
-        public void UpdateVisual(float dt)
+        public void ReleaseImmediate()
+        {
+            active = false;
+            collapsing = false;
+            openProgress = 0f;
+            collapseTimer = 0f;
+            if (visual != null)
+            {
+                if (originalParent != null && visual.parent != originalParent)
+                {
+                    visual.SetParent(originalParent, false);
+                    visual.localPosition = baseLocalPosition;
+                    visual.localRotation = baseLocalRotation;
+                }
+                visual.localScale = Vector3.zero;
+                visual.gameObject.SetActive(false);
+            }
+        }
+
+        public void UpdateVisual(float dt, Transform jetTransform, float jetSpeed)
         {
             if (visual == null) return;
 
-            float target = active ? 1f : 0f;
-            if (Mathf.Approximately(openProgress, target))
+            if (collapsing)
             {
-                if (!active && visual.gameObject.activeSelf)
+                collapseTimer -= dt;
+                float t = 1f - Mathf.Clamp01(collapseTimer / Mathf.Max(0.05f, collapseDurationSeconds));
+                float scaleMult = Mathf.Lerp(1f, collapseEndScale, t);
+                visual.localScale = fullScale * scaleMult;
+
+                Vector3 backDir = jetTransform != null ? -jetTransform.forward : -Vector3.forward;
+                float driftSpeed = Mathf.Max(8f, jetSpeed * 0.35f);
+                visual.position += (backDir * driftSpeed + Vector3.down * 4.5f) * dt;
+
+                if (collapseTimer <= 0f)
                 {
-                    visual.gameObject.SetActive(false);
+                    ReleaseImmediate();
                 }
                 return;
             }
 
-            openProgress = Mathf.MoveTowards(openProgress, target, dt * openAnimSpeed);
-            visual.localScale = fullScale * openProgress;
-            if (!active && openProgress <= 0.01f)
+            if (!active) return;
+
+            float rate = 1f / Mathf.Max(0.05f, openDurationSeconds);
+            openProgress = Mathf.MoveTowards(openProgress, 1f, dt * rate);
+
+            float scaleFactor = openProgress;
+            if (openOvershootScale > 1.01f)
             {
-                visual.gameObject.SetActive(false);
+                scaleFactor = openProgress < 0.75f
+                    ? Mathf.Lerp(0f, openOvershootScale, openProgress / 0.75f)
+                    : Mathf.Lerp(openOvershootScale, 1f, (openProgress - 0.75f) / 0.25f);
             }
+            visual.localScale = fullScale * scaleFactor;
+
+            float swayTime = Time.time + swayPhaseOffset;
+            float pitchSway = Mathf.Sin(swayTime * 2.3f) * swayDegrees;
+            float yawSway = Mathf.Cos(swayTime * 1.7f) * swayDegrees;
+            visual.localRotation = baseLocalRotation * Quaternion.Euler(pitchSway, yawSway, 0f);
         }
     }
 
@@ -98,8 +172,8 @@ namespace JetCombat.Flight
             if (flightController == null) flightController = GetComponentInParent<FlightController>();
             if (aircraftRigidbody == null) aircraftRigidbody = GetComponentInParent<Rigidbody>();
 
-            pilotChute.Initialize();
-            mainChute.Initialize();
+            pilotChute.Initialize(0f);
+            mainChute.Initialize(1.3f);
         }
 
         public void ToggleChute()
@@ -129,14 +203,14 @@ namespace JetCombat.Flight
             pullDelayTimer = 0f;
             mainRampProgress = 0f;
             pilotChute.Deploy();
-            mainChute.Release();
+            mainChute.ReleaseImmediate();
         }
 
         private void DeployMainDirectly()
         {
             currentStage = ChuteStage.Main;
             mainRampProgress = 0f;
-            pilotChute.Release();
+            pilotChute.ReleaseImmediate();
             mainChute.Deploy();
         }
 
@@ -145,8 +219,8 @@ namespace JetCombat.Flight
             currentStage = ChuteStage.None;
             pullDelayTimer = 0f;
             mainRampProgress = 0f;
-            pilotChute.Release();
-            mainChute.Release();
+            pilotChute.Release(transform);
+            mainChute.Release(transform);
         }
 
         private void FixedUpdate()
@@ -217,8 +291,9 @@ namespace JetCombat.Flight
         private void Update()
         {
             float dt = Time.deltaTime;
-            pilotChute.UpdateVisual(dt);
-            mainChute.UpdateVisual(dt);
+            float spd = flightController != null ? flightController.Speed : 0f;
+            pilotChute.UpdateVisual(dt, transform, spd);
+            mainChute.UpdateVisual(dt, transform, spd);
         }
     }
 }

@@ -1,4 +1,5 @@
 using JetCombat.Flight;
+using JetCombat.Weapons;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,6 +24,7 @@ namespace JetCombat.Camera
         private InputAction zoomAction;
         private Renderer[] jetRenderers;
         private bool[] originalRendererStates;
+        private HardpointController[] jetHardpoints;
         private bool renderersHidden;
 
         private Quaternion smoothedRotation = Quaternion.identity;
@@ -187,9 +189,11 @@ namespace JetCombat.Camera
             {
                 jetRenderers = null;
                 originalRendererStates = null;
+                jetHardpoints = null;
                 return;
             }
             jetRenderers = boundJet.GetComponentsInChildren<Renderer>(true);
+            jetHardpoints = boundJet.GetComponentsInChildren<HardpointController>(true);
             originalRendererStates = new bool[jetRenderers.Length];
             for (int i = 0; i < jetRenderers.Length; i++)
             {
@@ -221,6 +225,16 @@ namespace JetCombat.Camera
                 if (jetRenderers[i] != null)
                 {
                     jetRenderers[i].enabled = originalRendererStates[i];
+                }
+            }
+            if (jetHardpoints != null)
+            {
+                for (int i = 0; i < jetHardpoints.Length; i++)
+                {
+                    if (jetHardpoints[i] != null)
+                    {
+                        jetHardpoints[i].SetMountedVisualVisible(jetHardpoints[i].RemainingOrdnance > 0);
+                    }
                 }
             }
             renderersHidden = false;

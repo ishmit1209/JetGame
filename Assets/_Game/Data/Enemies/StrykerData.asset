@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: StrykerData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Enemies.GroundEnemyVehicleData
   role: 2
+  visualScale: 3
+  hitToleranceMultiplier: 2
   maxHealth: 650
   detectionRange: 6500
   gunRange: 2500

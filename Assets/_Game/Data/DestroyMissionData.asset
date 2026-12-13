@@ -16,7 +16,7 @@ MonoBehaviour:
   missionTitle: Destroy Targets
   missionSubtitle: Destroy 2 AI jets and 3 ground targets.
   requiredAiJets: 2
-  requiredGroundTargets: 3
+  requiredGroundTargets: 4
   timeLimitSeconds: 120
   gateRadius: 38
   gatePositions:

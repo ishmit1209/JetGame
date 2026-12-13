@@ -51,7 +51,8 @@ namespace JetCombat.UI
                 GroundEnemyVehicle vehicle = vehicles[i];
                 if (vehicle == null || !vehicle.gameObject.activeInHierarchy || vehicle.Target == null || vehicle.Target.IsDestroyed) continue;
 
-                Vector3 worldPos = vehicle.transform.position + Vector3.up * 4f;
+                float markerHeight = vehicle.Data != null ? 4f * vehicle.Data.visualScale : 4f;
+                Vector3 worldPos = vehicle.transform.position + Vector3.up * markerHeight;
                 Vector3 screen = cachedCamera.WorldToScreenPoint(worldPos);
                 bool behind = screen.z < 0f;
                 if (behind)

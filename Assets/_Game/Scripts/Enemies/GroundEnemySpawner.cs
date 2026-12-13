@@ -9,12 +9,13 @@ namespace JetCombat.Enemies
     public sealed class GroundEnemySpawner : MonoBehaviour
     {
         [SerializeField] private GameObject radarPrefab, gunPrefab, strykerPrefab;
+        [SerializeField] private Vector3 baseWorldPosition = new Vector3(0f, 0f, 5700f);
         [SerializeField] private Transform[] spawnPoints;
 
         private GroundEnemyVehicle[] pooledVehicles;
         private Transform[] assignedSpawns;
 
-        private void Start()
+        private void Awake()
         {
             SpawnInitial();
         }
@@ -30,6 +31,12 @@ namespace JetCombat.Enemies
         private void SpawnInitial()
         {
             if (pooledVehicles != null || spawnPoints == null || spawnPoints.Length == 0) return;
+
+            if (baseWorldPosition.sqrMagnitude > 1f)
+            {
+                SnapToTerrain(baseWorldPosition, transform.rotation, out Vector3 snappedBase, out _);
+                transform.position = snappedBase;
+            }
 
             pooledVehicles = new GroundEnemyVehicle[spawnPoints.Length];
             assignedSpawns = new Transform[spawnPoints.Length];

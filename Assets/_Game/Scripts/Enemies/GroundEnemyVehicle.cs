@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using JetCombat.Weapons;
 using JetCombat.Flight;
 
@@ -6,6 +7,7 @@ namespace JetCombat.Enemies
 {
     /// <summary>
     /// Reusable ground vehicle layer (Radar, Gun, Stryker SAM).
+    /// Prefab root stays unrotated (+Z forward, +Y up); FBX sits under a "Visual" child (-90 X).
     /// Zero per-frame allocations; pools missiles, damage/explosion VFX, and 30s burnt wrecks.
     /// </summary>
     public sealed class GroundEnemyVehicle : MonoBehaviour
@@ -13,6 +15,7 @@ namespace JetCombat.Enemies
         public static bool RadarPlayerDetected { get; private set; }
         public static bool RadarNetworkActive { get; private set; }
         public static string RadarWarning => RadarPlayerDetected ? "RADAR" : string.Empty;
+        public static bool DebugLoggingEnabled { get; private set; }
 
         [SerializeField] private GroundEnemyVehicleData data;
         [SerializeField] private GroundTarget groundTarget;
@@ -21,12 +24,14 @@ namespace JetCombat.Enemies
         [SerializeField] private Transform[] wheels;
 
         private Transform player;
+        private Rigidbody playerRb;
         private HeatSource playerHeat;
         private RadarTarget playerRadar;
         private Rigidbody body;
         private CannonController cannon;
         private OrdnanceProjectile[] missilePool;
         private Collider[] ownColliders;
+        private readonly RaycastHit[] losHits = new RaycastHit[16];
         private Renderer[] renderers;
         private Material[][] originalMaterials;
         private Material fallbackBurntMat;
@@ -46,6 +51,10 @@ namespace JetCombat.Enemies
         private int waypoint;
         private bool wasDestroyed;
         private float wreckDisableTimer;
+        private float debugLogTimer;
+        private string lastDebugReason = "idle";
+        private string lastLosBlocker = "clear";
+        private bool lastLosClear;
 
         public GroundEnemyVehicleData Data => data;
         public GroundTarget Target => groundTarget;
@@ -56,6 +65,7 @@ namespace JetCombat.Enemies
         private void Awake()
         {
             if (data == null) return;
+            transform.localScale = Vector3.one * Mathf.Max(0.5f, data.visualScale);
             groundTarget = groundTarget != null ? groundTarget : GetComponent<GroundTarget>();
             if (groundTarget == null) groundTarget = gameObject.AddComponent<GroundTarget>();
             groundTarget.ConfigureTarget(true, 85f, 1.4f, data.maxHealth);
@@ -85,8 +95,8 @@ namespace JetCombat.Enemies
                     if (all[i].name.StartsWith("Wheel_") || all[i].name.Contains("Wheel_")) wheels[wi++] = all[i];
             }
 
-            AddNamedCollider("Body");
-            AddNamedCollider("Turret");
+            AddNamedCollider("Body", Mathf.Max(1f, data.hitToleranceMultiplier));
+            AddNamedCollider("Turret", Mathf.Max(1f, data.hitToleranceMultiplier));
             ownColliders = GetComponentsInChildren<Collider>(true);
             renderers = GetComponentsInChildren<Renderer>(true);
             CacheOriginalMaterials();
@@ -159,12 +169,19 @@ namespace JetCombat.Enemies
         {
             FlightController jet = FindAnyObjectByType<FlightController>();
             player = jet != null ? jet.transform : null;
+            playerRb = player != null ? player.GetComponent<Rigidbody>() : null;
             playerHeat = player != null ? player.GetComponentInChildren<HeatSource>() : null;
             playerRadar = player != null ? player.GetComponentInChildren<RadarTarget>() : null;
         }
 
         private void Update()
         {
+            if (IsRadar && Keyboard.current != null && Keyboard.current.f10Key.wasPressedThisFrame)
+            {
+                DebugLoggingEnabled = !DebugLoggingEnabled;
+                Debug.Log($"[GroundEnemyDebug] F10 debug logging = {DebugLoggingEnabled}");
+            }
+
             if (data == null || groundTarget == null) return;
 
             if (groundTarget.IsDestroyed)
@@ -184,6 +201,8 @@ namespace JetCombat.Enemies
             {
                 if (cannon != null) cannon.SetFiring(false);
                 if (IsRadar) RadarPlayerDetected = false;
+                lastDebugReason = "FreeFly/Menu suppressed";
+                TickDebugLog();
                 return;
             }
 
@@ -194,13 +213,30 @@ namespace JetCombat.Enemies
             UpdatePatrol();
             float healthRatio = groundTarget.Health / Mathf.Max(1f, data.maxHealth);
             if (healthRatio < 0.3f) ShowDamageVfx();
+
+            TickDebugLog();
+        }
+
+        private void TickDebugLog()
+        {
+            if (!DebugLoggingEnabled) return;
+            debugLogTimer -= Time.deltaTime;
+            if (debugLogTimer > 0f) return;
+            debugLogTimer = 1f;
+
+            float dist = player != null ? Vector3.Distance(transform.position, player.position) : -1f;
+            float cd = data.role == GroundEnemyVehicleRole.Stryker ? missileTimer : burstTimer;
+            Debug.Log($"[GroundEnemy:{name}] role={data.role} dist={dist:0}m detRange={data.detectionRange:0}m los={lastLosClear}({lastLosBlocker}) radarDet={RadarPlayerDetected} cd={cd:0.0}s state={lastDebugReason}");
         }
 
         private void UpdateRadar()
         {
-            if (antenna != null) antenna.Rotate(0f, data.antennaDegreesPerSecond * Time.deltaTime, 0f, Space.Self);
+            // Under -90 X Visual parent, local +Z is world UP
+            if (antenna != null) antenna.Rotate(0f, 0f, data.antennaDegreesPerSecond * Time.deltaTime, Space.Self);
             RadarNetworkActive = true;
-            RadarPlayerDetected = player != null && IsInRangeAndVisible(data.detectionRange);
+            bool inRange = IsInRangeAndVisible(data.detectionRange);
+            RadarPlayerDetected = player != null && inRange;
+            lastDebugReason = RadarPlayerDetected ? "Detecting player" : (player == null ? "No player" : "Out of range/LOS");
         }
 
         private void UpdateGun()
@@ -212,10 +248,18 @@ namespace JetCombat.Enemies
                 burstFiring = false;
                 burstTimer = 0f;
                 if (cannon != null) cannon.SetFiring(false);
+                lastDebugReason = player == null ? "No player" : (!lastLosClear ? $"LOS blocked ({lastLosBlocker})" : "Out of gun range");
                 return;
             }
 
-            AimAt(gun, player.position, data.gunDegreesPerSecond);
+            Vector3 leadPos = ComputeLeadPosition(data.cannonData != null ? data.cannonData.muzzleSpeed : 950f);
+            AimVisualPart(gun, leadPos, data.gunDegreesPerSecond);
+            if (muzzle != null)
+            {
+                Vector3 dir = (leadPos - muzzle.position).normalized;
+                if (dir.sqrMagnitude > 0.001f) muzzle.rotation = Quaternion.LookRotation(dir, Vector3.up);
+            }
+
             burstTimer -= Time.deltaTime;
             if (burstTimer <= 0f)
             {
@@ -223,33 +267,96 @@ namespace JetCombat.Enemies
                 burstTimer = burstFiring ? data.gunBurstDuration : data.gunBurstCooldown;
             }
             if (cannon != null) cannon.SetFiring(burstFiring);
+            lastDebugReason = burstFiring ? "Firing burst" : "Burst cooldown";
         }
 
         private void UpdateSam()
         {
             float effectiveRange = data.samRange + (RadarPlayerDetected ? data.radarLockRangeBonus : 0f);
-            if (player == null || turret == null || !IsInRangeAndVisible(effectiveRange)) return;
+            if (player == null || turret == null || !IsInRangeAndVisible(effectiveRange))
+            {
+                lastDebugReason = player == null ? "No player" : (!lastLosClear ? $"LOS blocked ({lastLosBlocker})" : "Out of SAM range");
+                return;
+            }
 
-            Vector3 flatTarget = new Vector3(player.position.x, turret.position.y, player.position.z);
-            AimAt(turret, flatTarget, data.gunDegreesPerSecond);
-            if (launcher != null) AimAt(launcher, player.position, data.gunDegreesPerSecond);
+            Vector3 leadPos = ComputeLeadPosition(420f);
+            Vector3 flatTarget = new Vector3(leadPos.x, turret.position.y, leadPos.z);
+            AimVisualPart(turret, flatTarget, data.gunDegreesPerSecond);
+            if (launcher != null) AimVisualPart(launcher, leadPos, data.gunDegreesPerSecond);
 
             missileTimer -= Time.deltaTime;
-            if (missileTimer <= 0f) FireMissile();
+            if (missileTimer <= 0f)
+            {
+                FireMissile(leadPos);
+                lastDebugReason = "Fired missile";
+            }
+            else
+            {
+                lastDebugReason = "Tracking, cooling down";
+            }
+        }
+
+        private Vector3 ComputeLeadPosition(float projectileSpeed)
+        {
+            if (player == null) return transform.position;
+            Vector3 pPos = player.position + Vector3.up * 1.5f;
+            if (playerRb == null || projectileSpeed < 10f) return pPos;
+            float dist = Vector3.Distance(transform.position, pPos);
+            float t = Mathf.Clamp(dist / projectileSpeed, 0f, 2.5f);
+            return pPos + playerRb.linearVelocity * t;
         }
 
         private bool IsInRangeAndVisible(float range)
         {
-            if (player == null || (player.position - transform.position).sqrMagnitude > range * range) return false;
-            Vector3 origin = missilePoint != null ? missilePoint.position : (muzzle != null ? muzzle.position : transform.position + Vector3.up * 2f);
-            return !Physics.Linecast(origin, player.position, out RaycastHit hit) || hit.transform == player || hit.transform.IsChildOf(player);
+            if (player == null) { lastLosClear = false; lastLosBlocker = "no-player"; return false; }
+            Vector3 targetPos = player.position + Vector3.up * 1.5f;
+            Vector3 origin = missilePoint != null ? missilePoint.position : (muzzle != null ? muzzle.position : transform.position + Vector3.up * 5f);
+            Vector3 delta = targetPos - origin;
+            float dist = delta.magnitude;
+            if (dist > range) { lastLosClear = false; lastLosBlocker = "range"; return false; }
+            if (dist < 1f) { lastLosClear = true; lastLosBlocker = "clear"; return true; }
+
+            int hitCount = Physics.RaycastNonAlloc(origin, delta / dist, losHits, dist, ~0, QueryTriggerInteraction.Ignore);
+            float closestDist = float.MaxValue;
+            Collider closestCol = null;
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider c = losHits[i].collider;
+                if (c == null || IsOwnCollider(c)) continue;
+                if (losHits[i].distance < closestDist)
+                {
+                    closestDist = losHits[i].distance;
+                    closestCol = c;
+                }
+            }
+
+            if (closestCol == null || closestCol.transform == player || closestCol.transform.IsChildOf(player))
+            {
+                lastLosClear = true;
+                lastLosBlocker = "clear";
+                return true;
+            }
+
+            lastLosClear = false;
+            lastLosBlocker = closestCol.name;
+            return false;
         }
 
-        private void AimAt(Transform part, Vector3 target, float speed)
+        private bool IsOwnCollider(Collider c)
+        {
+            if (ownColliders == null) return false;
+            for (int i = 0; i < ownColliders.Length; i++)
+                if (ownColliders[i] == c) return true;
+            return false;
+        }
+
+        private static void AimVisualPart(Transform part, Vector3 target, float speed)
         {
             Vector3 direction = target - part.position;
             if (direction.sqrMagnitude < 0.001f) return;
-            part.rotation = Quaternion.RotateTowards(part.rotation, Quaternion.LookRotation(direction.normalized, Vector3.up), speed * Time.deltaTime);
+            // Mesh parts sit inside -90 X Visual parent where local -Y = forward and local +Z = up
+            Quaternion desiredWorldRot = Quaternion.LookRotation(direction.normalized, Vector3.up) * Quaternion.Euler(-90f, 0f, 0f);
+            part.rotation = Quaternion.RotateTowards(part.rotation, desiredWorldRot, speed * Time.deltaTime);
         }
 
         private void BuildMissilePool()
@@ -266,7 +373,7 @@ namespace JetCombat.Enemies
             }
         }
 
-        private void FireMissile()
+        private void FireMissile(Vector3 aimPoint)
         {
             MissileData missile = data.samMissileMode == GroundSamMissileMode.RadarWhenDetected && RadarPlayerDetected && data.radarMissile != null
                 ? data.radarMissile
@@ -276,8 +383,10 @@ namespace JetCombat.Enemies
             OrdnanceProjectile p = missilePool[missileCursor];
             missileCursor = (missileCursor + 1) % missilePool.Length;
             Transform spawn = missilePoint != null ? missilePoint : transform;
+            Vector3 dir = (aimPoint - spawn.position).normalized;
+            Vector3 spawnPos = spawn.position + dir * 2.5f;
             p.gameObject.SetActive(true);
-            p.LaunchFromAi(spawn.position, Quaternion.LookRotation((player.position - spawn.position).normalized), Vector3.zero, ownColliders, missile, playerHeat, playerRadar, name);
+            p.LaunchFromAi(spawnPos, Quaternion.LookRotation(dir), Vector3.zero, ownColliders, missile, playerHeat, playerRadar, name);
             missileTimer = data.missileCooldown;
         }
 
@@ -289,11 +398,11 @@ namespace JetCombat.Enemies
             Vector3 delta = target.position - transform.position;
             if (delta.sqrMagnitude < 4f) waypoint = (waypoint + 1) % patrolWaypoints.Length;
             else transform.position += delta.normalized * data.patrolSpeed * Time.deltaTime;
-            float spin = data.patrolSpeed / Mathf.Max(0.05f, data.wheelRadius) * Mathf.Rad2Deg * Time.deltaTime;
+            float spin = data.patrolSpeed / Mathf.Max(0.05f, data.wheelRadius * data.visualScale) * Mathf.Rad2Deg * Time.deltaTime;
             for (int i = 0; i < wheels.Length; i++) if (wheels[i] != null) wheels[i].Rotate(spin, 0f, 0f, Space.Self);
         }
 
-        private void AddNamedCollider(string partName)
+        private void AddNamedCollider(string partName, float sizeMultiplier = 1f)
         {
             Transform part = FindPart(partName, $"{name}_{partName}");
             if (part == null)
@@ -304,7 +413,11 @@ namespace JetCombat.Enemies
                     if (all[i].name.EndsWith("_" + partName)) { part = all[i]; break; }
                 }
             }
-            if (part != null && part.GetComponent<Collider>() == null) part.gameObject.AddComponent<BoxCollider>();
+            if (part != null && part.GetComponent<Collider>() == null)
+            {
+                BoxCollider bc = part.gameObject.AddComponent<BoxCollider>();
+                if (sizeMultiplier > 1.01f) bc.size *= sizeMultiplier;
+            }
         }
 
         private void PrewarmDamageVfx()
