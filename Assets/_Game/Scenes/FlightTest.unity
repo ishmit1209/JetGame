@@ -3420,6 +3420,26 @@ PrefabInstance:
       propertyPath: partType
       value: 3
       objectReference: {fileID: 0}
+    - target: {fileID: 5861233619407850416, guid: ddce0960afc068f43a2f62e54177db57, type: 3}
+      propertyPath: gearLeft.invertWheelSpin
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5861233619407850416, guid: ddce0960afc068f43a2f62e54177db57, type: 3}
+      propertyPath: gearFront.invertWheelSpin
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5861233619407850416, guid: ddce0960afc068f43a2f62e54177db57, type: 3}
+      propertyPath: gearRight.invertWheelSpin
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8173941118188830767, guid: ddce0960afc068f43a2f62e54177db57, type: 3}
+      propertyPath: elevatorLeft.invert
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8173941118188830767, guid: ddce0960afc068f43a2f62e54177db57, type: 3}
+      propertyPath: elevatorRight.invert
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8386150015491439827, guid: ddce0960afc068f43a2f62e54177db57, type: 3}
       propertyPath: m_Name
       value: PlayerJet
@@ -19789,6 +19809,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Input.LocalJetBinder
   playerInput: {fileID: 578623149}
   cameraController: {fileID: 1763166313}
+  cameraModeController: {fileID: 0}
   targetingCameraController: {fileID: 1763166315}
   hudController: {fileID: 1256172158}
   damageDebugController: {fileID: 578623153}
@@ -19816,6 +19837,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Input.PlayerJetInput
   inputActions: {fileID: -944628639613478452, guid: cbdfdbc2ee10e4042a33c0c53285c9c4, type: 3}
   mouseAimController: {fileID: 578623150}
+  joystickInputSettings: {fileID: 0}
+  combinedFlightInput: {fileID: 0}
   invertPitch: 0
   mouseAimEnabled: 0
   stickInputRampTime: 0.1
@@ -39395,35 +39418,71 @@ MonoBehaviour:
     - {fileID: 1004676044}
     - {fileID: 339666776}
     brokenStubObject: {fileID: 0}
+    brokenStubObjects: []
+    attachedHardpoints: []
+    outerPieceObject: {fileID: 0}
+    outerHardpoint: {fileID: 0}
+    outerBreakThreshold: 0.35
     detachedPiecePrefab: {fileID: 0}
     placeholderSize: {x: 3.4, y: 0.22, z: 1.8}
     stubSize: {x: 0.65, y: 0.24, z: 1.2}
     detached: 0
+    outerDetached: 0
     pooledDetachedPiece: {fileID: 0}
     pooledRb: {fileID: 0}
+    debrisTimer: 0
+    debrisParticles: []
+    pooledOuterPiece: {fileID: 0}
+    pooledOuterRb: {fileID: 0}
+    outerDebrisTimer: 0
+    outerDebrisParticles: []
   - part: 3
     intactObjects:
     - {fileID: 471286011}
     - {fileID: 1999577511}
     brokenStubObject: {fileID: 0}
+    brokenStubObjects: []
+    attachedHardpoints: []
+    outerPieceObject: {fileID: 0}
+    outerHardpoint: {fileID: 0}
+    outerBreakThreshold: 0.35
     detachedPiecePrefab: {fileID: 0}
     placeholderSize: {x: 3.4, y: 0.22, z: 1.8}
     stubSize: {x: 0.65, y: 0.24, z: 1.2}
     detached: 0
+    outerDetached: 0
     pooledDetachedPiece: {fileID: 0}
     pooledRb: {fileID: 0}
+    debrisTimer: 0
+    debrisParticles: []
+    pooledOuterPiece: {fileID: 0}
+    pooledOuterRb: {fileID: 0}
+    outerDebrisTimer: 0
+    outerDebrisParticles: []
   - part: 4
     intactObjects:
     - {fileID: 1280112761}
     - {fileID: 378619045}
     - {fileID: 539684264}
     brokenStubObject: {fileID: 0}
+    brokenStubObjects: []
+    attachedHardpoints: []
+    outerPieceObject: {fileID: 0}
+    outerHardpoint: {fileID: 0}
+    outerBreakThreshold: 0.35
     detachedPiecePrefab: {fileID: 0}
     placeholderSize: {x: 0.25, y: 2.1, z: 1.4}
     stubSize: {x: 0.35, y: 0.45, z: 1}
     detached: 0
+    outerDetached: 0
     pooledDetachedPiece: {fileID: 0}
     pooledRb: {fileID: 0}
+    debrisTimer: 0
+    debrisParticles: []
+    pooledOuterPiece: {fileID: 0}
+    pooledOuterRb: {fileID: 0}
+    outerDebrisTimer: 0
+    outerDebrisParticles: []
 --- !u!114 &964157449
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -73131,7 +73190,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArduinoHOTAS
   portName: COM8
+  autoDetectPort: 1
   baudRate: 115200
+  reconnectSeconds: 2
   invertRoll: 0
   invertPitch: 1
   invertYaw: 0

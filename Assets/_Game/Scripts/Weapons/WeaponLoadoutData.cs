@@ -48,6 +48,13 @@ namespace JetCombat.Weapons
         [Header("Visual Scale")]
         [Range(1f, 4f)] public float projectileScaleMultiplier = 2.5f;
 
+        [Header("Bomb Warhead")]
+        [Min(5f)] public float bombExplosionRadius = 210f;
+        [Min(10f)] public float bombExplosionEnergy = 600f;
+        [Range(0.1f, 0.9f)] public float bombInnerKillRadiusFraction = 0.4f;
+        [Min(0f)] public float bombCameraShakeIntensity = 3.0f;
+        [Min(0.05f)] public float bombCameraShakeDuration = 0.65f;
+
         [Header("Hardpoints (01-08, Odd=Right, Even=Left)")]
         public HardpointSlotConfig[] hardpoints = new HardpointSlotConfig[]
         {

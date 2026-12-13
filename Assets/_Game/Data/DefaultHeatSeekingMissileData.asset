@@ -39,7 +39,7 @@ MonoBehaviour:
   maxLifetime: 10
   ignoreJetDuration: 0.5
   proximityRadius: 12
-  explosionRadius: 28
+  explosionRadius: 70
   explosionEnergy: 320
   flareDecoyBaseChance: 0.65
   flareDecoyCheckInterval: 0.15

@@ -1,3 +1,4 @@
+using JetCombat.Camera;
 using JetCombat.Damage;
 using UnityEngine;
 
@@ -26,6 +27,10 @@ namespace JetCombat.Weapons
         private Collider[] jetColliders;
         private Rigidbody jetRigidbody;
         private DamageReceiver damageReceiver;
+        private JetCameraController cameraController;
+        private Transform visualWeaponChild;
+        private Renderer[] visualWeaponRenderers;
+        private Transform visualWeaponExhaust;
         private Material runtimeMat;
 
         private Vector3 mountedLocalPos;
@@ -36,6 +41,14 @@ namespace JetCombat.Weapons
 
         public WeaponLoadoutData LoadoutData => loadoutData;
         public int HardpointIndex => hardpointIndex;
+        public Transform VisualWeaponChild
+        {
+            get
+            {
+                if (visualWeaponChild == null) ResolveVisualV2Weapon();
+                return visualWeaponChild;
+            }
+        }
 
         public HardpointWeaponType WeaponType =>
             loadoutData != null ? loadoutData.GetSlot(hardpointIndex).weaponType : HardpointWeaponType.Empty;
@@ -90,15 +103,59 @@ namespace JetCombat.Weapons
         {
             damageReceiver = GetComponentInParent<DamageReceiver>();
             jetRigidbody = GetComponentInParent<Rigidbody>();
+            cameraController = FindAnyObjectByType<JetCameraController>();
             if (autoDetectIndexFromName)
             {
                 hardpointIndex = ParseIndexFromName(name, hardpointIndex);
             }
 
+            ResolveVisualV2Weapon();
+
             Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
             runtimeMat = new Material(lit) { name = "Runtime_Hardpoint_URP", color = new Color(0.24f, 0.26f, 0.29f, 1f) };
 
             BuildMountedWeapon();
+        }
+
+        private void ResolveVisualV2Weapon()
+        {
+            Transform root = damageReceiver != null ? damageReceiver.transform : transform.root;
+            Transform v2 = root != null ? root.Find("Visual_V2") : null;
+            if (v2 == null) return;
+
+            string childName = hardpointIndex switch
+            {
+                0 or 1 or 2 or 3 => $"Missile_Heat_{hardpointIndex + 1:00}",
+                4 or 5 => $"Missile_Radar_{hardpointIndex + 1:00}",
+                6 or 7 => $"Bomb_{hardpointIndex + 1:00}",
+                _ => null
+            };
+            if (string.IsNullOrEmpty(childName)) return;
+
+            visualWeaponChild = v2.Find(childName);
+            if (visualWeaponChild != null)
+            {
+                visualWeaponRenderers = visualWeaponChild.GetComponentsInChildren<Renderer>(true);
+                visualWeaponExhaust = visualWeaponChild.Find($"Exhaust_{childName}");
+            }
+        }
+
+        public void SetMountedVisualVisible(bool visible)
+        {
+            if (visualWeaponRenderers == null) return;
+            for (int i = 0; i < visualWeaponRenderers.Length; i++)
+            {
+                if (visualWeaponRenderers[i] != null) visualWeaponRenderers[i].enabled = visible;
+            }
+        }
+
+        public void HideForDetachedWing()
+        {
+            SetMountedVisualVisible(false);
+            remainingOrdnance = 0;
+            salvoPending = 0;
+            if (mountedProjectile != null) mountedProjectile.SetMeshVisible(false);
+            if (rocketPodVisual != null) rocketPodVisual.SetActive(false);
         }
 
         private void OnEnable()
@@ -172,7 +229,8 @@ namespace JetCombat.Weapons
             mountedLocalPos = new Vector3(0f, -0.18f * scaleMult * 0.5f, 0f);
             mountedLocalScale = Vector3.one * scaleMult;
 
-            OrdnanceProjectile proj = weaponGo.GetComponent<OrdnanceProjectile>() ?? weaponGo.AddComponent<OrdnanceProjectile>();
+            OrdnanceProjectile proj = weaponGo.GetComponent<OrdnanceProjectile>();
+            if (proj == null) proj = weaponGo.AddComponent<OrdnanceProjectile>();
             bool hasTrail = slot.weaponType != HardpointWeaponType.Bomb;
             proj.EnsureTrailSystems(hasTrail);
 
@@ -185,10 +243,30 @@ namespace JetCombat.Weapons
             explosionVisual.SetActive(false);
             proj.SetExplosionVisual(explosionVisual);
 
+            if (visualWeaponChild != null)
+            {
+                mountedLocalPos = Vector3.zero;
+                mountedLocalScale = Vector3.one;
+                MeshFilter srcMf = visualWeaponChild.GetComponent<MeshFilter>();
+                MeshRenderer srcMr = visualWeaponChild.GetComponent<MeshRenderer>();
+                if (srcMf != null && srcMr != null)
+                {
+                    Quaternion localRot = Quaternion.Inverse(transform.rotation) * visualWeaponChild.rotation;
+                    proj.SetVisualFromHardpointChild(srcMf.sharedMesh, srcMr.sharedMaterials, localRot, visualWeaponChild.lossyScale);
+                }
+            }
+
+            proj.SetLoadoutContext(loadoutData, cameraController);
             proj.MountOnPylon(transform, mountedLocalPos, Quaternion.identity, mountedLocalScale);
+            if (visualWeaponChild != null)
+            {
+                proj.SetMeshVisible(false);
+                SetMountedVisualVisible(true);
+            }
 
             mountedProjectile = proj;
             remainingOrdnance = 1;
+            SetMountedVisualVisible(remainingOrdnance > 0);
         }
 
         private void BuildRocketPod(HardpointSlotConfig slot, float scaleMult)
@@ -262,10 +340,22 @@ namespace JetCombat.Weapons
             }
 
             remainingOrdnance = 0;
+            SetMountedVisualVisible(false);
+            if (visualWeaponChild != null)
+            {
+                mountedProjectile.transform.SetPositionAndRotation(visualWeaponChild.position, transform.rotation);
+                if (visualWeaponExhaust != null)
+                {
+                    Vector3 localOffset = Quaternion.Inverse(transform.rotation) * (visualWeaponExhaust.position - visualWeaponChild.position);
+                    mountedProjectile.SetTrailLocalOffset(localOffset);
+                }
+            }
+
             bool isBomb = WeaponType == HardpointWeaponType.Bomb;
             HeatSource irTarget = IsHeatSeekingMissile ? lockedIrTarget : null;
             RadarTarget radTarget = IsRadarGuidedMissile ? lockedRadarTarget : null;
             RadarSeeker datalink = IsRadarGuidedMissile ? radarSeeker : null;
+            mountedProjectile.SetLoadoutContext(loadoutData, cameraController);
             mountedProjectile.Launch(inheritedVelocity, jetColliders, SlotMissileData, irTarget, isBomb, radTarget, datalink);
             return true;
         }
@@ -313,6 +403,11 @@ namespace JetCombat.Weapons
             if (mountedProjectile == null) return;
             mountedProjectile.MountOnPylon(transform, mountedLocalPos, Quaternion.identity, mountedLocalScale);
             remainingOrdnance = IsSecondaryWeapon ? 1 : 0;
+            if (visualWeaponChild != null)
+            {
+                mountedProjectile.SetMeshVisible(false);
+            }
+            SetMountedVisualVisible(remainingOrdnance > 0);
         }
     }
 }

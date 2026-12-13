@@ -13,6 +13,11 @@ MonoBehaviour:
   m_Name: DefaultWeaponLoadout
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.WeaponLoadoutData
   projectileScaleMultiplier: 2.5
+  bombExplosionRadius: 210
+  bombExplosionEnergy: 600
+  bombInnerKillRadiusFraction: 0.4
+  bombCameraShakeIntensity: 3
+  bombCameraShakeDuration: 0.65
   hardpoints:
   - hardpointName: Hardpoint_01
     weaponType: 4

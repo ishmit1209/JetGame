@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using JetCombat.Camera;
 using JetCombat.Damage;
 using UnityEngine;
 
@@ -24,9 +25,12 @@ namespace JetCombat.Weapons
 
         private Rigidbody rb;
         private Collider ownCollider;
+        private Renderer[] ownRenderers;
         private Collider[] ignoredJetColliders;
         private MissileData missileData;
         private RocketData rocketData;
+        private WeaponLoadoutData loadoutData;
+        private JetCameraController cameraController;
         private HeatSource currentTarget;
         private RadarTarget currentRadarTarget;
         private RadarSeeker datalinkSeeker;
@@ -36,7 +40,7 @@ namespace JetCombat.Weapons
         private ParticleSystem fireTrail;
         private ParticleSystem smokeTrail;
 
-        private readonly Collider[] overlapHits = new Collider[24];
+        private readonly Collider[] overlapHits = new Collider[64];
         private readonly List<DamageReceiver> hitReceivers = new List<DamageReceiver>(8);
 
         private float age;
@@ -77,6 +81,73 @@ namespace JetCombat.Weapons
         {
             if (rb == null) rb = GetComponent<Rigidbody>();
             if (ownCollider == null) ownCollider = GetComponentInChildren<Collider>(true);
+            if (ownRenderers == null) ownRenderers = GetComponentsInChildren<Renderer>(true);
+        }
+
+        public void SetVisualFromHardpointChild(Mesh mesh, Material[] materials, Quaternion localRot, Vector3 worldScale)
+        {
+            if (mesh == null) return;
+            EnsureComponents();
+
+            // Disable placeholder renderers on the prefab root so only the exact hardpoint mesh renders.
+            if (ownRenderers != null)
+            {
+                for (int i = 0; i < ownRenderers.Length; i++)
+                {
+                    if (ownRenderers[i] != null && !(ownRenderers[i] is ParticleSystemRenderer))
+                    {
+                        ownRenderers[i].enabled = false;
+                    }
+                }
+            }
+
+            Transform existing = transform.Find("VisualMesh");
+            GameObject visGo = existing != null ? existing.gameObject : new GameObject("VisualMesh");
+            visGo.transform.SetParent(transform, false);
+            visGo.transform.localPosition = Vector3.zero;
+            visGo.transform.localRotation = localRot;
+            visGo.transform.localScale = worldScale;
+
+            MeshFilter mf = visGo.GetComponent<MeshFilter>();
+            if (mf == null) mf = visGo.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            MeshRenderer mr = visGo.GetComponent<MeshRenderer>();
+            if (mr == null) mr = visGo.AddComponent<MeshRenderer>();
+            if (materials != null && materials.Length > 0) mr.sharedMaterials = materials;
+
+            ownRenderers = GetComponentsInChildren<Renderer>(true);
+        }
+
+        public void SetMeshVisible(bool visible)
+        {
+            EnsureComponents();
+            Transform visChild = transform.Find("VisualMesh");
+            if (visChild != null)
+            {
+                var childMr = visChild.GetComponent<MeshRenderer>();
+                if (childMr != null) childMr.enabled = visible;
+                return;
+            }
+            if (ownRenderers == null) return;
+            for (int i = 0; i < ownRenderers.Length; i++)
+            {
+                if (ownRenderers[i] != null && !(ownRenderers[i] is ParticleSystemRenderer))
+                {
+                    ownRenderers[i].enabled = visible;
+                }
+            }
+        }
+
+        public void SetTrailLocalOffset(Vector3 localOffset)
+        {
+            if (fireTrail != null) fireTrail.transform.localPosition = localOffset;
+            if (smokeTrail != null) smokeTrail.transform.localPosition = localOffset;
+        }
+
+        public void SetLoadoutContext(WeaponLoadoutData loadout, JetCameraController cam)
+        {
+            loadoutData = loadout;
+            cameraController = cam;
         }
 
         public void SetExplosionVisual(GameObject visual)
@@ -200,6 +271,7 @@ namespace JetCombat.Weapons
             }
 
             // Detach exact mounted mesh in the exact same world pose
+            SetMeshVisible(true);
             transform.SetParent(null, true);
             Vector3 dir = transform.forward;
             Quaternion spawnRot = transform.rotation;
@@ -645,10 +717,17 @@ namespace JetCombat.Weapons
 
             float radius = isRocket
                 ? (rocketData != null ? rocketData.explosionRadius : 18f)
-                : (missileData != null ? missileData.explosionRadius : (isBomb ? 35f : 28f));
+                : (isBomb
+                    ? (loadoutData != null ? loadoutData.bombExplosionRadius : 210f)
+                    : (missileData != null ? missileData.explosionRadius : 70f));
             float energy = isRocket
                 ? (rocketData != null ? rocketData.explosionEnergy : 180f)
-                : (missileData != null ? missileData.explosionEnergy : (isBomb ? 450f : impactEnergy));
+                : (isBomb
+                    ? (loadoutData != null ? loadoutData.bombExplosionEnergy : 600f)
+                    : (missileData != null ? missileData.explosionEnergy : impactEnergy));
+            float innerKillRadius = isBomb
+                ? radius * (loadoutData != null ? loadoutData.bombInnerKillRadiusFraction : 0.4f)
+                : 0f;
 
             int hitCount = Physics.OverlapSphereNonAlloc(transform.position, radius, overlapHits, ~0, QueryTriggerInteraction.Ignore);
             hitReceivers.Clear();
@@ -662,8 +741,10 @@ namespace JetCombat.Weapons
                 if (target != null)
                 {
                     float dist = Vector3.Distance(transform.position, col.ClosestPoint(transform.position));
-                    float falloff = Mathf.Clamp01(1f - dist / Mathf.Max(radius, 0.1f));
-                    target.ApplyDamage(energy * falloff);
+                    float applied = dist <= innerKillRadius
+                        ? Mathf.Max(energy, target.Health + 10f)
+                        : energy * Mathf.Clamp01(1f - dist / Mathf.Max(radius, 0.1f));
+                    target.ApplyDamage(applied);
                     continue;
                 }
 
@@ -676,6 +757,13 @@ namespace JetCombat.Weapons
                     float falloff = Mathf.Clamp01(1f - dist / Mathf.Max(radius, 0.1f));
                     hb.Receiver.ApplyHitDamage(hb.PartType, pt, energy * falloff, radius * 0.6f, damageSourceReason, damageSourceObject);
                 }
+            }
+
+            if (isBomb && cameraController != null)
+            {
+                float shakeIntensity = loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.0f;
+                float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.65f;
+                cameraController.TriggerShake(shakeIntensity, shakeDuration);
             }
 
             if (rb != null)
@@ -692,9 +780,10 @@ namespace JetCombat.Weapons
             if (explosionVisual != null)
             {
                 explosionVisual.transform.position = transform.position;
-                explosionVisual.transform.localScale = Vector3.one * (radius * 0.45f);
+                float visualScale = isBomb ? radius * 0.65f : radius * 0.45f;
+                explosionVisual.transform.localScale = Vector3.one * visualScale;
                 explosionVisual.SetActive(true);
-                explosionTimer = 0.35f;
+                explosionTimer = isBomb ? 0.65f : 0.35f;
             }
             else
             {

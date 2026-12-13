@@ -15,13 +15,18 @@ namespace JetCombat.Flight
         public bool invert;
         public Vector3 suspensionAxis = Vector3.up;
         public Vector3 wheelSpinAxis = Vector3.right;
-        public bool invertWheelSpin;
+        [Min(0.05f)] public float wheelRadius = 0.36f;
+        [Tooltip("Spin direction (+1 or -1) around wheelSpinAxis.")]
+        public int wheelSpinSign = 1;
+        [Min(0.05f)] public float wheelAirSpinDownTime = 3f;
+        [Min(0.02f)] public float wheelGroundSpinUpTime = 0.3f;
         [Min(0.1f)] public float duration = 3f;
 
         private Vector3 baseLocalPosition;
         private Quaternion deployedRotation;
         private Quaternion wheelBaseLocalRotation;
         private float wheelSpinAngle;
+        private float currentWheelAngularSpeedDeg;
         private float baseWheelLocalY;
         private float retractProgress; // 0 = deployed, 1 = retracted
         private bool initialized;
@@ -47,6 +52,7 @@ namespace JetCombat.Flight
             {
                 wheelBaseLocalRotation = wheelTransform.localRotation;
                 wheelSpinAngle = 0f;
+                currentWheelAngularSpeedDeg = 0f;
             }
 
             if (wheelCollider != null)
@@ -138,12 +144,29 @@ namespace JetCombat.Flight
         private void UpdateWheelSpin(float forwardSpeed, float deltaTime)
         {
             if (wheelTransform == null) return;
-            if (!IsExtended) return;
 
-            float radius = wheelCollider != null && wheelCollider.radius > 0.05f ? wheelCollider.radius : 0.35f;
-            float sign = invertWheelSpin ? -1f : 1f;
-            float deltaDeg = (forwardSpeed / radius) * Mathf.Rad2Deg * deltaTime * sign;
-            wheelSpinAngle = (wheelSpinAngle + deltaDeg) % 360f;
+            float radius = wheelRadius > 0.05f ? wheelRadius : 0.36f;
+            float sign = wheelSpinSign >= 0 ? 1f : -1f;
+
+            if (IsExtended && IsWheelGrounded)
+            {
+                float targetDegPerSec = (forwardSpeed / radius) * Mathf.Rad2Deg * sign;
+                float spinUpRate = 1f - Mathf.Exp(-deltaTime / Mathf.Max(0.02f, wheelGroundSpinUpTime));
+                currentWheelAngularSpeedDeg = Mathf.Lerp(currentWheelAngularSpeedDeg, targetDegPerSec, spinUpRate);
+            }
+            else if (!IsExtended && retractProgress > 0.95f)
+            {
+                currentWheelAngularSpeedDeg = 0f;
+            }
+            else
+            {
+                currentWheelAngularSpeedDeg *= Mathf.Exp(-deltaTime / Mathf.Max(0.05f, wheelAirSpinDownTime));
+                if (Mathf.Abs(currentWheelAngularSpeedDeg) < 0.5f) currentWheelAngularSpeedDeg = 0f;
+            }
+
+            if (Mathf.Abs(currentWheelAngularSpeedDeg) < 0.01f) return;
+
+            wheelSpinAngle = (wheelSpinAngle + currentWheelAngularSpeedDeg * deltaTime) % 360f;
             Vector3 axis = wheelSpinAxis.sqrMagnitude > 0.0001f ? wheelSpinAxis.normalized : Vector3.right;
             wheelTransform.localRotation = wheelBaseLocalRotation * Quaternion.AngleAxis(wheelSpinAngle, axis);
         }
@@ -260,6 +283,7 @@ namespace JetCombat.Flight
         private bool targetDeployed = true;
         private float sequenceProgress; // 0 = deployed + doors open, 1 = retracted + doors closed
         private float noseDipVisual;
+        private Rigidbody jetRigidbody;
 
         public bool IsFullyExtended =>
             targetDeployed &&
@@ -285,6 +309,7 @@ namespace JetCombat.Flight
             {
                 damageReceiver = GetComponentInParent<JetCombat.Damage.DamageReceiver>();
             }
+            jetRigidbody = GetComponentInParent<Rigidbody>();
         }
 
         private void OnEnable()
@@ -374,7 +399,9 @@ namespace JetCombat.Flight
             float doorClosedT = Mathf.Clamp01((sequenceProgress - gearPhase) / Mathf.Max(0.05f, doorPhaseFraction));
             float doorOpenRatio = 1f - doorClosedT;
 
-            float groundSpeed = flightController != null ? flightController.Speed : 0f;
+            float groundSpeed = jetRigidbody != null
+                ? Vector3.Dot(jetRigidbody.linearVelocity, transform.forward)
+                : (flightController != null ? flightController.Speed : 0f);
             gearFront.Update(targetDeployed, dt, transform, frontDist, applyWheelTorque, brakeTorque, frontExtraCompress, condNose, gearRetractT, groundSpeed);
             gearLeft.Update(targetDeployed, dt, transform, mainDist, applyWheelTorque, brakeTorque, 0f, condLeft, gearRetractT, groundSpeed);
             gearRight.Update(targetDeployed, dt, transform, mainDist, applyWheelTorque, brakeTorque, 0f, condRight, gearRetractT, groundSpeed);

@@ -9,7 +9,8 @@ namespace JetCombat.Flight
         public Transform surface;
         public Vector3 rotationAxis = Vector3.right;
         [Range(0f, 60f)] public float maxAngle = 25f;
-        public bool invert;
+        [Tooltip("Deflection sign (+1 or -1) so you can flip direction in the Inspector.")]
+        public int sign = 1;
         [Min(0.5f)] public float smoothingSpeed = 14f;
 
         private Quaternion baseLocalRotation;
@@ -31,8 +32,8 @@ namespace JetCombat.Flight
             if (!initialized) Initialize();
 
             currentNormalized = Mathf.Lerp(currentNormalized, targetNormalized, deltaTime * smoothingSpeed);
-            float sign = invert ? -1f : 1f;
-            float angle = currentNormalized * maxAngle * sign;
+            float dirSign = sign >= 0 ? 1f : -1f;
+            float angle = currentNormalized * maxAngle * dirSign;
             Vector3 axis = rotationAxis.sqrMagnitude > 0.0001f ? rotationAxis.normalized : Vector3.right;
             surface.localRotation = baseLocalRotation * Quaternion.AngleAxis(angle, axis);
         }
@@ -204,14 +205,14 @@ namespace JetCombat.Flight
         {
             rotationAxis = Vector3.right,
             maxAngle = 25f,
-            invert = true,
+            sign = -1,
             smoothingSpeed = 14f
         };
         [SerializeField] private ControlSurfaceSettings elevatorRight = new ControlSurfaceSettings
         {
             rotationAxis = Vector3.right,
             maxAngle = 25f,
-            invert = true,
+            sign = -1,
             smoothingSpeed = 14f
         };
 
@@ -220,23 +221,23 @@ namespace JetCombat.Flight
         {
             rotationAxis = Vector3.right,
             maxAngle = 22f,
-            invert = true,
+            sign = 1,
             smoothingSpeed = 16f
         };
         [SerializeField] private ControlSurfaceSettings aileronRight = new ControlSurfaceSettings
         {
             rotationAxis = Vector3.right,
             maxAngle = 22f,
-            invert = false,
+            sign = -1,
             smoothingSpeed = 16f
         };
 
         [Header("Rudder (Yaw)")]
         [SerializeField] private ControlSurfaceSettings rudder = new ControlSurfaceSettings
         {
-            rotationAxis = Vector3.up,
+            rotationAxis = Vector3.forward,
             maxAngle = 24f,
-            invert = true,
+            sign = -1,
             smoothingSpeed = 14f
         };
 
