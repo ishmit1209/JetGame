@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using JetCombat.Weapons;
 using JetCombat.Flight;
+using JetCombat.Missions;
 
 namespace JetCombat.Enemies
 {
@@ -19,6 +20,7 @@ namespace JetCombat.Enemies
 
         [SerializeField] private GroundEnemyVehicleData data;
         [SerializeField] private GroundTarget groundTarget;
+        [SerializeField] private bool enemiesHostileInFreeFly = true;
         [SerializeField] private Transform antenna, gun, muzzle, turret, launcher, missilePoint;
         [SerializeField] private Transform[] patrolWaypoints;
         [SerializeField] private Transform[] wheels;
@@ -55,6 +57,7 @@ namespace JetCombat.Enemies
         private string lastDebugReason = "idle";
         private string lastLosBlocker = "clear";
         private bool lastLosClear;
+        private bool lastChoseToFire;
 
         public GroundEnemyVehicleData Data => data;
         public GroundTarget Target => groundTarget;
@@ -197,11 +200,17 @@ namespace JetCombat.Enemies
 
             if (player == null) ResolvePlayer();
 
-            if (AiCombatController.SuppressAllCombat)
+            MissionState modeState = MissionManager.LiveState;
+            bool isHostile = modeState == MissionState.Active ||
+                             (modeState == MissionState.FreeFly && enemiesHostileInFreeFly);
+
+            if (!isHostile)
             {
+                lastChoseToFire = false;
                 if (cannon != null) cannon.SetFiring(false);
                 if (IsRadar) RadarPlayerDetected = false;
-                lastDebugReason = "FreeFly/Menu suppressed";
+                if (DebugLoggingEnabled) IsInRangeAndVisible(DetectionRange);
+                lastDebugReason = $"{MissionManager.LiveModeLabel} idle";
                 TickDebugLog();
                 return;
             }
@@ -226,7 +235,7 @@ namespace JetCombat.Enemies
 
             float dist = player != null ? Vector3.Distance(transform.position, player.position) : -1f;
             float cd = data.role == GroundEnemyVehicleRole.Stryker ? missileTimer : burstTimer;
-            Debug.Log($"[GroundEnemy:{name}] role={data.role} dist={dist:0}m detRange={data.detectionRange:0}m los={lastLosClear}({lastLosBlocker}) radarDet={RadarPlayerDetected} cd={cd:0.0}s state={lastDebugReason}");
+            Debug.Log($"[GroundEnemy:{name}] mode={MissionManager.LiveModeLabel} role={data.role} dist={dist:0}m detRange={data.detectionRange:0}m los={lastLosClear}({lastLosBlocker}) radarDet={RadarPlayerDetected} fire={lastChoseToFire} cd={cd:0.0}s state={lastDebugReason}");
         }
 
         private void UpdateRadar()
@@ -234,6 +243,7 @@ namespace JetCombat.Enemies
             // Under -90 X Visual parent, local +Z is world UP
             if (antenna != null) antenna.Rotate(0f, 0f, data.antennaDegreesPerSecond * Time.deltaTime, Space.Self);
             RadarNetworkActive = true;
+            lastChoseToFire = false;
             bool inRange = IsInRangeAndVisible(data.detectionRange);
             RadarPlayerDetected = player != null && inRange;
             lastDebugReason = RadarPlayerDetected ? "Detecting player" : (player == null ? "No player" : "Out of range/LOS");
@@ -247,6 +257,7 @@ namespace JetCombat.Enemies
             {
                 burstFiring = false;
                 burstTimer = 0f;
+                lastChoseToFire = false;
                 if (cannon != null) cannon.SetFiring(false);
                 lastDebugReason = player == null ? "No player" : (!lastLosClear ? $"LOS blocked ({lastLosBlocker})" : "Out of gun range");
                 return;
@@ -266,6 +277,7 @@ namespace JetCombat.Enemies
                 burstFiring = !burstFiring;
                 burstTimer = burstFiring ? data.gunBurstDuration : data.gunBurstCooldown;
             }
+            lastChoseToFire = burstFiring;
             if (cannon != null) cannon.SetFiring(burstFiring);
             lastDebugReason = burstFiring ? "Firing burst" : "Burst cooldown";
         }
@@ -275,6 +287,7 @@ namespace JetCombat.Enemies
             float effectiveRange = data.samRange + (RadarPlayerDetected ? data.radarLockRangeBonus : 0f);
             if (player == null || turret == null || !IsInRangeAndVisible(effectiveRange))
             {
+                lastChoseToFire = false;
                 lastDebugReason = player == null ? "No player" : (!lastLosClear ? $"LOS blocked ({lastLosBlocker})" : "Out of SAM range");
                 return;
             }
@@ -288,10 +301,12 @@ namespace JetCombat.Enemies
             if (missileTimer <= 0f)
             {
                 FireMissile(leadPos);
+                lastChoseToFire = true;
                 lastDebugReason = "Fired missile";
             }
             else
             {
+                lastChoseToFire = false;
                 lastDebugReason = "Tracking, cooling down";
             }
         }
@@ -310,7 +325,8 @@ namespace JetCombat.Enemies
         {
             if (player == null) { lastLosClear = false; lastLosBlocker = "no-player"; return false; }
             Vector3 targetPos = player.position + Vector3.up * 1.5f;
-            Vector3 origin = missilePoint != null ? missilePoint.position : (muzzle != null ? muzzle.position : transform.position + Vector3.up * 5f);
+            float eyeHeight = 2f * (data != null ? Mathf.Max(0.5f, data.visualScale) : 1f);
+            Vector3 origin = transform.position + Vector3.up * eyeHeight;
             Vector3 delta = targetPos - origin;
             float dist = delta.magnitude;
             if (dist > range) { lastLosClear = false; lastLosBlocker = "range"; return false; }
@@ -322,7 +338,7 @@ namespace JetCombat.Enemies
             for (int i = 0; i < hitCount; i++)
             {
                 Collider c = losHits[i].collider;
-                if (c == null || IsOwnCollider(c)) continue;
+                if (c == null || IsOwnCollider(c) || c.transform.IsChildOf(transform)) continue;
                 if (losHits[i].distance < closestDist)
                 {
                     closestDist = losHits[i].distance;

@@ -66,6 +66,24 @@ namespace JetCombat.Missions
         private int requiredAiCount;
         private int requiredGroundCount;
 
+        public static MissionManager Instance { get; private set; }
+        public static MissionState LiveState => Instance != null ? Instance.currentState : MissionState.FreeFly;
+        public static MissionType? LiveMissionType => Instance != null && Instance.activeMission != null ? Instance.activeMission.missionType : null;
+        public static string LiveModeLabel
+        {
+            get
+            {
+                if (Instance == null) return "FreeFly";
+                return Instance.currentState switch
+                {
+                    MissionState.Active => Instance.activeMission != null ? $"Mission:{Instance.activeMission.missionType}" : "Mission",
+                    MissionState.FreeFly => "FreeFly",
+                    MissionState.Paused => "Paused",
+                    _ => "Menu"
+                };
+            }
+        }
+
         public MissionState CurrentState => currentState;
         public MissionData ActiveMission => activeMission;
         public int MissionCount => missions != null ? missions.Length : 0;
@@ -124,6 +142,7 @@ namespace JetCombat.Missions
 
         private void Awake()
         {
+            Instance = this;
             if (playerJet == null) playerJet = FindAnyObjectByType<FlightController>();
             if (playerInput == null) playerInput = FindAnyObjectByType<PlayerJetInput>();
             if (cameraController == null) cameraController = FindAnyObjectByType<JetCameraController>();
