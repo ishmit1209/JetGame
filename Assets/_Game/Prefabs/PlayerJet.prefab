@@ -12775,6 +12775,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4647819490696520605, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
+      propertyPath: m_CastShadows
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: -3890159673922458638, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
       propertyPath: m_IsActive
       value: 0
@@ -12814,6 +12818,10 @@ PrefabInstance:
     - target: {fileID: 4516717199797606117, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
       propertyPath: m_Enabled
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7400545342387086420, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
+      propertyPath: m_CastShadows
+      value: 2
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
