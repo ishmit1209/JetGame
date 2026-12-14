@@ -36,6 +36,8 @@ MonoBehaviour:
   windDirection: {x: 1, y: 0, z: 0.35}
   explosionBoomClip: {fileID: 0}
   speedOfSound: 343
+  explosionPrefabReferenceRadius: 1
+  optionalVisualMultiplier: 1
   low:
     particleMultiplier: 0.5
     smokeLifetimeMultiplier: 0

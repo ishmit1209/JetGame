@@ -10,6 +10,7 @@ namespace JetCombat.Weapons
     public class GroundTarget : MonoBehaviour
     {
         [SerializeField, Min(1f)] private float maxHealth = 100f;
+        [SerializeField, Min(2f)] private float explosionRadius = 20f;
         [SerializeField] private bool lockable = true;
         [SerializeField, Min(0f)] private float heatSignature = 85f;
         [SerializeField, Min(0f)] private float radarCrossSection = 1.4f;
@@ -85,7 +86,7 @@ namespace JetCombat.Weapons
                 if (radarTarget != null) radarTarget.enabled = false;
                 if (VFXPoolManager.Instance != null)
                 {
-                    VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, 24.5f, true, Vector3.up);
+                    VFXPoolManager.PlayExplosionForRadius(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, explosionRadius, true, Vector3.up);
                     VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.5f, 1.4f, 50f, 30f);
                 }
             }

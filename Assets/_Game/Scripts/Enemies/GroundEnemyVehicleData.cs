@@ -26,6 +26,8 @@ namespace JetCombat.Enemies
         [Min(0.5f)] public float visualScale = 3f;
         [Min(1f)] public float hitToleranceMultiplier = 2f;
         [Min(1f)] public float maxHealth = 500f;
+        [Min(2f)] public float vehicleExplosionRadius = 25f;
+        [Min(2f)] public float secondaryExplosionRadius = 12f;
         [Min(100f)] public float detectionRange = 4000f;
         [Min(100f)] public float gunRange = 2500f;
         [Min(100f)] public float samRange = 6000f;

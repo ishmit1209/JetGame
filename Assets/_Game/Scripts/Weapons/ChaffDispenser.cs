@@ -232,24 +232,26 @@ namespace JetCombat.Weapons
 
         public bool TryDeployChaff()
         {
-            if (ChaffRemaining <= 0 || cooldownTimer > 0f || pendingBurst > 0 || pool == null) return false;
+            if (ChaffRemaining <= 0 || cooldownTimer > 0f || pool == null) return false;
             if (damageReceiver != null && damageReceiver.IsDestroyed) return false;
 
-            int desiredBurst = chaffData != null ? chaffData.burstCount : 3;
-            int count = Mathf.Clamp(desiredBurst, 1, ChaffRemaining);
-            burstInterval = chaffData != null ? chaffData.burstInterval : 0.2f;
-            cooldownTimer = chaffData != null ? chaffData.cooldown : 0.65f;
+            int count = chaffData != null ? Mathf.Max(1, chaffData.burstCount) : 3;
 
-            ReleaseSingleBundle();
-            pendingBurst = count - 1;
-            burstTimer = burstInterval;
+            // 1 chaff ammo unit = 1 burst of bundles launched together in the same frame
+            ChaffRemaining--;
+            cooldownTimer = chaffData != null ? chaffData.cooldown : 0.65f;
+            pendingBurst = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                ReleaseSingleBundle();
+            }
             return true;
         }
 
         private void ReleaseSingleBundle()
         {
-            if (ChaffRemaining <= 0 || pool == null) return;
-            ChaffRemaining--;
+            if (pool == null) return;
             alternateSide = !alternateSide;
 
             if (cachedGraphics == null) cachedGraphics = FindAnyObjectByType<GraphicsSettingsManager>();

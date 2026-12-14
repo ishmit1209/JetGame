@@ -61,5 +61,6 @@
 | `F7` | Toggle joystick input debug |
 | `F8` | Toggle mouse-aim debug |
 | `F10` | Toggle spike logger |
+| `F11` | Toggle explosion damage spheres |
 | `K` | Damage jet part |
 | `R` | Respawn and reset jet |

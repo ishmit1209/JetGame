@@ -79,7 +79,7 @@ namespace JetCombat.Weapons
 
         private void BuildPool()
         {
-            int size = flareData != null ? Mathf.Clamp(flareData.poolSize, 4, 48) : 40;
+            int size = flareData != null ? Mathf.Clamp(flareData.poolSize, 4, 64) : 48;
             pool = new FlareProjectile[size];
 
             var vfxSettings = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.Settings : null;
@@ -168,68 +168,56 @@ namespace JetCombat.Weapons
 
         public bool TryDeployFlare()
         {
-            if (FlaresRemaining <= 0 || cooldownTimer > 0f || pendingSalvo > 0 || pool == null) return false;
+            if (FlaresRemaining <= 0 || cooldownTimer > 0f || pool == null) return false;
             if (damageReceiver != null && damageReceiver.IsDestroyed) return false;
 
             if (cachedGraphics == null) cachedGraphics = FindAnyObjectByType<GraphicsSettingsManager>();
             bool isLow = cachedGraphics != null && cachedGraphics.EffectsLevel == GraphicsQualityLevel.Low;
-            int desiredCount = flareData != null
-                ? (isLow ? flareData.lowQualitySalvoCount : flareData.salvoCount)
-                : (isLow ? 4 : 8);
-            int count = Mathf.Clamp(desiredCount, 1, FlaresRemaining);
+            int count = flareData != null
+                ? (isLow ? flareData.lowQualityFlaresPerSalvo : flareData.flaresPerSalvo)
+                : 4;
+            count = Mathf.Max(1, count);
 
-            float duration = flareData != null ? flareData.salvoDuration : 0f;
-            salvoLowQuality = isLow;
+            // 1 flare ammo unit = 1 full salvo launched together in the same frame
+            FlaresRemaining--;
             cooldownTimer = flareData != null ? flareData.cooldown : 0.45f;
+            pendingSalvo = 0;
 
-            if (duration <= 0.001f || count <= 1)
+            for (int i = 0; i < count; i++)
             {
-                for (int i = 0; i < count; i++)
-                {
-                    ReleaseSingleFlare(salvoLowQuality);
-                }
-                pendingSalvo = 0;
-                salvoInterval = 0f;
-                salvoStepTimer = 0f;
-            }
-            else
-            {
-                salvoInterval = duration / (count - 1);
-                ReleaseSingleFlare(salvoLowQuality);
-                pendingSalvo = count - 1;
-                salvoStepTimer = salvoInterval;
+                ReleaseSingleFlare(isLow, i, count);
             }
 
             OnFlareSalvoDeployed?.Invoke();
             return true;
         }
 
-        private void ReleaseSingleFlare(bool lowQuality)
+        private void ReleaseSingleFlare(bool lowQuality, int indexInSalvo = 0, int totalInSalvo = 1)
         {
-            if (FlaresRemaining <= 0 || pool == null) return;
-            FlaresRemaining--;
+            if (pool == null) return;
             alternateSide = !alternateSide;
 
-            float sideSign = alternateSide ? 1f : -1f;
+            float sideSign = (indexInSalvo % 2 == 0) ? 1f : -1f;
             float minAngle = flareData != null ? flareData.spreadAngleMinDeg : 15f;
             float maxAngle = flareData != null ? flareData.spreadAngleMaxDeg : 60f;
-            float angleDeg = UnityEngine.Random.Range(minAngle, maxAngle);
+            float tBand = totalInSalvo > 1 ? (indexInSalvo / (float)(totalInSalvo - 1)) : 0.5f;
+            float angleDeg = Mathf.Lerp(minAngle, maxAngle, tBand * 0.65f + UnityEngine.Random.Range(0f, 0.35f));
             float rad = angleDeg * Mathf.Deg2Rad;
 
             float backBias = flareData != null ? flareData.backwardBias : 0.35f;
             float downBias = flareData != null ? flareData.downwardBias : 0.65f;
             Vector3 ejectDir = (
                 transform.right * (sideSign * Mathf.Sin(rad)) -
-                transform.up * (downBias * Mathf.Cos(rad * 0.5f)) -
-                transform.forward * backBias
+                transform.up * (downBias * Mathf.Cos(rad * 0.5f) + UnityEngine.Random.Range(-0.12f, 0.12f)) -
+                transform.forward * (backBias + UnityEngine.Random.Range(0f, 0.2f))
             ).normalized;
 
-            float minSpd = flareData != null ? flareData.ejectSpeedMin : 25f;
-            float maxSpd = flareData != null ? flareData.ejectSpeedMax : 40f;
+            float minSpd = flareData != null ? flareData.ejectSpeedMin : 20f;
+            float maxSpd = flareData != null ? flareData.ejectSpeedMax : 45f;
             float ejectSpd = UnityEngine.Random.Range(minSpd, maxSpd);
             Vector3 jetVel = jetRigidbody != null ? jetRigidbody.linearVelocity : Vector3.zero;
 
-            Transform port = alternateSide ? flarePortRight : flarePortLeft;
+            Transform port = sideSign > 0f ? flarePortRight : flarePortLeft;
             Vector3 spawnPos = port != null
                 ? port.position
                 : transform.position - transform.up * 0.8f - transform.forward * 2.2f + transform.right * (0.6f * sideSign);

@@ -242,7 +242,7 @@ namespace JetCombat.Enemies
                         if (VFXPoolManager.Instance != null)
                         {
                             Vector3 off = new Vector3(Random.Range(-1.5f, 1.5f), 0.8f, Random.Range(-1.5f, 1.5f));
-                            VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + off, Quaternion.identity, data.visualScale * 3.85f, true, transform.up);
+                            VFXPoolManager.PlayExplosionForRadius(VfxType.VehicleExplosion, transform.position + off, Quaternion.identity, data.secondaryExplosionRadius, true, transform.up);
                         }
                     }
                 }
@@ -785,7 +785,7 @@ namespace JetCombat.Enemies
             if (antenna != null) antenna.SetParent(null, true);
             if (VFXPoolManager.Instance != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up * 1.2f, Quaternion.identity, data.visualScale * 8.75f, true, transform.up);
+                VFXPoolManager.PlayExplosionForRadius(VfxType.VehicleExplosion, transform.position + Vector3.up * 1.2f, Quaternion.identity, data.vehicleExplosionRadius, true, transform.up);
                 VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.8f, data.visualScale * 1.15f, Random.Range(40f, 60f), 30f);
                 cookOffRemaining = VFXPoolManager.Instance.IsLowQuality ? 0 : Random.Range(1, 4);
                 cookOffTimer = Random.Range(2f, 10f);

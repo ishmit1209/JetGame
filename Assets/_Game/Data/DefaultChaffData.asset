@@ -12,9 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1136f6071f3727540b4a2a5372241738, type: 3}
   m_Name: DefaultChaffData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.ChaffData
-  maxChaff: 30
-  cloudDuration: 4
+  maxChaff: 36
+  poolSize: 24
+  cooldown: 0.65
+  burstCount: 3
+  burstInterval: 0.2
+  ejectSpeed: 22
+  cloudDuration: 8
   radarReflectValue: 280
-  ejectSpeed: 20
-  poolSize: 16
-  cooldown: 0.25
+  bloomDiameter: 35
+  bloomTime: 1.5
+  glintParticlesPerBundle: 32
+  hazeParticlesPerBundle: 8

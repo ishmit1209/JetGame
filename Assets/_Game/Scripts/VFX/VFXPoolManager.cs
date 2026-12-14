@@ -1,5 +1,6 @@
 using JetCombat.Settings;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace JetCombat.VFX
 {
@@ -62,7 +63,14 @@ namespace JetCombat.VFX
             public float volume;
         }
 
+        private sealed class DebugWireSphere
+        {
+            public GameObject root;
+            public float timer;
+        }
+
         public static VFXPoolManager Instance { get; private set; }
+        public static bool DebugShowDamageSpheres { get; private set; }
 
         [SerializeField] private VfxQualitySettingsData settings;
         [SerializeField] private GraphicsSettingsManager graphicsSettings;
@@ -72,6 +80,8 @@ namespace JetCombat.VFX
         private ScorchDecal[] scorchPool;
         private int scorchCursor;
         private PersistentFireSlot[] persistentFirePool;
+        private DebugWireSphere[] debugSpherePool;
+        private int debugSphereCursor;
         private readonly PendingBoom[] pendingBooms = new PendingBoom[8];
         private int pendingBoomCursor;
         private VfxQualityTier currentTier;
@@ -185,7 +195,52 @@ namespace JetCombat.VFX
 
             BuildScorchPool();
             BuildPersistentFirePool();
+            BuildDebugSpherePool();
             ApplyTierToAllPools();
+        }
+
+        private void BuildDebugSpherePool()
+        {
+            const int count = 8;
+            const int segments = 32;
+            debugSpherePool = new DebugWireSphere[count];
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            Material wireMat = new Material(unlit) { name = "Runtime_DebugWireSphere_URP" };
+            wireMat.SetColor(BaseColorId, new Color(1f, 0.25f, 0.1f, 1f));
+
+            for (int i = 0; i < count; i++)
+            {
+                var root = new GameObject($"DebugDamageSphere_{i}");
+                root.transform.SetParent(transform, false);
+                CreateCircleLine(root.transform, "CircleXY", segments, wireMat, 0);
+                CreateCircleLine(root.transform, "CircleXZ", segments, wireMat, 1);
+                CreateCircleLine(root.transform, "CircleYZ", segments, wireMat, 2);
+                root.SetActive(false);
+                debugSpherePool[i] = new DebugWireSphere { root = root, timer = 0f };
+            }
+        }
+
+        private static void CreateCircleLine(Transform parent, string goName, int segments, Material mat, int plane)
+        {
+            var go = new GameObject(goName);
+            go.transform.SetParent(parent, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.loop = true;
+            lr.positionCount = segments;
+            lr.startWidth = 0.03f;
+            lr.endWidth = 0.03f;
+            lr.sharedMaterial = mat;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            for (int s = 0; s < segments; s++)
+            {
+                float a = (s / (float)segments) * Mathf.PI * 2f;
+                float c = Mathf.Cos(a);
+                float sn = Mathf.Sin(a);
+                Vector3 pt = plane == 0 ? new Vector3(c, sn, 0f) : (plane == 1 ? new Vector3(c, 0f, sn) : new Vector3(0f, c, sn));
+                lr.SetPosition(s, pt);
+            }
         }
 
         private void BuildPersistentFirePool()
@@ -356,6 +411,11 @@ namespace JetCombat.VFX
 
         private void Update()
         {
+            if (Keyboard.current != null && Keyboard.current.f11Key.wasPressedThisFrame)
+            {
+                DebugShowDamageSpheres = !DebugShowDamageSpheres;
+                Debug.Log($"[VFXDebug] F11 damage spheres = {DebugShowDamageSpheres}");
+            }
             if (pools == null) return;
             float dt = Time.deltaTime;
             for (int t = 0; t < pools.Length; t++)
@@ -485,6 +545,49 @@ namespace JetCombat.VFX
                     }
                 }
             }
+
+            if (debugSpherePool != null)
+            {
+                for (int i = 0; i < debugSpherePool.Length; i++)
+                {
+                    DebugWireSphere ds = debugSpherePool[i];
+                    if (ds == null || !ds.root.activeSelf) continue;
+                    ds.timer -= dt;
+                    if (ds.timer <= 0f) ds.root.SetActive(false);
+                }
+            }
+        }
+
+        public static void PlayExplosionForRadius(
+            VfxType type,
+            Vector3 position,
+            Quaternion rotation,
+            float blastRadius,
+            bool isGroundHit = false,
+            Vector3 groundNormal = default,
+            float optionalMultiplier = 1f)
+        {
+            if (Instance == null) return;
+            float refRad = Instance.settings != null ? Mathf.Max(0.1f, Instance.settings.explosionPrefabReferenceRadius) : 1f;
+            float globalMult = Instance.settings != null ? Mathf.Max(0.1f, Instance.settings.optionalVisualMultiplier) : 1f;
+            float scale = Mathf.Max(1f, (blastRadius / refRad) * globalMult * Mathf.Max(0.1f, optionalMultiplier));
+            Instance.SpawnInternal(type, position, rotation, scale, isGroundHit, groundNormal);
+            if (DebugShowDamageSpheres)
+            {
+                Instance.SpawnDebugSphere(position, blastRadius);
+            }
+        }
+
+        private void SpawnDebugSphere(Vector3 position, float blastRadius)
+        {
+            if (debugSpherePool == null || debugSpherePool.Length == 0) return;
+            DebugWireSphere ds = debugSpherePool[debugSphereCursor];
+            debugSphereCursor = (debugSphereCursor + 1) % debugSpherePool.Length;
+            if (ds == null || ds.root == null) return;
+            ds.root.transform.SetPositionAndRotation(position, Quaternion.identity);
+            ds.root.transform.localScale = Vector3.one * Mathf.Max(1f, blastRadius);
+            ds.timer = 4.0f;
+            ds.root.SetActive(true);
         }
 
         public static void AttachPersistentFire(Transform target, Vector3 localOffset, float scale = 1f, float fireDuration = 50f, float smokeDuration = 30f)

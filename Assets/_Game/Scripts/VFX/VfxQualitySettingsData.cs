@@ -64,6 +64,10 @@ namespace JetCombat.VFX
         public AudioClip explosionBoomClip;
         [Min(50f)] public float speedOfSound = 343f;
 
+        [Header("Blast-Radius Scale Reference")]
+        [Min(0.1f)] public float explosionPrefabReferenceRadius = 1f;
+        [Min(0.1f)] public float optionalVisualMultiplier = 1f;
+
         [Header("Quality Tiers (Low / Medium / High / Ultra)")]
         public VfxQualityTier low = new VfxQualityTier
         {

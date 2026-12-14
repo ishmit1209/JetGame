@@ -825,14 +825,12 @@ namespace JetCombat.Weapons
             }
             if (ownCollider != null) ownCollider.enabled = false;
 
-            float radius = missileData != null ? missileData.explosionRadius : 28f;
-            float visMult = missileData != null ? missileData.visualScale : 1f;
-            float airBurstScale = missileData != null ? missileData.airBurstVisualScale : 1.0f;
-            float fxScale = Mathf.Max(1f, radius * visMult * airBurstScale);
+            float radius = missileData != null ? missileData.explosionRadius : 70f;
+            float optMult = missileData != null ? missileData.optionalAirBurstMultiplier : 1f;
 
             if (VFXPoolManager.Instance != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.MissileExplosion, transform.position, Quaternion.identity, fxScale);
+                VFXPoolManager.PlayExplosionForRadius(VfxType.MissileExplosion, transform.position, Quaternion.identity, radius, false, Vector3.up, optMult);
             }
 
             if (cameraController != null)
@@ -989,14 +987,14 @@ namespace JetCombat.Weapons
                 float distFactor = Mathf.Clamp01(1f - distToCam / Mathf.Max(radius * 8f, 600f));
                 if (isBomb)
                 {
-                    float visScale = loadoutData != null ? loadoutData.bombVisualScale : 1f;
+                    float visScale = loadoutData != null ? loadoutData.optionalBombVisualMultiplier : 1f;
                     float shakeIntensity = (loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.0f) * visScale * Mathf.Max(0.25f, distFactor);
                     float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.65f;
                     cameraController.TriggerShake(shakeIntensity, shakeDuration);
                 }
                 else if (distFactor > 0.01f)
                 {
-                    float visScale = missileData != null ? missileData.visualScale : 1f;
+                    float visScale = missileData != null ? missileData.optionalVisualMultiplier : 1f;
                     float shakeIntensity = (missileData != null ? missileData.cameraShakeIntensity : 0.85f) * visScale * distFactor;
                     float shakeDuration = missileData != null ? missileData.cameraShakeDuration : 0.35f;
                     cameraController.TriggerShake(shakeIntensity, shakeDuration);
@@ -1017,10 +1015,9 @@ namespace JetCombat.Weapons
             if (VFXPoolManager.Instance != null)
             {
                 VfxType fxType = isBomb ? VfxType.BombExplosion : VfxType.MissileExplosion;
-                float visMult = isBomb
-                    ? (loadoutData != null ? loadoutData.bombVisualScale : 0.85f)
-                    : (missileData != null ? missileData.visualScale : 2.4f);
-                float fxScale = Mathf.Max(1f, radius * visMult);
+                float optMult = isBomb
+                    ? (loadoutData != null ? loadoutData.optionalBombVisualMultiplier : 1f)
+                    : (missileData != null ? missileData.optionalVisualMultiplier : 1f);
                 Vector3 fxPos = hasCollisionContact ? collisionContactPoint : transform.position;
                 Vector3 fxNormal = hasCollisionContact ? collisionContactNormal : Vector3.up;
                 bool isGround = Physics.Raycast(fxPos + Vector3.up * 2f, Vector3.down, out RaycastHit gHit, 10f, ~0, QueryTriggerInteraction.Ignore);
@@ -1029,7 +1026,7 @@ namespace JetCombat.Weapons
                     fxPos = gHit.point;
                     fxNormal = gHit.normal;
                 }
-                VFXPoolManager.PlayOneShot(fxType, fxPos, Quaternion.identity, fxScale, isGround, fxNormal);
+                VFXPoolManager.PlayExplosionForRadius(fxType, fxPos, Quaternion.identity, radius, isGround, fxNormal, optMult);
             }
 
             if (explosionVisual != null)
