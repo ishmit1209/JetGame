@@ -26,16 +26,32 @@ namespace JetCombat.Settings
 
         [SerializeField] private GraphicsSettingsData settingsData;
         [SerializeField] private GraphicsQualityLevel currentLevel = GraphicsQualityLevel.Medium;
+        [SerializeField] private GraphicsQualityLevel effectsLevel = GraphicsQualityLevel.Low;
         [SerializeField] private EnemyDifficulty enemyDifficulty = EnemyDifficulty.Normal;
 
         public GraphicsQualityLevel CurrentLevel => currentLevel;
+        public GraphicsQualityLevel EffectsLevel => effectsLevel;
         public GraphicsPreset CurrentPreset => settingsData != null ? settingsData.GetPreset(currentLevel) : default;
         public event Action<GraphicsQualityLevel, GraphicsPreset> OnQualityChanged;
+        public event Action<GraphicsQualityLevel> OnEffectsQualityChanged;
 
         private void Start()
         {
             CurrentEnemyDifficulty = enemyDifficulty;
             ApplyQualityLevel(currentLevel);
+            ApplyEffectsLevel(effectsLevel);
+        }
+
+        public void CycleEffectsLevel()
+        {
+            GraphicsQualityLevel next = (GraphicsQualityLevel)(((int)effectsLevel + 1) % 4);
+            ApplyEffectsLevel(next);
+        }
+
+        public void ApplyEffectsLevel(GraphicsQualityLevel level)
+        {
+            effectsLevel = level;
+            OnEffectsQualityChanged?.Invoke(effectsLevel);
         }
 
         public void CycleEnemyDifficulty()

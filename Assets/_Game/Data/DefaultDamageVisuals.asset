@@ -21,8 +21,8 @@ MonoBehaviour:
   decalCullDist: 140
   bulletDentMaterial: {fileID: 0}
   scorchMaterial: {fileID: 0}
-  sparksPrefab: {fileID: 0}
-  smokeTrailPrefab: {fileID: 0}
-  firePrefab: {fileID: 0}
+  sparksPrefab: {fileID: 2537369201070489562, guid: 1660001058942ee4d98ed1be5be95db4, type: 3}
+  smokeTrailPrefab: {fileID: 47250428345670901, guid: 34ffeff120ba16c45a015a5f135fd5c4, type: 3}
+  firePrefab: {fileID: 6019964428536909040, guid: 087ecd602ea2d5b4fb44c003b7a14bca, type: 3}
   fuelLeakPrefab: {fileID: 0}
   fallbackDetachedPiecePrefab: {fileID: 0}

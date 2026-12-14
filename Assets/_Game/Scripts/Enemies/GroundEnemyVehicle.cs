@@ -4,6 +4,7 @@ using JetCombat.Weapons;
 using JetCombat.Flight;
 using JetCombat.Missions;
 using JetCombat.Settings;
+using JetCombat.VFX;
 
 namespace JetCombat.Enemies
 {
@@ -426,7 +427,7 @@ namespace JetCombat.Enemies
                 sc.radius = 1.2f;
                 OrdnanceProjectile projectile = go.AddComponent<OrdnanceProjectile>();
                 projectile.EnsureTrailSystems(true, true);
-                projectile.ConfigureEnemyTrailScale(2.8f, 2.2f);
+                projectile.ConfigureEnemyTrailScale(2.0f, 1.4f);
                 if (data.enemyMissileMesh != null)
                 {
                     projectile.SetVisualFromHardpointChild(
@@ -455,6 +456,7 @@ namespace JetCombat.Enemies
             Vector3 spawnPos = spawn.position + dir * 2.5f;
             p.gameObject.SetActive(true);
             p.SetMeshVisible(true);
+            p.SetTrailLocalOffset(new Vector3(0f, 0f, -0.9f * Mathf.Max(0.5f, data.enemyMissileVisualScale)));
             p.SetOverrideExplosionEnergy(data.enemyMissileDamageEnergy * GraphicsSettingsManager.EnemyDamageMultiplier);
             p.LaunchFromAi(spawnPos, Quaternion.LookRotation(dir), Vector3.zero, ownColliders, missile, playerHeat, playerRadar, name);
             missileTimer = data.missileCooldown / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier);
@@ -492,14 +494,17 @@ namespace JetCombat.Enemies
 
         private void PrewarmDamageVfx()
         {
-            if (data.smokePrefab != null)
+            var vfxSettings = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.Settings : null;
+            GameObject smokeP = data.smokePrefab != null ? data.smokePrefab : (vfxSettings != null ? vfxSettings.damageSmokePrefab : null);
+            GameObject fireP = data.firePrefab != null ? data.firePrefab : (vfxSettings != null ? vfxSettings.fireBlackSmokePrefab : null);
+            if (smokeP != null)
             {
-                smokeInstance = Instantiate(data.smokePrefab, transform.position + Vector3.up * 1.5f, Quaternion.identity, transform);
+                smokeInstance = Instantiate(smokeP, transform.position + Vector3.up * 1.5f, Quaternion.identity, transform);
                 smokeInstance.SetActive(false);
             }
-            if (data.firePrefab != null)
+            if (fireP != null)
             {
-                fireInstance = Instantiate(data.firePrefab, transform.position + Vector3.up * 1.5f, Quaternion.identity, transform);
+                fireInstance = Instantiate(fireP, transform.position + Vector3.up * 1.5f, Quaternion.identity, transform);
                 fireInstance.SetActive(false);
             }
             if (data.explosionPrefab != null)
@@ -544,7 +549,11 @@ namespace JetCombat.Enemies
             }
             if (IsRadar) { RadarNetworkActive = false; RadarPlayerDetected = false; }
             if (antenna != null) antenna.SetParent(null, true);
-            if (explosionInstance != null)
+            if (VFXPoolManager.Instance != null)
+            {
+                VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, data.visualScale * 0.85f);
+            }
+            else if (explosionInstance != null)
             {
                 explosionInstance.transform.position = transform.position + Vector3.up;
                 explosionInstance.SetActive(true);

@@ -1,4 +1,5 @@
 using JetCombat.Damage;
+using JetCombat.VFX;
 using UnityEngine;
 
 namespace JetCombat.Weapons
@@ -186,6 +187,7 @@ namespace JetCombat.Weapons
             Ammo--;
             shotsFiredCount++;
             bool isTracer = (shotsFiredCount % Mathf.Max(1, cannonData.tracerInterval)) == 0;
+            VFXPoolManager.PlayOneShot(VfxType.MuzzleFlash, muzzle.position, muzzle.rotation, 1.2f);
 
             ref ProjectileSlot slot = ref pool[poolCursor];
             poolCursor = (poolCursor + 1) % pool.Length;
@@ -263,6 +265,7 @@ namespace JetCombat.Weapons
             var hb = hit.collider.GetComponent<JetPartHitbox>();
             if (hb != null && hb.Receiver != null)
             {
+                VFXPoolManager.PlayOneShot(VfxType.HitSparks, hit.point, Quaternion.LookRotation(hit.normal), 1.2f);
                 hb.Receiver.ApplyHitDamage(hb.PartType, hit.point, energy, -1f, damageSourceReason, damageSourceObject);
                 return;
             }
@@ -270,6 +273,7 @@ namespace JetCombat.Weapons
             var dr = hit.collider.GetComponentInParent<DamageReceiver>();
             if (dr != null)
             {
+                VFXPoolManager.PlayOneShot(VfxType.HitSparks, hit.point, Quaternion.LookRotation(hit.normal), 1.2f);
                 dr.ApplyHitDamage(JetPartType.Fuselage, hit.point, energy, -1f, damageSourceReason, damageSourceObject);
                 return;
             }
@@ -277,8 +281,12 @@ namespace JetCombat.Weapons
             var target = hit.collider.GetComponentInParent<GroundTarget>();
             if (target != null)
             {
+                VFXPoolManager.PlayOneShot(VfxType.HitSparks, hit.point, Quaternion.LookRotation(hit.normal), 1.5f);
                 target.ApplyDamage(energy);
+                return;
             }
+
+            VFXPoolManager.PlayOneShot(VfxType.HitDust, hit.point, Quaternion.LookRotation(hit.normal), 1.6f);
         }
 
         private static void DeactivateSlot(ref ProjectileSlot slot)

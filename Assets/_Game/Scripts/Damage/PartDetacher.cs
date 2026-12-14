@@ -1,4 +1,5 @@
 using System;
+using JetCombat.VFX;
 using JetCombat.Weapons;
 using UnityEngine;
 
@@ -524,6 +525,7 @@ namespace JetCombat.Damage
                 PlayParticles(slot.debrisParticles);
                 ApplyDebrisImpulse(slot.pooledRb, spawnPos);
             }
+            VFXPoolManager.PlayOneShot(VfxType.HitSparks, spawnPos, Quaternion.identity, 2.2f);
 
             Debug.Log($"[PartDetacher] Detached {slot.part} at {spawnPos} (hid {hiddenCount} visual part(s)).");
         }

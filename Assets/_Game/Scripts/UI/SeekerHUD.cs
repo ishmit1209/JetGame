@@ -43,6 +43,9 @@ namespace JetCombat.UI
         private Image ordnanceMarkerImage;
         private RectTransform manualPointerMarker;
         private Image manualPointerImage;
+        private TMP_Text countermeasureFeedbackText;
+        private float feedbackTimer;
+        private string activeFeedback;
 
         private readonly StringBuilder sb = new StringBuilder(128);
 
@@ -63,7 +66,60 @@ namespace JetCombat.UI
         private void Awake()
         {
             EnsureLockBoxVisuals();
+            EnsureFeedbackText();
             EnsureEdgeArrowAndOrdnanceMarker();
+        }
+
+        private void OnEnable()
+        {
+            FlareDispenser.OnFlareSalvoDeployed += HandleFlareSalvoDeployed;
+            OrdnanceProjectile.OnMissileDecoyed += HandleMissileDecoyed;
+        }
+
+        private void OnDisable()
+        {
+            FlareDispenser.OnFlareSalvoDeployed -= HandleFlareSalvoDeployed;
+            OrdnanceProjectile.OnMissileDecoyed -= HandleMissileDecoyed;
+        }
+
+        private void EnsureFeedbackText()
+        {
+            if (countermeasureFeedbackText != null || canvasRect == null) return;
+            var go = new GameObject("CountermeasureFeedbackText");
+            go.transform.SetParent(canvasRect, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.28f);
+            rt.anchorMax = new Vector2(0.5f, 0.28f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(420f, 44f);
+            countermeasureFeedbackText = go.AddComponent<TextMeshProUGUI>();
+            countermeasureFeedbackText.alignment = TextAlignmentOptions.Center;
+            countermeasureFeedbackText.fontSize = 24f;
+            countermeasureFeedbackText.fontStyle = FontStyles.Bold;
+            countermeasureFeedbackText.raycastTarget = false;
+            go.SetActive(false);
+        }
+
+        private void HandleFlareSalvoDeployed()
+        {
+            lastFlares = -1;
+            ShowFeedback("FLARES", new Color(1f, 0.92f, 0.45f, 1f), 1.5f);
+        }
+
+        private void HandleMissileDecoyed()
+        {
+            ShowFeedback("MISSILE DECOYED", new Color(0.35f, 1f, 0.55f, 1f), 2.0f);
+        }
+
+        private void ShowFeedback(string message, Color col, float duration)
+        {
+            EnsureFeedbackText();
+            if (countermeasureFeedbackText == null) return;
+            activeFeedback = message;
+            feedbackTimer = duration;
+            countermeasureFeedbackText.text = activeFeedback;
+            countermeasureFeedbackText.color = col;
+            if (!countermeasureFeedbackText.gameObject.activeSelf) countermeasureFeedbackText.gameObject.SetActive(true);
         }
 
         private void EnsureLockBoxVisuals()
@@ -227,6 +283,17 @@ namespace JetCombat.UI
             UpdateOrdnanceMarker();
             UpdateCountermeasureText();
             UpdateSecondaryCounts();
+            UpdateFeedbackText();
+        }
+
+        private void UpdateFeedbackText()
+        {
+            if (countermeasureFeedbackText == null || !countermeasureFeedbackText.gameObject.activeSelf) return;
+            feedbackTimer -= Time.deltaTime;
+            if (feedbackTimer <= 0f)
+            {
+                countermeasureFeedbackText.gameObject.SetActive(false);
+            }
         }
 
         private void UpdateManualPointerMarker()

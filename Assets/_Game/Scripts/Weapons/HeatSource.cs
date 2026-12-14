@@ -67,5 +67,10 @@ namespace JetCombat.Weapons
             if (rb != null) sourceRigidbody = rb;
             if (dr != null) damageReceiver = dr;
         }
+
+        public void SetHeatValue(float heat)
+        {
+            heatValue = Mathf.Max(0f, heat);
+        }
     }
 }

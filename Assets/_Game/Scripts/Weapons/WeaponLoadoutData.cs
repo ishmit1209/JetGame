@@ -51,6 +51,7 @@ namespace JetCombat.Weapons
         [Header("Bomb Warhead")]
         [Min(5f)] public float bombExplosionRadius = 210f;
         [Min(10f)] public float bombExplosionEnergy = 600f;
+        [Min(0.1f)] public float bombVisualScale = 1f;
         [Range(0.1f, 0.9f)] public float bombInnerKillRadiusFraction = 0.4f;
         [Min(0f)] public float bombCameraShakeIntensity = 3.0f;
         [Min(0.05f)] public float bombCameraShakeDuration = 0.65f;

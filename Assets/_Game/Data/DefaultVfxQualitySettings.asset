@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b26dd60f224e1604295d4c028d62c388, type: 3}
+  m_Name: DefaultVfxQualitySettings
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.VFX.VfxQualitySettingsData
+  missileExplosionPrefab: {fileID: 6303241586897433144, guid: 77a2aa5ec88071d4d9d93ebb0bb57f2d, type: 3}
+  bombExplosionPrefab: {fileID: 3233203920863725094, guid: ed963936676213c4fb57d53c453b5712, type: 3}
+  vehicleExplosionPrefab: {fileID: 139810950878332677, guid: 02c80bea25a82d74f90234c51c6dce07, type: 3}
+  hitSparksPrefab: {fileID: 2537369201070489562, guid: 1660001058942ee4d98ed1be5be95db4, type: 3}
+  hitDustPrefab: {fileID: 488733030347886897, guid: e9ba78e4e8d3f1049af17c29cf63a3a8, type: 3}
+  muzzleFlashPrefab: {fileID: 3126233371358297449, guid: 8cdbd30d0a9143546882f457e39c6a8e, type: 3}
+  fireBlackSmokePrefab: {fileID: 5533598042757831751, guid: 34f18ea9d310fe440897aaa9c333d91c, type: 3}
+  jetDamageFirePrefab: {fileID: 6019964428536909040, guid: 087ecd602ea2d5b4fb44c003b7a14bca, type: 3}
+  damageSmokePrefab: {fileID: 47250428345670901, guid: 34ffeff120ba16c45a015a5f135fd5c4, type: 3}
+  missileFlamePrefab: {fileID: 3191277740536796813, guid: cb83e94f7ea07cf4e9b70060389569ee, type: 3}
+  explosionPoolSize: 8
+  impactPoolSize: 16
+  muzzlePoolSize: 10
+  low:
+    particleMultiplier: 0.5
+    smokeLifetimeMultiplier: 0
+    lightFlashEnabled: 0
+    maxSimultaneousExplosions: 2
+    cullDistanceMeters: 2500
+  medium:
+    particleMultiplier: 1
+    smokeLifetimeMultiplier: 1
+    lightFlashEnabled: 0
+    maxSimultaneousExplosions: 2
+    cullDistanceMeters: 4500
+  high:
+    particleMultiplier: 1.35
+    smokeLifetimeMultiplier: 1.25
+    lightFlashEnabled: 1
+    maxSimultaneousExplosions: 4
+    cullDistanceMeters: 7000
+  ultra:
+    particleMultiplier: 1.75
+    smokeLifetimeMultiplier: 1.5
+    lightFlashEnabled: 1
+    maxSimultaneousExplosions: 6
+    cullDistanceMeters: 9000

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using JetCombat.Camera;
 using JetCombat.Damage;
+using JetCombat.VFX;
 using UnityEngine;
 
 namespace JetCombat.Weapons
@@ -16,6 +17,7 @@ namespace JetCombat.Weapons
     {
         public static readonly List<OrdnanceProjectile> ActiveRadarMissiles = new List<OrdnanceProjectile>(32);
         public static readonly List<OrdnanceProjectile> ActiveHeatMissiles = new List<OrdnanceProjectile>(32);
+        public static event System.Action OnMissileDecoyed;
 
         [SerializeField, Min(0f)] private float ejectSpeed = 25f;
         [SerializeField, Min(10f)] private float rocketAcceleration = 110f;
@@ -32,13 +34,16 @@ namespace JetCombat.Weapons
         private WeaponLoadoutData loadoutData;
         private JetCameraController cameraController;
         private HeatSource currentTarget;
+        private HeatSource originalIrTarget;
+        private bool decoyNotified;
         private RadarTarget currentRadarTarget;
         private RadarSeeker datalinkSeeker;
         private ChaffCloud decoyChaff;
         private Transform launcherRoot;
         private GameObject explosionVisual;
         private ParticleSystem fireTrail;
-        private ParticleSystem smokeTrail;
+        private TrailRenderer smokeTrail;
+        private float trailWidthMultiplier = 1f;
 
         private readonly Collider[] overlapHits = new Collider[64];
         private readonly List<DamageReceiver> hitReceivers = new List<DamageReceiver>(8);
@@ -68,15 +73,13 @@ namespace JetCombat.Weapons
         {
             if (fireTrail != null)
             {
-                var main = fireTrail.main;
-                main.startSizeMultiplier *= sizeMult;
-                main.startLifetimeMultiplier *= lifeMult;
+                fireTrail.transform.localScale = Vector3.one * Mathf.Max(0.5f, sizeMult);
             }
             if (smokeTrail != null)
             {
-                var main = smokeTrail.main;
-                main.startSizeMultiplier *= sizeMult;
-                main.startLifetimeMultiplier *= lifeMult;
+                trailWidthMultiplier = Mathf.Max(0.5f, sizeMult);
+                smokeTrail.widthMultiplier = 1.4f * trailWidthMultiplier;
+                smokeTrail.time = 4.5f * Mathf.Max(0.5f, lifeMult);
             }
         }
 
@@ -180,20 +183,72 @@ namespace JetCombat.Weapons
         {
             if (!createTrails || smokeTrail != null) return;
 
-            Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
             if (fireEnabled)
             {
-                Material addMat = new Material(particleShader) { name = "Runtime_MissileFire_URP" };
-                addMat.SetColor("_BaseColor", Color.white);
-                if (addMat.HasProperty("_Surface")) addMat.SetFloat("_Surface", 1f);
-                if (addMat.HasProperty("_Blend")) addMat.SetFloat("_Blend", 2f);
-                fireTrail = BuildTrailEmitter("MotorFireTrail", new Color(1f, 0.55f, 0.1f, 0.95f), 0.38f, 0.25f, 45f, addMat);
+                GameObject flamePrefab = VFXPoolManager.Instance != null && VFXPoolManager.Instance.Settings != null
+                    ? VFXPoolManager.Instance.Settings.missileFlamePrefab
+                    : null;
+
+                if (flamePrefab != null)
+                {
+                    var flameGo = Instantiate(flamePrefab, transform);
+                    flameGo.name = "MotorFireTrail";
+                    flameGo.transform.localPosition = new Vector3(0f, 0f, -0.9f);
+                    flameGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                    fireTrail = flameGo.GetComponentInChildren<ParticleSystem>(true);
+                    var pss = flameGo.GetComponentsInChildren<ParticleSystem>(true);
+                    for (int i = 0; i < pss.Length; i++)
+                    {
+                        var main = pss[i].main;
+                        main.playOnAwake = false;
+                        main.loop = true;
+                        pss[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    }
+                }
+                else
+                {
+                    Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
+                    Material addMat = new Material(particleShader) { name = "Runtime_MissileFire_URP" };
+                    addMat.SetColor("_BaseColor", Color.white);
+                    if (addMat.HasProperty("_Surface")) addMat.SetFloat("_Surface", 1f);
+                    if (addMat.HasProperty("_Blend")) addMat.SetFloat("_Blend", 2f);
+                    fireTrail = BuildTrailEmitter("MotorFireTrail", new Color(1f, 0.55f, 0.1f, 0.95f), 0.38f, 0.25f, 45f, addMat);
+                }
             }
 
-            Material alphaMat = new Material(particleShader) { name = "Runtime_MissileSmoke_URP" };
-            alphaMat.SetColor("_BaseColor", Color.white);
-            if (alphaMat.HasProperty("_Surface")) alphaMat.SetFloat("_Surface", 1f);
-            smokeTrail = BuildTrailEmitter("MotorSmokeTrail", new Color(0.24f, 0.24f, 0.26f, 0.65f), 0.72f, 1.3f, 28f, alphaMat);
+            var smokeGo = new GameObject("MotorSmokeTrail");
+            smokeGo.transform.SetParent(transform, false);
+            smokeGo.transform.localPosition = new Vector3(0f, 0f, -0.9f);
+            smokeTrail = smokeGo.AddComponent<TrailRenderer>();
+            smokeTrail.time = 4.5f;
+            smokeTrail.minVertexDistance = 1.5f;
+            smokeTrail.autodestruct = false;
+            smokeTrail.emitting = false;
+            smokeTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            smokeTrail.receiveShadows = false;
+            smokeTrail.textureMode = LineTextureMode.Tile;
+            smokeTrail.widthMultiplier = 1.4f * trailWidthMultiplier;
+            smokeTrail.widthCurve = new AnimationCurve(
+                new Keyframe(0f, 1.0f),
+                new Keyframe(0.15f, 1.35f),
+                new Keyframe(0.6f, 0.7f),
+                new Keyframe(1f, 0.15f));
+
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(new Color(0.9f, 0.9f, 0.92f), 0f), new GradientColorKey(new Color(0.55f, 0.55f, 0.58f), 1f) },
+                new[] { new GradientAlphaKey(0.65f, 0f), new GradientAlphaKey(0.35f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            smokeTrail.colorGradient = grad;
+
+            Material smokeMat = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.GetMissileSmokeMaterial() : null;
+            if (smokeMat == null)
+            {
+                Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
+                smokeMat = new Material(particleShader) { name = "Runtime_MissileSmoke_URP" };
+                smokeMat.SetColor("_BaseColor", new Color(0.85f, 0.85f, 0.88f, 0.65f));
+                if (smokeMat.HasProperty("_Surface")) smokeMat.SetFloat("_Surface", 1f);
+            }
+            smokeTrail.sharedMaterial = smokeMat;
         }
 
         private ParticleSystem BuildTrailEmitter(string goName, Color startCol, float startSize, float lifetime, float rate, Material mat)
@@ -233,12 +288,18 @@ namespace JetCombat.Weapons
             isRadarMissile = false;
             midCourseLost = false;
             currentTarget = null;
+            originalIrTarget = null;
+            decoyNotified = false;
             currentRadarTarget = null;
             datalinkSeeker = null;
             decoyChaff = null;
             if (explosionVisual != null) explosionVisual.SetActive(false);
             if (fireTrail != null) fireTrail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            if (smokeTrail != null) smokeTrail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (smokeTrail != null)
+            {
+                smokeTrail.emitting = false;
+                smokeTrail.Clear();
+            }
 
             transform.SetParent(pylon, false);
             transform.localPosition = localPos;
@@ -267,6 +328,8 @@ namespace JetCombat.Weapons
             missileData = data;
             rocketData = null;
             currentTarget = initialTarget;
+            originalIrTarget = initialTarget;
+            decoyNotified = false;
             currentRadarTarget = radarTarget;
             datalinkSeeker = seekerDatalink;
             decoyChaff = null;
@@ -301,7 +364,11 @@ namespace JetCombat.Weapons
             if (!isBomb)
             {
                 if (fireTrail != null) fireTrail.Play(true);
-                if (smokeTrail != null) smokeTrail.Play(true);
+                if (smokeTrail != null)
+                {
+                    smokeTrail.Clear();
+                    smokeTrail.emitting = true;
+                }
             }
         }
 
@@ -319,6 +386,8 @@ namespace JetCombat.Weapons
             missileData = data;
             rocketData = null;
             currentTarget = irTarget;
+            originalIrTarget = irTarget;
+            decoyNotified = false;
             currentRadarTarget = radarTarget;
             datalinkSeeker = null;
             decoyChaff = null;
@@ -347,7 +416,11 @@ namespace JetCombat.Weapons
             SetupLaunchPhysics(inheritedVelocity, dir, worldRot, shooterColliders, initSpd, false);
 
             if (fireTrail != null) fireTrail.Play(true);
-            if (smokeTrail != null) smokeTrail.Play(true);
+            if (smokeTrail != null)
+            {
+                smokeTrail.Clear();
+                smokeTrail.emitting = true;
+            }
         }
 
         public void LaunchRocket(Vector3 worldPos, Quaternion worldRot, Vector3 inheritedVelocity, Collider[] jetColliders, RocketData data)
@@ -379,7 +452,11 @@ namespace JetCombat.Weapons
             SetupLaunchPhysics(inheritedVelocity, dir, worldRot, jetColliders, initSpeed, false);
 
             if (fireTrail != null) fireTrail.Play(true);
-            if (smokeTrail != null) smokeTrail.Play(true);
+            if (smokeTrail != null)
+            {
+                smokeTrail.Clear();
+                smokeTrail.emitting = true;
+            }
         }
 
         private void SetupLaunchPhysics(Vector3 inheritedVelocity, Vector3 dir, Quaternion spawnRot, Collider[] jetColliders, float initSpeed, bool gravity)
@@ -501,6 +578,16 @@ namespace JetCombat.Weapons
                 }
             }
 
+            // Re-acquire original jet if flare burned out or left cone
+            if (currentTarget == null && originalIrTarget != null && originalIrTarget.gameObject.activeInHierarchy && originalIrTarget.HeatValue >= missileData.minLockHeat)
+            {
+                Vector3 toOrig = originalIrTarget.WorldPosition - transform.position;
+                if (toOrig.magnitude <= missileData.seekerMaxRange && Vector3.Angle(transform.forward, toOrig) <= missileData.seekerConeHalfAngleDeg)
+                {
+                    currentTarget = originalIrTarget;
+                }
+            }
+
             decoyCheckTimer -= dt;
             if (decoyCheckTimer <= 0f)
             {
@@ -508,9 +595,19 @@ namespace JetCombat.Weapons
                 CheckFlareDecoy();
             }
 
-            if (age >= ignoreDur && currentTarget != null && !currentTarget.IsFlare)
+            if (age >= ignoreDur && currentTarget != null)
             {
-                if (Vector3.Distance(transform.position, currentTarget.WorldPosition) <= missileData.proximityRadius)
+                float distToT = Vector3.Distance(transform.position, currentTarget.WorldPosition);
+                if (currentTarget.IsFlare)
+                {
+                    float airburstR = missileData.flareAirburstRadius > 0f ? missileData.flareAirburstRadius : 15f;
+                    if (distToT <= airburstR)
+                    {
+                        ExplodeOnFlare();
+                        return;
+                    }
+                }
+                else if (distToT <= missileData.proximityRadius)
                 {
                     Explode();
                     return;
@@ -633,9 +730,16 @@ namespace JetCombat.Weapons
 
         private void CheckFlareDecoy()
         {
+            if (currentTarget != null && currentTarget.IsFlare) return;
+
             var sources = HeatSource.ActiveSources;
             float currentHeat = currentTarget != null ? currentTarget.HeatValue : missileData.minLockHeat;
             float coneDeg = missileData.seekerConeHalfAngleDeg;
+
+            HeatSource nearestFlare = null;
+            float nearestDist = float.MaxValue;
+            float nearestAngle = coneDeg;
+            int brightFlareCount = 0;
 
             for (int i = 0; i < sources.Count; i++)
             {
@@ -650,15 +754,86 @@ namespace JetCombat.Weapons
                 float angle = Vector3.Angle(transform.forward, toFlare);
                 if (angle > coneDeg) continue;
 
-                float angleFactor = 1f - (angle / Mathf.Max(coneDeg, 1f)) * 0.6f;
-                float distFactor = Mathf.Clamp01(1f - dist / 1500f);
-                float chance = Mathf.Clamp01(missileData.flareDecoyBaseChance * angleFactor * (0.4f + 0.6f * distFactor));
-                if (Random.value <= chance)
+                brightFlareCount++;
+                if (dist < nearestDist)
                 {
-                    currentTarget = src;
-                    return;
+                    nearestDist = dist;
+                    nearestAngle = angle;
+                    nearestFlare = src;
                 }
             }
+
+            if (nearestFlare == null) return;
+
+            float angleFactor = 1f - (nearestAngle / Mathf.Max(coneDeg, 1f)) * 0.45f;
+            float distFactor = Mathf.Clamp01(1f - nearestDist / 1800f);
+            float countBoost = Mathf.Min(0.24f, (brightFlareCount - 1) * 0.06f);
+
+            float targetPenalty = 1f;
+            if (currentTarget != null && !currentTarget.IsFlare)
+            {
+                Vector3 toJet = currentTarget.WorldPosition - transform.position;
+                float jetDist = toJet.magnitude;
+                float jetAngle = Vector3.Angle(transform.forward, toJet);
+                if (jetAngle < 8f) targetPenalty *= 0.65f;
+                if (jetDist < 250f) targetPenalty *= 0.6f;
+            }
+
+            float chance = Mathf.Clamp01((missileData.flareDecoyBaseChance * angleFactor * (0.5f + 0.5f * distFactor) + countBoost) * targetPenalty);
+            if (Random.value <= chance)
+            {
+                if (currentTarget != null && !currentTarget.IsFlare) originalIrTarget = currentTarget;
+                currentTarget = nearestFlare;
+                if (!decoyNotified)
+                {
+                    decoyNotified = true;
+                    OnMissileDecoyed?.Invoke();
+                }
+            }
+        }
+
+        private void ExplodeOnFlare()
+        {
+            if (exploded) return;
+            exploded = true;
+            launched = false;
+            ActiveRadarMissiles.Remove(this);
+            ActiveHeatMissiles.Remove(this);
+            StopTrails();
+
+            if (!decoyNotified)
+            {
+                decoyNotified = true;
+                OnMissileDecoyed?.Invoke();
+            }
+
+            if (rb != null)
+            {
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
+                rb.isKinematic = true;
+            }
+            if (ownCollider != null) ownCollider.enabled = false;
+
+            float radius = missileData != null ? missileData.explosionRadius : 28f;
+            float visMult = missileData != null ? missileData.visualScale : 1f;
+            float scaleFactor = missileData != null ? missileData.flareAirburstScaleFactor : 0.4f;
+            float fxScale = Mathf.Max(1f, radius * visMult * scaleFactor);
+
+            if (VFXPoolManager.Instance != null)
+            {
+                VFXPoolManager.PlayOneShot(VfxType.MissileExplosion, transform.position, Quaternion.identity, fxScale);
+            }
+
+            if (missileData != null && missileData.flarePopClip != null)
+            {
+                AudioSource.PlayClipAtPoint(missileData.flarePopClip, transform.position, 0.85f);
+            }
+
+            gameObject.SetActive(false);
         }
 
         private void CheckChaffDecoy()
@@ -781,11 +956,24 @@ namespace JetCombat.Weapons
                 }
             }
 
-            if (isBomb && cameraController != null)
+            if (cameraController != null)
             {
-                float shakeIntensity = loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.0f;
-                float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.65f;
-                cameraController.TriggerShake(shakeIntensity, shakeDuration);
+                float distToCam = Vector3.Distance(transform.position, cameraController.transform.position);
+                float distFactor = Mathf.Clamp01(1f - distToCam / Mathf.Max(radius * 8f, 600f));
+                if (isBomb)
+                {
+                    float visScale = loadoutData != null ? loadoutData.bombVisualScale : 1f;
+                    float shakeIntensity = (loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.0f) * visScale * Mathf.Max(0.25f, distFactor);
+                    float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.65f;
+                    cameraController.TriggerShake(shakeIntensity, shakeDuration);
+                }
+                else if (distFactor > 0.01f)
+                {
+                    float visScale = missileData != null ? missileData.visualScale : 1f;
+                    float shakeIntensity = (missileData != null ? missileData.cameraShakeIntensity : 0.85f) * visScale * distFactor;
+                    float shakeDuration = missileData != null ? missileData.cameraShakeDuration : 0.35f;
+                    cameraController.TriggerShake(shakeIntensity, shakeDuration);
+                }
             }
 
             if (rb != null)
@@ -799,13 +987,31 @@ namespace JetCombat.Weapons
             }
             if (ownCollider != null) ownCollider.enabled = false;
 
+            if (VFXPoolManager.Instance != null)
+            {
+                VfxType fxType = isBomb ? VfxType.BombExplosion : VfxType.MissileExplosion;
+                float visMult = isBomb
+                    ? (loadoutData != null ? loadoutData.bombVisualScale : 1f)
+                    : (missileData != null ? missileData.visualScale : 1f);
+                float fxScale = Mathf.Max(1f, radius * visMult);
+                VFXPoolManager.PlayOneShot(fxType, transform.position, Quaternion.identity, fxScale);
+            }
+
             if (explosionVisual != null)
             {
-                explosionVisual.transform.position = transform.position;
-                float visualScale = isBomb ? radius * 0.65f : radius * 0.45f;
-                explosionVisual.transform.localScale = Vector3.one * visualScale;
-                explosionVisual.SetActive(true);
-                explosionTimer = isBomb ? 0.65f : 0.35f;
+                if (VFXPoolManager.Instance != null)
+                {
+                    explosionVisual.SetActive(false);
+                    gameObject.SetActive(false);
+                }
+                else
+                {
+                    explosionVisual.transform.position = transform.position;
+                    float visualScale = isBomb ? radius * 0.65f : radius * 0.45f;
+                    explosionVisual.transform.localScale = Vector3.one * visualScale;
+                    explosionVisual.SetActive(true);
+                    explosionTimer = isBomb ? 0.65f : 0.35f;
+                }
             }
             else
             {
@@ -816,7 +1022,7 @@ namespace JetCombat.Weapons
         private void StopTrails()
         {
             if (fireTrail != null) fireTrail.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-            if (smokeTrail != null) smokeTrail.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (smokeTrail != null) smokeTrail.emitting = false;
         }
 
         private void SetJetCollisionIgnored(bool ignore)
