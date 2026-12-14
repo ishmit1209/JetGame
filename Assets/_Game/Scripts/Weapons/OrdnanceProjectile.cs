@@ -820,12 +820,24 @@ namespace JetCombat.Weapons
 
             float radius = missileData != null ? missileData.explosionRadius : 28f;
             float visMult = missileData != null ? missileData.visualScale : 1f;
-            float scaleFactor = missileData != null ? missileData.flareAirburstScaleFactor : 0.4f;
-            float fxScale = Mathf.Max(1f, radius * visMult * scaleFactor);
+            float airBurstScale = missileData != null ? missileData.airBurstVisualScale : 1.0f;
+            float fxScale = Mathf.Max(1f, radius * visMult * airBurstScale);
 
             if (VFXPoolManager.Instance != null)
             {
                 VFXPoolManager.PlayOneShot(VfxType.MissileExplosion, transform.position, Quaternion.identity, fxScale);
+            }
+
+            if (cameraController != null)
+            {
+                float distToCam = Vector3.Distance(transform.position, cameraController.transform.position);
+                if (distToCam <= 150f)
+                {
+                    float distFactor = Mathf.Clamp01(1f - distToCam / 150f);
+                    float baseShake = missileData != null ? missileData.cameraShakeIntensity : 0.85f;
+                    float shakeDuration = missileData != null ? missileData.cameraShakeDuration : 0.35f;
+                    cameraController.TriggerShake(baseShake * distFactor, shakeDuration * 0.85f);
+                }
             }
 
             if (missileData != null && missileData.flarePopClip != null)

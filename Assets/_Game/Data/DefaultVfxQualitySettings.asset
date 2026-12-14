@@ -22,6 +22,9 @@ MonoBehaviour:
   jetDamageFirePrefab: {fileID: 6019964428536909040, guid: 087ecd602ea2d5b4fb44c003b7a14bca, type: 3}
   damageSmokePrefab: {fileID: 47250428345670901, guid: 34ffeff120ba16c45a015a5f135fd5c4, type: 3}
   missileFlamePrefab: {fileID: 3191277740536796813, guid: cb83e94f7ea07cf4e9b70060389569ee, type: 3}
+  flareCoreMaterial: {fileID: 2100000, guid: 368cb4f7fc828e141a3afccd7c801db9, type: 2}
+  flareHaloMaterial: {fileID: 2100000, guid: ef22001d73df32f49819f49ec1c305cc, type: 2}
+  flareSmokeTrailMaterial: {fileID: 2100000, guid: ccde52777136fc04e82dbdc06e79b8b1, type: 2}
   explosionPoolSize: 8
   impactPoolSize: 16
   muzzlePoolSize: 10

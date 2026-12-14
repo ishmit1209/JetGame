@@ -82,37 +82,32 @@ namespace JetCombat.Weapons
             int size = flareData != null ? Mathf.Clamp(flareData.poolSize, 4, 48) : 40;
             pool = new FlareProjectile[size];
 
-            Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            Texture2D glowTex = null;
-            if (VFXPoolManager.Instance != null && VFXPoolManager.Instance.Settings != null && VFXPoolManager.Instance.Settings.hitSparksPrefab != null)
+            var vfxSettings = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.Settings : null;
+            Material coreMat = vfxSettings != null ? vfxSettings.flareCoreMaterial : null;
+            Material haloMat = vfxSettings != null ? vfxSettings.flareHaloMaterial : null;
+            Material smokeMat = vfxSettings != null ? vfxSettings.flareSmokeTrailMaterial : null;
+
+            if (coreMat == null || haloMat == null || smokeMat == null)
             {
-                var sparkPr = VFXPoolManager.Instance.Settings.hitSparksPrefab.GetComponentInChildren<ParticleSystemRenderer>(true);
-                if (sparkPr != null && sparkPr.sharedMaterial != null && sparkPr.sharedMaterial.HasProperty("_BaseMap"))
+                Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                Texture2D glowTex = CreateRadialGlowTexture(64);
+
+                if (coreMat == null)
                 {
-                    glowTex = sparkPr.sharedMaterial.GetTexture("_BaseMap") as Texture2D;
+                    coreMat = CreateTransparentParticleMat(particleShader, "Runtime_FlareCore_URP", new Color(1f, 0.96f, 0.72f, 1f), glowTex, true);
                 }
-            }
-
-            Material coreMat = new Material(particleShader) { name = "Runtime_FlareCore_URP" };
-            coreMat.SetColor("_BaseColor", new Color(1f, 0.96f, 0.72f, 1f));
-            if (coreMat.HasProperty("_Surface")) coreMat.SetFloat("_Surface", 1f);
-            if (coreMat.HasProperty("_Blend")) coreMat.SetFloat("_Blend", 2f);
-            if (coreMat.HasProperty("_SoftParticlesEnabled")) coreMat.SetFloat("_SoftParticlesEnabled", 0f);
-            if (glowTex != null && coreMat.HasProperty("_BaseMap")) coreMat.SetTexture("_BaseMap", glowTex);
-
-            Material haloMat = new Material(particleShader) { name = "Runtime_FlareHalo_URP" };
-            haloMat.SetColor("_BaseColor", new Color(1f, 0.78f, 0.32f, 0.55f));
-            if (haloMat.HasProperty("_Surface")) haloMat.SetFloat("_Surface", 1f);
-            if (haloMat.HasProperty("_Blend")) haloMat.SetFloat("_Blend", 2f);
-            if (haloMat.HasProperty("_SoftParticlesEnabled")) haloMat.SetFloat("_SoftParticlesEnabled", 0f);
-            if (glowTex != null && haloMat.HasProperty("_BaseMap")) haloMat.SetTexture("_BaseMap", glowTex);
-
-            Material smokeMat = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.GetMissileSmokeMaterial() : null;
-            if (smokeMat == null)
-            {
-                smokeMat = new Material(particleShader) { name = "Runtime_FlareSmoke_URP" };
-                smokeMat.SetColor("_BaseColor", new Color(0.95f, 0.95f, 0.95f, 0.55f));
-                if (smokeMat.HasProperty("_Surface")) smokeMat.SetFloat("_Surface", 1f);
+                if (haloMat == null)
+                {
+                    haloMat = CreateTransparentParticleMat(particleShader, "Runtime_FlareHalo_URP", new Color(1f, 0.78f, 0.32f, 0.45f), glowTex, true);
+                }
+                if (smokeMat == null)
+                {
+                    smokeMat = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.GetMissileSmokeMaterial() : null;
+                    if (smokeMat == null)
+                    {
+                        smokeMat = CreateTransparentParticleMat(particleShader, "Runtime_FlareSmoke_URP", new Color(0.95f, 0.95f, 0.95f, 0.55f), glowTex, false);
+                    }
+                }
             }
 
             AnimationCurve widthCurve = new AnimationCurve(
@@ -247,6 +242,45 @@ namespace JetCombat.Weapons
                     if (pool[i] != null) pool[i].gameObject.SetActive(false);
                 }
             }
+        }
+
+        private static Material CreateTransparentParticleMat(Shader shader, string matName, Color tint, Texture2D tex, bool additive)
+        {
+            Material mat = new Material(shader) { name = matName };
+            mat.SetColor("_BaseColor", tint);
+            if (tex != null && mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", additive ? 2f : 0f);
+            if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            if (mat.HasProperty("_SoftParticlesEnabled")) mat.SetFloat("_SoftParticlesEnabled", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            if (additive) mat.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.renderQueue = 3000;
+            return mat;
+        }
+
+        private static Texture2D CreateRadialGlowTexture(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - r);
+                    a = a * a;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return tex;
         }
     }
 }

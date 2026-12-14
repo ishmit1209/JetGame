@@ -30,8 +30,8 @@ namespace JetCombat.Weapons
         [Min(10f)] public float heatValue = 260f;
 
         [Header("Visuals & Trails")]
-        [Min(0.2f)] public float coreSpriteSize = 1.3f;
-        [Min(0.2f)] public float haloSpriteSize = 3.2f;
+        [Min(0.2f)] public float coreSpriteSize = 0.85f;
+        [Min(0.2f)] public float haloSpriteSize = 3.0f;
         [Min(0.5f)] public float smokeTrailDuration = 5.0f;
         [Min(0.2f)] public float lowQualityTrailDuration = 1.8f;
     }

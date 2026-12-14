@@ -44,6 +44,11 @@ namespace JetCombat.VFX
         public GameObject damageSmokePrefab;
         public GameObject missileFlamePrefab;
 
+        [Header("Flare Materials")]
+        public Material flareCoreMaterial;
+        public Material flareHaloMaterial;
+        public Material flareSmokeTrailMaterial;
+
         [Header("Pool Sizes")]
         [Min(1)] public int explosionPoolSize = 8;
         [Min(1)] public int impactPoolSize = 16;
