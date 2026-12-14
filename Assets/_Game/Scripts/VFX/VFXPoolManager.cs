@@ -19,12 +19,47 @@ namespace JetCombat.VFX
             public float[] baseMaxParticles;
             public float[] baseStartLifetimes;
             public bool[] isSmokeSystem;
+            public bool[] isDebrisSystem;
+            public bool[] isGroundOnlySystem;
             public Vector3 baseScale;
             public float activeTimer;
             public float lightTimer;
             public float maxDuration;
             public bool isExplosion;
             public bool isMuzzleFlash;
+        }
+
+        private sealed class ScorchDecal
+        {
+            public GameObject root;
+            public MeshRenderer renderer;
+            public MaterialPropertyBlock mpb;
+            public float timer;
+            public float maxDuration;
+        }
+
+        private sealed class PersistentFireSlot
+        {
+            public GameObject root;
+            public Transform target;
+            public ParticleSystem[] flameSystems;
+            public ParticleSystem[] smokeSystems;
+            public Light pointLight;
+            public float baseLightIntensity;
+            public Vector3 baseScale;
+            public float age;
+            public float fireTimer;
+            public float smokeTimer;
+            public float lightTimer;
+            public bool flamesStopped;
+        }
+
+        private struct PendingBoom
+        {
+            public bool active;
+            public float delay;
+            public Vector3 position;
+            public float volume;
         }
 
         public static VFXPoolManager Instance { get; private set; }
@@ -34,11 +69,18 @@ namespace JetCombat.VFX
 
         private PooledEffect[][] pools;
         private int[] cursors;
+        private ScorchDecal[] scorchPool;
+        private int scorchCursor;
+        private PersistentFireSlot[] persistentFirePool;
+        private readonly PendingBoom[] pendingBooms = new PendingBoom[8];
+        private int pendingBoomCursor;
         private VfxQualityTier currentTier;
         private UnityEngine.Camera cachedCamera;
         private Material cachedMissileSmokeMat;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         public VfxQualitySettingsData Settings => settings;
+        public bool IsLowQuality => currentTier.particleMultiplier <= 0.6f;
 
         public Material GetMissileSmokeMaterial()
         {
@@ -107,6 +149,24 @@ namespace JetCombat.VFX
                 }
                 fx.root.SetActive(false);
             }
+
+            if (persistentFirePool != null && persistentFirePool.Length > 0 && persistentFirePool[0] != null && persistentFirePool[0].root != null)
+            {
+                var pf = persistentFirePool[0];
+                pf.root.transform.position = offscreen;
+                pf.root.SetActive(true);
+                for (int i = 0; i < pf.flameSystems.Length; i++)
+                {
+                    pf.flameSystems[i].Simulate(0.02f, true, true);
+                    pf.flameSystems[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+                for (int i = 0; i < pf.smokeSystems.Length; i++)
+                {
+                    pf.smokeSystems[i].Simulate(0.02f, true, true);
+                    pf.smokeSystems[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+                pf.root.SetActive(false);
+            }
         }
 
         private void BuildPools()
@@ -123,7 +183,77 @@ namespace JetCombat.VFX
             pools[(int)VfxType.HitDust] = CreatePool(settings.hitDustPrefab, settings.impactPoolSize, false);
             pools[(int)VfxType.MuzzleFlash] = CreatePool(settings.muzzleFlashPrefab, settings.muzzlePoolSize, false, true);
 
+            BuildScorchPool();
+            BuildPersistentFirePool();
             ApplyTierToAllPools();
+        }
+
+        private void BuildPersistentFirePool()
+        {
+            int count = settings != null ? Mathf.Clamp(settings.maxPersistentFires, 1, 8) : 4;
+            persistentFirePool = new PersistentFireSlot[count];
+            GameObject prefab = settings != null ? settings.persistentFirePrefab : null;
+            if (prefab == null) prefab = settings != null ? settings.fireBlackSmokePrefab : null;
+            if (prefab == null) return;
+
+            for (int i = 0; i < count; i++)
+            {
+                GameObject go = Instantiate(prefab, transform);
+                go.name = $"PersistentFire_{i}";
+                var allPs = go.GetComponentsInChildren<ParticleSystem>(true);
+                var flameList = new System.Collections.Generic.List<ParticleSystem>(4);
+                var smokeList = new System.Collections.Generic.List<ParticleSystem>(4);
+                for (int p = 0; p < allPs.Length; p++)
+                {
+                    var main = allPs[p].main;
+                    main.playOnAwake = false;
+                    if (allPs[p].name.IndexOf("smoke", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        smokeList.Add(allPs[p]);
+                    else
+                        flameList.Add(allPs[p]);
+                }
+                var lt = go.GetComponentInChildren<Light>(true);
+                float baseInt = lt != null ? lt.intensity : 4f;
+                if (lt != null) lt.enabled = false;
+                go.SetActive(false);
+                persistentFirePool[i] = new PersistentFireSlot
+                {
+                    root = go,
+                    flameSystems = flameList.ToArray(),
+                    smokeSystems = smokeList.ToArray(),
+                    pointLight = lt,
+                    baseLightIntensity = baseInt,
+                    baseScale = go.transform.localScale
+                };
+            }
+        }
+
+        private void BuildScorchPool()
+        {
+            const int count = 12;
+            scorchPool = new ScorchDecal[count];
+            Material mat = settings != null ? settings.scorchDecalMaterial : null;
+            if (mat == null) return;
+
+            for (int i = 0; i < count; i++)
+            {
+                GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = $"ScorchDecal_{i}";
+                Destroy(quad.GetComponent<Collider>());
+                quad.transform.SetParent(transform, false);
+                var mr = quad.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                quad.SetActive(false);
+                scorchPool[i] = new ScorchDecal
+                {
+                    root = quad,
+                    renderer = mr,
+                    mpb = new MaterialPropertyBlock(),
+                    maxDuration = 12f
+                };
+            }
         }
 
         private PooledEffect[] CreatePool(GameObject prefab, int count, bool isExplosion, bool isMuzzleFlash = false)
@@ -150,14 +280,19 @@ namespace JetCombat.VFX
                 float[] baseMax = new float[pss.Length];
                 float[] baseLife = new float[pss.Length];
                 bool[] isSmoke = new bool[pss.Length];
-                float maxDur = isExplosion ? 4.5f : (isMuzzleFlash ? 0.35f : 1.5f);
+                bool[] isDebris = new bool[pss.Length];
+                bool[] isGroundOnly = new bool[pss.Length];
+                float maxDur = isExplosion ? 8.5f : (isMuzzleFlash ? 0.35f : 1.5f);
                 for (int p = 0; p < pss.Length; p++)
                 {
                     var main = pss[p].main;
                     main.playOnAwake = false;
                     baseMax[p] = main.maxParticles;
                     baseLife[p] = main.startLifetime.constantMax;
-                    isSmoke[p] = pss[p].name.IndexOf("smoke", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    string pName = pss[p].name;
+                    isSmoke[p] = pName.IndexOf("smoke", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    isDebris[p] = pName.IndexOf("debris", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    isGroundOnly[p] = pName.IndexOf("ground", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     if (isMuzzleFlash)
                     {
                         float sysDur = main.duration + main.startLifetime.constantMax;
@@ -175,6 +310,8 @@ namespace JetCombat.VFX
                     baseMaxParticles = baseMax,
                     baseStartLifetimes = baseLife,
                     isSmokeSystem = isSmoke,
+                    isDebrisSystem = isDebris,
+                    isGroundOnlySystem = isGroundOnly,
                     baseScale = go.transform.localScale,
                     maxDuration = maxDur,
                     isExplosion = isExplosion,
@@ -264,14 +401,176 @@ namespace JetCombat.VFX
                     }
                 }
             }
+
+            if (scorchPool != null)
+            {
+                for (int i = 0; i < scorchPool.Length; i++)
+                {
+                    ScorchDecal sd = scorchPool[i];
+                    if (sd == null || !sd.root.activeSelf) continue;
+                    sd.timer -= dt;
+                    if (sd.timer <= 0f)
+                    {
+                        sd.root.SetActive(false);
+                    }
+                    else if (sd.timer < 3f && sd.renderer != null && sd.mpb != null)
+                    {
+                        sd.mpb.SetColor(BaseColorId, new Color(0.12f, 0.10f, 0.08f, (sd.timer / 3f) * 0.85f));
+                        sd.renderer.SetPropertyBlock(sd.mpb);
+                    }
+                }
+            }
+
+            if (persistentFirePool != null)
+            {
+                for (int i = 0; i < persistentFirePool.Length; i++)
+                {
+                    PersistentFireSlot slot = persistentFirePool[i];
+                    if (slot == null || !slot.root.activeSelf) continue;
+
+                    if (slot.target == null || !slot.target.gameObject.activeInHierarchy)
+                    {
+                        DeactivatePersistentFire(slot);
+                        continue;
+                    }
+
+                    slot.age += dt;
+                    if (slot.pointLight != null && slot.pointLight.enabled)
+                    {
+                        slot.lightTimer -= dt;
+                        if (slot.lightTimer <= 0f)
+                        {
+                            slot.pointLight.enabled = false;
+                        }
+                        else
+                        {
+                            slot.pointLight.intensity = slot.baseLightIntensity * (0.75f + 0.35f * Mathf.Sin(slot.age * 24f + i * 2.1f));
+                        }
+                    }
+
+                    if (!slot.flamesStopped)
+                    {
+                        slot.fireTimer -= dt;
+                        if (slot.fireTimer <= 0f)
+                        {
+                            slot.flamesStopped = true;
+                            for (int p = 0; p < slot.flameSystems.Length; p++)
+                            {
+                                slot.flameSystems[p].Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                            }
+                            if (slot.pointLight != null) slot.pointLight.enabled = false;
+                        }
+                    }
+                    else
+                    {
+                        slot.smokeTimer -= dt;
+                        if (slot.smokeTimer <= 0f)
+                        {
+                            DeactivatePersistentFire(slot);
+                        }
+                    }
+                }
+            }
+
+            for (int i = 0; i < pendingBooms.Length; i++)
+            {
+                if (!pendingBooms[i].active) continue;
+                pendingBooms[i].delay -= dt;
+                if (pendingBooms[i].delay <= 0f)
+                {
+                    pendingBooms[i].active = false;
+                    if (settings != null && settings.explosionBoomClip != null)
+                    {
+                        AudioSource.PlayClipAtPoint(settings.explosionBoomClip, pendingBooms[i].position, pendingBooms[i].volume);
+                    }
+                }
+            }
         }
 
-        public static void PlayOneShot(VfxType type, Vector3 position, Quaternion rotation, float scale = 1f)
+        public static void AttachPersistentFire(Transform target, Vector3 localOffset, float scale = 1f, float fireDuration = 50f, float smokeDuration = 30f)
         {
-            if (Instance != null) Instance.SpawnInternal(type, position, rotation, scale);
+            if (Instance != null && target != null)
+            {
+                Instance.AttachPersistentFireInternal(target, localOffset, scale, fireDuration, smokeDuration);
+            }
         }
 
-        private void SpawnInternal(VfxType type, Vector3 position, Quaternion rotation, float scale)
+        public static void ReleasePersistentFiresOn(Transform target)
+        {
+            if (Instance == null || Instance.persistentFirePool == null || target == null) return;
+            for (int i = 0; i < Instance.persistentFirePool.Length; i++)
+            {
+                var slot = Instance.persistentFirePool[i];
+                if (slot != null && slot.root.activeSelf && slot.target == target)
+                {
+                    Instance.DeactivatePersistentFire(slot);
+                }
+            }
+        }
+
+        private void AttachPersistentFireInternal(Transform target, Vector3 localOffset, float scale, float fireDuration, float smokeDuration)
+        {
+            if (persistentFirePool == null || persistentFirePool.Length == 0) return;
+
+            PersistentFireSlot chosen = null;
+            float maxAge = -1f;
+            for (int i = 0; i < persistentFirePool.Length; i++)
+            {
+                PersistentFireSlot s = persistentFirePool[i];
+                if (s == null) continue;
+                if (!s.root.activeSelf) { chosen = s; break; }
+                if (s.age > maxAge) { maxAge = s.age; chosen = s; }
+            }
+            if (chosen == null) return;
+            if (chosen.root.activeSelf) DeactivatePersistentFire(chosen);
+
+            float tierDurMult = IsLowQuality ? 0.5f : (currentTier.particleMultiplier > 1.2f ? 1.2f : 1.0f);
+            chosen.target = target;
+            chosen.age = 0f;
+            chosen.fireTimer = fireDuration * tierDurMult;
+            chosen.smokeTimer = smokeDuration * Mathf.Max(0.25f, currentTier.smokeLifetimeMultiplier);
+            chosen.flamesStopped = false;
+            chosen.lightTimer = currentTier.lightFlashEnabled ? 8f : 0f;
+
+            chosen.root.transform.SetParent(target, false);
+            chosen.root.transform.localPosition = localOffset;
+            chosen.root.transform.localRotation = Quaternion.identity;
+            chosen.root.transform.localScale = chosen.baseScale * Mathf.Max(0.25f, scale);
+            chosen.root.SetActive(true);
+
+            if (chosen.pointLight != null)
+            {
+                chosen.pointLight.enabled = currentTier.lightFlashEnabled;
+            }
+            for (int p = 0; p < chosen.flameSystems.Length; p++)
+            {
+                chosen.flameSystems[p].Clear(true);
+                chosen.flameSystems[p].Play(true);
+            }
+            for (int p = 0; p < chosen.smokeSystems.Length; p++)
+            {
+                chosen.smokeSystems[p].Clear(true);
+                chosen.smokeSystems[p].Play(true);
+            }
+        }
+
+        private void DeactivatePersistentFire(PersistentFireSlot slot)
+        {
+            if (slot == null || slot.root == null) return;
+            for (int p = 0; p < slot.flameSystems.Length; p++) slot.flameSystems[p].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            for (int p = 0; p < slot.smokeSystems.Length; p++) slot.smokeSystems[p].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (slot.pointLight != null) slot.pointLight.enabled = false;
+            slot.target = null;
+            slot.root.transform.SetParent(transform, false);
+            slot.root.SetActive(false);
+        }
+
+        public static void PlayOneShot(VfxType type, Vector3 position, Quaternion rotation, float scale = 1f, bool isGroundHit = false, Vector3 groundNormal = default)
+        {
+            if (Instance != null) Instance.SpawnInternal(type, position, rotation, scale, isGroundHit, groundNormal);
+        }
+
+        private void SpawnInternal(VfxType type, Vector3 position, Quaternion rotation, float scale, bool isGroundHit, Vector3 groundNormal)
         {
             int idx = (int)type;
             if (pools == null || idx < 0 || idx >= pools.Length) return;
@@ -279,15 +578,17 @@ namespace JetCombat.VFX
             if (arr == null || arr.Length == 0) return;
 
             if (cachedCamera == null || !cachedCamera.isActiveAndEnabled) cachedCamera = UnityEngine.Camera.main;
+            float distToCam = 0f;
             if (cachedCamera != null)
             {
                 float maxDist = currentTier.cullDistanceMeters;
-                if ((position - cachedCamera.transform.position).sqrMagnitude > maxDist * maxDist) return;
+                distToCam = Vector3.Distance(position, cachedCamera.transform.position);
+                if (distToCam > maxDist) return;
             }
 
             if (arr[0].isExplosion && CountActiveExplosions() >= currentTier.maxSimultaneousExplosions)
             {
-                if (type != VfxType.HitSparks) SpawnInternal(VfxType.HitSparks, position, rotation, 1.5f);
+                if (type != VfxType.HitSparks) SpawnInternal(VfxType.HitSparks, position, rotation, 1.5f, false, default);
                 return;
             }
 
@@ -295,31 +596,108 @@ namespace JetCombat.VFX
             cursors[idx] = (cursors[idx] + 1) % arr.Length;
             if (fx == null || fx.root == null) return;
 
-            fx.root.transform.SetPositionAndRotation(position, rotation);
-            float clampedScale = Mathf.Max(0.1f, scale);
+            Quaternion finalRot = rotation;
+            if (fx.isExplosion)
+            {
+                Vector3 upNorm = groundNormal.sqrMagnitude > 0.01f ? groundNormal.normalized : Vector3.up;
+                finalRot = Quaternion.FromToRotation(Vector3.up, upNorm) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            }
+            float varScale = fx.isExplosion ? Random.Range(0.90f, 1.12f) : 1f;
+            float clampedScale = Mathf.Max(0.1f, scale * varScale);
+
+            fx.root.transform.SetPositionAndRotation(position, finalRot);
             fx.root.transform.localScale = fx.baseScale * clampedScale;
             fx.root.SetActive(true);
-            fx.activeTimer = fx.maxDuration > 0f ? fx.maxDuration : (fx.isExplosion ? 4.5f : 1.5f);
+            fx.activeTimer = fx.maxDuration > 0f ? fx.maxDuration : (fx.isExplosion ? 8.5f : 1.5f);
+
+            if (fx.isExplosion && settings != null && settings.explosionBoomClip != null && distToCam < currentTier.cullDistanceMeters)
+            {
+                float delay = distToCam / Mathf.Max(50f, settings.speedOfSound);
+                pendingBooms[pendingBoomCursor] = new PendingBoom
+                {
+                    active = true,
+                    delay = delay,
+                    position = position,
+                    volume = Mathf.Clamp01(1f - distToCam / 2500f)
+                };
+                pendingBoomCursor = (pendingBoomCursor + 1) % pendingBooms.Length;
+            }
 
             bool enableLight = currentTier.lightFlashEnabled && fx.lights != null && fx.lights.Length > 0;
+            float distLightScale = cachedCamera != null ? Mathf.Clamp01(1f - distToCam / 2500f) : 1f;
             fx.lightTimer = enableLight ? (fx.isMuzzleFlash ? 0.001f : 0.14f) : 0f;
             for (int l = 0; l < fx.lights.Length; l++)
             {
                 Light lt = fx.lights[l];
                 if (lt == null) continue;
-                lt.enabled = enableLight;
-                if (enableLight)
+                lt.enabled = enableLight && distLightScale > 0.05f;
+                if (lt.enabled)
                 {
                     lt.range = fx.baseLightRanges[l] * (fx.isExplosion ? Mathf.Max(1f, clampedScale * 1.4f) : clampedScale);
-                    lt.intensity = fx.baseLightIntensities[l] * (fx.isExplosion ? Mathf.Clamp(clampedScale * 0.12f, 1f, 8f) : 1f);
+                    lt.intensity = fx.baseLightIntensities[l] * (fx.isExplosion ? Mathf.Clamp(clampedScale * 0.12f, 1f, 8f) : 1f) * distLightScale;
                 }
             }
 
+            bool allowDebris = currentTier.particleMultiplier > 0.6f;
             for (int p = 0; p < fx.systems.Length; p++)
             {
-                fx.systems[p].Clear(true);
-                fx.systems[p].Play(true);
+                ParticleSystem ps = fx.systems[p];
+                if (fx.isExplosion)
+                {
+                    if (fx.isGroundOnlySystem[p] && !isGroundHit)
+                    {
+                        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        continue;
+                    }
+                    if (fx.isDebrisSystem[p] && !allowDebris)
+                    {
+                        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        continue;
+                    }
+                    if (fx.isSmokeSystem[p] && currentTier.smokeLifetimeMultiplier > 0.01f)
+                    {
+                        var m = ps.main;
+                        float airBurstFactor = isGroundHit ? 1.0f : 0.6f;
+                        m.startLifetime = fx.baseStartLifetimes[p] * currentTier.smokeLifetimeMultiplier * airBurstFactor;
+                        if (settings != null && settings.windDirection.sqrMagnitude > 0.001f)
+                        {
+                            var vol = ps.velocityOverLifetime;
+                            vol.enabled = true;
+                            vol.space = ParticleSystemSimulationSpace.World;
+                            vol.x = settings.windDirection.x * 2.5f;
+                            vol.y = settings.windDirection.y;
+                            vol.z = settings.windDirection.z * 2.5f;
+                        }
+                    }
+                }
+                ps.Clear(true);
+                ps.Play(true);
             }
+
+            if (fx.isExplosion && isGroundHit && scorchPool != null)
+            {
+                SpawnScorchDecal(position, groundNormal, clampedScale * 0.85f);
+            }
+        }
+
+        private void SpawnScorchDecal(Vector3 pos, Vector3 normal, float diameter)
+        {
+            if (scorchPool == null || scorchPool.Length == 0) return;
+            ScorchDecal sd = scorchPool[scorchCursor];
+            scorchCursor = (scorchCursor + 1) % scorchPool.Length;
+            if (sd == null || sd.root == null) return;
+
+            Vector3 n = normal.sqrMagnitude > 0.01f ? normal.normalized : Vector3.up;
+            Quaternion align = Quaternion.LookRotation(-n, Vector3.forward) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            sd.root.transform.SetPositionAndRotation(pos + n * 0.08f, align);
+            sd.root.transform.localScale = Vector3.one * Mathf.Clamp(diameter, 4f, 90f);
+            sd.timer = sd.maxDuration;
+            if (sd.renderer != null && sd.mpb != null)
+            {
+                sd.mpb.SetColor(BaseColorId, new Color(0.12f, 0.10f, 0.08f, 0.85f));
+                sd.renderer.SetPropertyBlock(sd.mpb);
+            }
+            sd.root.SetActive(true);
         }
 
         private int CountActiveExplosions()

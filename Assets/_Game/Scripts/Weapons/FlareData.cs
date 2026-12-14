@@ -30,9 +30,59 @@ namespace JetCombat.Weapons
         [Min(10f)] public float heatValue = 260f;
 
         [Header("Visuals & Trails")]
-        [Min(0.2f)] public float coreSpriteSize = 0.85f;
-        [Min(0.2f)] public float haloSpriteSize = 3.0f;
+        [Min(0.2f)] public float coreSpriteSize = 1.75f;
+        [Min(0.2f)] public float haloSpriteSize = 5.5f;
+        [Min(0.1f)] public float trailStartWidth = 0.8f;
         [Min(0.5f)] public float smokeTrailDuration = 5.0f;
         [Min(0.2f)] public float lowQualityTrailDuration = 1.8f;
+        public Gradient coreColorOverLife = CreateDefaultCoreGradient();
+        public Gradient haloColorOverLife = CreateDefaultHaloGradient();
+        public Gradient trailColorOverLife = CreateDefaultTrailGradient();
+        public AnimationCurve trailWidthCurve = new AnimationCurve(
+            new Keyframe(0f, 1.0f),
+            new Keyframe(0.35f, 1.25f),
+            new Keyframe(1f, 1.5f));
+
+        private static Gradient CreateDefaultCoreGradient()
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.98f, 0.78f), 0f),
+                    new GradientColorKey(new Color(1f, 0.70f, 0.22f), 0.45f),
+                    new GradientColorKey(new Color(0.95f, 0.35f, 0.05f), 1f)
+                },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.95f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            return g;
+        }
+
+        private static Gradient CreateDefaultHaloGradient()
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.62f, 0.15f), 0f),
+                    new GradientColorKey(new Color(0.95f, 0.34f, 0.04f), 0.6f),
+                    new GradientColorKey(new Color(0.75f, 0.18f, 0.02f), 1f)
+                },
+                new[] { new GradientAlphaKey(0.65f, 0f), new GradientAlphaKey(0.45f, 0.65f), new GradientAlphaKey(0f, 1f) });
+            return g;
+        }
+
+        private static Gradient CreateDefaultTrailGradient()
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.78f, 0.48f), 0f),
+                    new GradientColorKey(new Color(0.78f, 0.74f, 0.72f), 0.35f),
+                    new GradientColorKey(new Color(0.55f, 0.55f, 0.58f), 1f)
+                },
+                new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0.40f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            return g;
+        }
     }
 }

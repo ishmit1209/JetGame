@@ -1,3 +1,4 @@
+using JetCombat.VFX;
 using UnityEngine;
 
 namespace JetCombat.Weapons
@@ -82,6 +83,11 @@ namespace JetCombat.Weapons
             {
                 if (heatSource != null) heatSource.enabled = false;
                 if (radarTarget != null) radarTarget.enabled = false;
+                if (VFXPoolManager.Instance != null)
+                {
+                    VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, 14f, true, Vector3.up);
+                    VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.5f, 1.4f, 50f, 30f);
+                }
             }
             UpdateVisual();
             Debug.Log($"[GroundTarget] {name} hit! energy={energy:0.0}, hp={currentHealth:0.0}/{maxHealth:0}");
@@ -89,6 +95,7 @@ namespace JetCombat.Weapons
 
         public void ResetTarget()
         {
+            VFXPoolManager.ReleasePersistentFiresOn(transform);
             currentHealth = maxHealth;
             EnsureSignatures();
             UpdateVisual();

@@ -62,6 +62,9 @@ namespace JetCombat.Weapons
         private string damageSourceReason;
         private string damageSourceObject;
         private float overrideExplosionEnergy = -1f;
+        private bool hasCollisionContact;
+        private Vector3 collisionContactPoint;
+        private Vector3 collisionContactNormal;
 
         public bool IsAiMissile => damageSourceReason == "AI missile";
         public RadarTarget LockedRadarTarget => launched && !exploded && isRadarMissile && decoyChaff == null ? currentRadarTarget : null;
@@ -286,6 +289,7 @@ namespace JetCombat.Weapons
             isBomb = false;
             isRocket = false;
             isRadarMissile = false;
+            hasCollisionContact = false;
             midCourseLost = false;
             currentTarget = null;
             originalIrTarget = null;
@@ -395,6 +399,7 @@ namespace JetCombat.Weapons
             isBomb = false;
             isRocket = false;
             isRadarMissile = missileData != null && missileData.guidanceMode == MissileGuidanceMode.Radar;
+            hasCollisionContact = false;
             midCourseLost = false; // AI missile uses active onboard guidance immediately
             launched = true;
             exploded = false;
@@ -436,6 +441,7 @@ namespace JetCombat.Weapons
             isBomb = false;
             isRocket = true;
             isRadarMissile = false;
+            hasCollisionContact = false;
             midCourseLost = false;
             launched = true;
             exploded = false;
@@ -462,6 +468,7 @@ namespace JetCombat.Weapons
         private void SetupLaunchPhysics(Vector3 inheritedVelocity, Vector3 dir, Quaternion spawnRot, Collider[] jetColliders, float initSpeed, bool gravity)
         {
             ignoredJetColliders = jetColliders;
+            hasCollisionContact = false;
             age = 0f;
             decoyCheckTimer = 0f;
             jetCollisionsRestored = false;
@@ -911,6 +918,14 @@ namespace JetCombat.Weapons
                 }
             }
 
+            if (collision.contactCount > 0)
+            {
+                ContactPoint cp = collision.GetContact(0);
+                collisionContactPoint = cp.point;
+                collisionContactNormal = cp.normal;
+                hasCollisionContact = true;
+            }
+
             Explode();
         }
 
@@ -1003,10 +1018,18 @@ namespace JetCombat.Weapons
             {
                 VfxType fxType = isBomb ? VfxType.BombExplosion : VfxType.MissileExplosion;
                 float visMult = isBomb
-                    ? (loadoutData != null ? loadoutData.bombVisualScale : 1f)
-                    : (missileData != null ? missileData.visualScale : 1f);
+                    ? (loadoutData != null ? loadoutData.bombVisualScale : 0.85f)
+                    : (missileData != null ? missileData.visualScale : 2.4f);
                 float fxScale = Mathf.Max(1f, radius * visMult);
-                VFXPoolManager.PlayOneShot(fxType, transform.position, Quaternion.identity, fxScale);
+                Vector3 fxPos = hasCollisionContact ? collisionContactPoint : transform.position;
+                Vector3 fxNormal = hasCollisionContact ? collisionContactNormal : Vector3.up;
+                bool isGround = Physics.Raycast(fxPos + Vector3.up * 2f, Vector3.down, out RaycastHit gHit, 10f, ~0, QueryTriggerInteraction.Ignore);
+                if (isGround && !hasCollisionContact)
+                {
+                    fxPos = gHit.point;
+                    fxNormal = gHit.normal;
+                }
+                VFXPoolManager.PlayOneShot(fxType, fxPos, Quaternion.identity, fxScale, isGround, fxNormal);
             }
 
             if (explosionVisual != null)

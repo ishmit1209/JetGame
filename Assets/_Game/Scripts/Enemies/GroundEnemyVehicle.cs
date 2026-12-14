@@ -40,6 +40,19 @@ namespace JetCombat.Enemies
         private Renderer[] renderers;
         private Material[][] originalMaterials;
         private Material fallbackBurntMat;
+        private int cookOffRemaining;
+        private float cookOffTimer;
+
+        private struct TossedPart
+        {
+            public Transform part;
+            public Transform origParent;
+            public Vector3 origPos;
+            public Quaternion origRot;
+            public Rigidbody rb;
+            public Collider col;
+        }
+        private TossedPart[] tossedParts;
 
         private GameObject smokeInstance;
         private GameObject fireInstance;
@@ -159,6 +172,9 @@ namespace JetCombat.Enemies
             if (smokeInstance != null) smokeInstance.SetActive(false);
             if (fireInstance != null) fireInstance.SetActive(false);
             if (explosionInstance != null) explosionInstance.SetActive(false);
+            VFXPoolManager.ReleasePersistentFiresOn(transform);
+            cookOffRemaining = 0;
+            RestoreTossedParts();
 
             gameObject.SetActive(true);
             if (groundTarget != null) groundTarget.ResetTarget();
@@ -205,6 +221,20 @@ namespace JetCombat.Enemies
             if (groundTarget.IsDestroyed)
             {
                 if (!wasDestroyed) OnDestroyed();
+                if (cookOffRemaining > 0)
+                {
+                    cookOffTimer -= Time.deltaTime;
+                    if (cookOffTimer <= 0f)
+                    {
+                        cookOffRemaining--;
+                        cookOffTimer = Random.Range(2f, 10f);
+                        if (VFXPoolManager.Instance != null)
+                        {
+                            Vector3 off = new Vector3(Random.Range(-1.5f, 1.5f), 0.8f, Random.Range(-1.5f, 1.5f));
+                            VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + off, Quaternion.identity, data.visualScale * 2.2f, true, transform.up);
+                        }
+                    }
+                }
                 if (wreckDisableTimer > 0f)
                 {
                     wreckDisableTimer -= Time.deltaTime;
@@ -551,12 +581,19 @@ namespace JetCombat.Enemies
             if (antenna != null) antenna.SetParent(null, true);
             if (VFXPoolManager.Instance != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, data.visualScale * 0.85f);
+                VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up * 1.2f, Quaternion.identity, data.visualScale * 5.0f, true, transform.up);
+                VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.8f, data.visualScale * 1.15f, Random.Range(40f, 60f), 30f);
+                cookOffRemaining = VFXPoolManager.Instance.IsLowQuality ? 0 : Random.Range(1, 4);
+                cookOffTimer = Random.Range(2f, 10f);
             }
             else if (explosionInstance != null)
             {
                 explosionInstance.transform.position = transform.position + Vector3.up;
                 explosionInstance.SetActive(true);
+            }
+            if (VFXPoolManager.Instance == null || !VFXPoolManager.Instance.IsLowQuality)
+            {
+                TossWreckParts();
             }
             ShowDamageVfx();
 
@@ -582,7 +619,81 @@ namespace JetCombat.Enemies
                 }
             }
 
-            wreckDisableTimer = 30f;
+            wreckDisableTimer = 80f;
+        }
+
+        private void TossWreckParts()
+        {
+            if (tossedParts == null)
+            {
+                var list = new System.Collections.Generic.List<TossedPart>(6);
+                TryRegisterTossPart(list, turret);
+                TryRegisterTossPart(list, gun);
+                TryRegisterTossPart(list, antenna);
+                if (wheels != null)
+                {
+                    for (int i = 0; i < wheels.Length && i < 3; i++) TryRegisterTossPart(list, wheels[i]);
+                }
+                tossedParts = list.ToArray();
+            }
+
+            for (int i = 0; i < tossedParts.Length; i++)
+            {
+                ref TossedPart tp = ref tossedParts[i];
+                if (tp.part == null) continue;
+                tp.part.SetParent(null, true);
+                if (tp.col == null) tp.col = tp.part.GetComponent<Collider>();
+                if (tp.col == null)
+                {
+                    var sc = tp.part.gameObject.AddComponent<SphereCollider>();
+                    sc.radius = 0.35f;
+                    tp.col = sc;
+                }
+                tp.col.enabled = true;
+                if (tp.rb == null) tp.rb = tp.part.GetComponent<Rigidbody>();
+                if (tp.rb == null) tp.rb = tp.part.gameObject.AddComponent<Rigidbody>();
+                tp.rb.isKinematic = false;
+                tp.rb.useGravity = true;
+                tp.rb.mass = 25f;
+                Vector3 impulse = new Vector3(Random.Range(-6f, 6f), Random.Range(7f, 14f), Random.Range(-6f, 6f));
+                tp.rb.linearVelocity = impulse;
+                tp.rb.angularVelocity = Random.insideUnitSphere * 6f;
+            }
+        }
+
+        private static void TryRegisterTossPart(System.Collections.Generic.List<TossedPart> list, Transform t)
+        {
+            if (t == null) return;
+            list.Add(new TossedPart
+            {
+                part = t,
+                origParent = t.parent,
+                origPos = t.localPosition,
+                origRot = t.localRotation
+            });
+        }
+
+        private void RestoreTossedParts()
+        {
+            if (tossedParts == null) return;
+            for (int i = 0; i < tossedParts.Length; i++)
+            {
+                ref TossedPart tp = ref tossedParts[i];
+                if (tp.part == null || tp.origParent == null) continue;
+                if (tp.rb != null)
+                {
+                    if (!tp.rb.isKinematic)
+                    {
+                        tp.rb.linearVelocity = Vector3.zero;
+                        tp.rb.angularVelocity = Vector3.zero;
+                    }
+                    tp.rb.isKinematic = true;
+                }
+                if (tp.col != null) tp.col.enabled = false;
+                tp.part.SetParent(tp.origParent, false);
+                tp.part.localPosition = tp.origPos;
+                tp.part.localRotation = tp.origRot;
+            }
         }
     }
 }

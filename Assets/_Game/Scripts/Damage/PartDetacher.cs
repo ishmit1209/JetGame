@@ -359,9 +359,33 @@ namespace JetCombat.Damage
                 }
             }
 
-            ParticleSystem smoke = CreateDebrisEmitter(piece.transform, "DebrisSmoke", new Color(0.22f, 0.22f, 0.24f, 0.7f), 1.4f, 2.2f, 22f, runtimeSmokeMat);
-            ParticleSystem fire = CreateDebrisEmitter(piece.transform, "DebrisFire", new Color(1f, 0.45f, 0.08f, 0.9f), 0.85f, 0.5f, 26f, runtimeFireMat);
+            ParticleSystem smoke = null;
+            ParticleSystem fire = null;
+            var vfxSettings = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.Settings : null;
+            if (vfxSettings != null && vfxSettings.damageSmokePrefab != null)
+            {
+                GameObject sGo = Instantiate(vfxSettings.damageSmokePrefab, piece.transform);
+                sGo.name = "DebrisSmoke";
+                smoke = sGo.GetComponentInChildren<ParticleSystem>(true);
+            }
+            else
+            {
+                smoke = CreateDebrisEmitter(piece.transform, "DebrisSmoke", new Color(0.22f, 0.22f, 0.24f, 0.7f), 1.4f, 2.2f, 22f, runtimeSmokeMat);
+            }
+
+            if (vfxSettings != null && vfxSettings.jetDamageFirePrefab != null)
+            {
+                GameObject fGo = Instantiate(vfxSettings.jetDamageFirePrefab, piece.transform);
+                fGo.name = "DebrisFire";
+                fire = fGo.GetComponentInChildren<ParticleSystem>(true);
+            }
+            else
+            {
+                fire = CreateDebrisEmitter(piece.transform, "DebrisFire", new Color(1f, 0.45f, 0.08f, 0.9f), 0.85f, 0.5f, 26f, runtimeFireMat);
+            }
+
             particles = new ParticleSystem[] { smoke, fire };
+            piece.AddComponent<DebrisGroundImpact>();
 
             piece.SetActive(false);
             return piece;
@@ -607,6 +631,28 @@ namespace JetCombat.Damage
                 if (m == null) continue;
                 if (m.outerDebrisVisual != null) m.outerDebrisVisual.SetActive(false);
                 if (m.mainDebrisVisual != null) m.mainDebrisVisual.SetActive(false);
+            }
+        }
+    }
+
+    public class DebrisGroundImpact : MonoBehaviour
+    {
+        private bool impacted;
+
+        private void OnEnable()
+        {
+            impacted = false;
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (impacted) return;
+            impacted = true;
+            Vector3 pos = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+            Vector3 norm = collision.contactCount > 0 ? collision.GetContact(0).normal : Vector3.up;
+            if (VFXPoolManager.Instance != null)
+            {
+                VFXPoolManager.PlayOneShot(VfxType.MissileExplosion, pos, Quaternion.identity, 16f, true, norm);
             }
         }
     }

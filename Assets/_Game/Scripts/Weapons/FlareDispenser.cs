@@ -151,9 +151,9 @@ namespace JetCombat.Weapons
                 tr.shadowCastingMode = ShadowCastingMode.Off;
                 tr.receiveShadows = false;
                 tr.textureMode = LineTextureMode.Tile;
-                tr.widthMultiplier = 0.48f;
-                tr.widthCurve = widthCurve;
-                tr.colorGradient = smokeGrad;
+                tr.widthMultiplier = flareData != null ? flareData.trailStartWidth : 0.8f;
+                tr.widthCurve = flareData != null && flareData.trailWidthCurve != null ? flareData.trailWidthCurve : widthCurve;
+                tr.colorGradient = flareData != null && flareData.trailColorOverLife != null ? flareData.trailColorOverLife : smokeGrad;
                 tr.sharedMaterial = smokeMat;
 
                 Rigidbody rb = go.AddComponent<Rigidbody>();

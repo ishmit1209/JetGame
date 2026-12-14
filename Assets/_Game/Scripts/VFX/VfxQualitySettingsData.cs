@@ -43,16 +43,26 @@ namespace JetCombat.VFX
         public GameObject jetDamageFirePrefab;
         public GameObject damageSmokePrefab;
         public GameObject missileFlamePrefab;
+        public GameObject persistentFirePrefab;
 
-        [Header("Flare Materials")]
+        [Header("Flare, Chaff & Decal Materials")]
         public Material flareCoreMaterial;
         public Material flareHaloMaterial;
         public Material flareSmokeTrailMaterial;
+        public Material chaffGlintMaterial;
+        public Material chaffHazeMaterial;
+        public Material scorchDecalMaterial;
 
         [Header("Pool Sizes")]
         [Min(1)] public int explosionPoolSize = 8;
         [Min(1)] public int impactPoolSize = 16;
         [Min(1)] public int muzzlePoolSize = 10;
+        [Range(1, 8)] public int maxPersistentFires = 4;
+
+        [Header("Environment & Audio Hooks")]
+        public Vector3 windDirection = new Vector3(1f, 0f, 0.35f);
+        public AudioClip explosionBoomClip;
+        [Min(50f)] public float speedOfSound = 343f;
 
         [Header("Quality Tiers (Low / Medium / High / Ultra)")]
         public VfxQualityTier low = new VfxQualityTier

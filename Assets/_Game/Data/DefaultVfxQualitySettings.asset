@@ -22,12 +22,20 @@ MonoBehaviour:
   jetDamageFirePrefab: {fileID: 6019964428536909040, guid: 087ecd602ea2d5b4fb44c003b7a14bca, type: 3}
   damageSmokePrefab: {fileID: 47250428345670901, guid: 34ffeff120ba16c45a015a5f135fd5c4, type: 3}
   missileFlamePrefab: {fileID: 3191277740536796813, guid: cb83e94f7ea07cf4e9b70060389569ee, type: 3}
+  persistentFirePrefab: {fileID: 2158575342934394328, guid: 6637acce6453ff74d8654312f5675be6, type: 3}
   flareCoreMaterial: {fileID: 2100000, guid: 368cb4f7fc828e141a3afccd7c801db9, type: 2}
   flareHaloMaterial: {fileID: 2100000, guid: ef22001d73df32f49819f49ec1c305cc, type: 2}
   flareSmokeTrailMaterial: {fileID: 2100000, guid: ccde52777136fc04e82dbdc06e79b8b1, type: 2}
+  chaffGlintMaterial: {fileID: 2100000, guid: e3311444c03384e47b2d4f256ee1313f, type: 2}
+  chaffHazeMaterial: {fileID: 2100000, guid: ccc6b07deebae62439ac61b2b58725fa, type: 2}
+  scorchDecalMaterial: {fileID: 2100000, guid: df42f13fa05e48d4696a3fc9919ea35c, type: 2}
   explosionPoolSize: 8
   impactPoolSize: 16
   muzzlePoolSize: 10
+  maxPersistentFires: 4
+  windDirection: {x: 1, y: 0, z: 0.35}
+  explosionBoomClip: {fileID: 0}
+  speedOfSound: 343
   low:
     particleMultiplier: 0.5
     smokeLifetimeMultiplier: 0

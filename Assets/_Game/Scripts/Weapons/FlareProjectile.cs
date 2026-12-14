@@ -14,14 +14,21 @@ namespace JetCombat.Weapons
         private HeatSource heatSource;
         private Transform coreSprite;
         private Transform haloSprite;
+        private MeshRenderer coreRenderer;
+        private MeshRenderer haloRenderer;
+        private MaterialPropertyBlock coreMpb;
+        private MaterialPropertyBlock haloMpb;
         private TrailRenderer smokeTrail;
+        private FlareData activeData;
         private UnityEngine.Camera cachedCam;
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private float burnTimer;
         private float totalBurnDuration = 5f;
         private float initialHeat = 260f;
-        private float baseCoreSize = 1.3f;
-        private float baseHaloSize = 3.2f;
+        private float baseCoreSize = 1.75f;
+        private float baseHaloSize = 5.5f;
         private float pulseSeed;
 
         private void Awake()
@@ -41,6 +48,10 @@ namespace JetCombat.Weapons
             coreSprite = core;
             haloSprite = halo;
             smokeTrail = trail;
+            coreRenderer = core != null ? core.GetComponent<MeshRenderer>() : null;
+            haloRenderer = halo != null ? halo.GetComponent<MeshRenderer>() : null;
+            if (coreMpb == null) coreMpb = new MaterialPropertyBlock();
+            if (haloMpb == null) haloMpb = new MaterialPropertyBlock();
         }
 
         public void Launch(Vector3 spawnPos, Vector3 inheritedVelocity, Vector3 ejectVelocity, FlareData data, bool lowQuality = false)
@@ -48,11 +59,12 @@ namespace JetCombat.Weapons
             gameObject.SetActive(true);
             EnsureComponents();
 
+            activeData = data;
             totalBurnDuration = data != null ? Mathf.Max(0.5f, data.burnDuration) : 5f;
             burnTimer = totalBurnDuration;
             initialHeat = data != null ? data.heatValue : 260f;
-            baseCoreSize = data != null ? data.coreSpriteSize : 1.3f;
-            baseHaloSize = data != null ? data.haloSpriteSize : 3.2f;
+            baseCoreSize = data != null ? data.coreSpriteSize : 1.75f;
+            baseHaloSize = data != null ? data.haloSpriteSize : 5.5f;
             float damping = data != null ? data.linearDamping : 1.15f;
 
             transform.position = spawnPos;
@@ -78,6 +90,15 @@ namespace JetCombat.Weapons
                 smokeTrail.time = data != null
                     ? (lowQuality ? data.lowQualityTrailDuration : data.smokeTrailDuration)
                     : (lowQuality ? 1.8f : 5.0f);
+                smokeTrail.widthMultiplier = data != null ? data.trailStartWidth : 0.8f;
+                if (data != null && data.trailWidthCurve != null && data.trailWidthCurve.length > 0)
+                {
+                    smokeTrail.widthCurve = data.trailWidthCurve;
+                }
+                if (data != null && data.trailColorOverLife != null)
+                {
+                    smokeTrail.colorGradient = data.trailColorOverLife;
+                }
                 smokeTrail.Clear();
                 smokeTrail.emitting = true;
             }
@@ -119,6 +140,18 @@ namespace JetCombat.Weapons
 
             if (coreSprite != null) coreSprite.localScale = Vector3.one * (baseCoreSize * pulse * shrink);
             if (haloSprite != null) haloSprite.localScale = Vector3.one * (baseHaloSize * (0.95f + 0.1f * pulse) * shrink);
+
+            float t = 1f - lifeFrac;
+            if (coreRenderer != null && coreMpb != null && activeData != null && activeData.coreColorOverLife != null)
+            {
+                coreMpb.SetColor(BaseColorId, activeData.coreColorOverLife.Evaluate(t));
+                coreRenderer.SetPropertyBlock(coreMpb);
+            }
+            if (haloRenderer != null && haloMpb != null && activeData != null && activeData.haloColorOverLife != null)
+            {
+                haloMpb.SetColor(BaseColorId, activeData.haloColorOverLife.Evaluate(t));
+                haloRenderer.SetPropertyBlock(haloMpb);
+            }
         }
     }
 }
