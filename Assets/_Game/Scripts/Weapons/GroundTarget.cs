@@ -85,7 +85,7 @@ namespace JetCombat.Weapons
                 if (radarTarget != null) radarTarget.enabled = false;
                 if (VFXPoolManager.Instance != null)
                 {
-                    VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, 14f, true, Vector3.up);
+                    VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, 24.5f, true, Vector3.up);
                     VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.5f, 1.4f, 50f, 30f);
                 }
             }

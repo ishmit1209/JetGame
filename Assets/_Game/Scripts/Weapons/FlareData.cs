@@ -14,9 +14,9 @@ namespace JetCombat.Weapons
         [Min(0.05f)] public float cooldown = 0.45f;
 
         [Header("Salvo Pattern")]
-        [Range(1, 16)] public int salvoCount = 8;
+        [Range(1, 16)] public int salvoCount = 4;
         [Range(1, 16)] public int lowQualitySalvoCount = 4;
-        [Min(0.05f)] public float salvoDuration = 0.4f;
+        [Min(0f)] public float salvoDuration = 0f;
         [Min(1f)] public float ejectSpeedMin = 25f;
         [Min(1f)] public float ejectSpeedMax = 40f;
         [Range(0f, 80f)] public float spreadAngleMinDeg = 15f;
@@ -30,11 +30,11 @@ namespace JetCombat.Weapons
         [Min(10f)] public float heatValue = 260f;
 
         [Header("Visuals & Trails")]
-        [Min(0.2f)] public float coreSpriteSize = 1.75f;
-        [Min(0.2f)] public float haloSpriteSize = 5.5f;
-        [Min(0.1f)] public float trailStartWidth = 0.8f;
-        [Min(0.5f)] public float smokeTrailDuration = 5.0f;
-        [Min(0.2f)] public float lowQualityTrailDuration = 1.8f;
+        [Min(0.2f)] public float coreSpriteSize = 4.0f;
+        [Min(0.2f)] public float haloSpriteSize = 12.0f;
+        [Min(0.1f)] public float trailStartWidth = 2.0f;
+        [Min(0.5f)] public float smokeTrailDuration = 6.5f;
+        [Min(0.2f)] public float lowQualityTrailDuration = 3.0f;
         public Gradient coreColorOverLife = CreateDefaultCoreGradient();
         public Gradient haloColorOverLife = CreateDefaultHaloGradient();
         public Gradient trailColorOverLife = CreateDefaultTrailGradient();

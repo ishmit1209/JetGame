@@ -178,15 +178,27 @@ namespace JetCombat.Weapons
                 : (isLow ? 4 : 8);
             int count = Mathf.Clamp(desiredCount, 1, FlaresRemaining);
 
-            float duration = flareData != null ? flareData.salvoDuration : 0.4f;
+            float duration = flareData != null ? flareData.salvoDuration : 0f;
             salvoLowQuality = isLow;
-            salvoInterval = count > 1 ? duration / (count - 1) : 0f;
             cooldownTimer = flareData != null ? flareData.cooldown : 0.45f;
 
-            // Fire the first flare immediately and queue the rest over salvoDuration
-            ReleaseSingleFlare(salvoLowQuality);
-            pendingSalvo = count - 1;
-            salvoStepTimer = salvoInterval;
+            if (duration <= 0.001f || count <= 1)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    ReleaseSingleFlare(salvoLowQuality);
+                }
+                pendingSalvo = 0;
+                salvoInterval = 0f;
+                salvoStepTimer = 0f;
+            }
+            else
+            {
+                salvoInterval = duration / (count - 1);
+                ReleaseSingleFlare(salvoLowQuality);
+                pendingSalvo = count - 1;
+                salvoStepTimer = salvoInterval;
+            }
 
             OnFlareSalvoDeployed?.Invoke();
             return true;

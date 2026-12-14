@@ -36,8 +36,10 @@ MonoBehaviour:
   missileCooldown: 8
   missileCount: 4
   enemyMissileDamageEnergy: 65
-  enemyMissileMesh: {fileID: 0}
-  enemyMissileMaterials: []
+  enemyMissileMesh: {fileID: -5695190236787423882, guid: ddd140e23e4e2514391e2e5a19625931, type: 3}
+  enemyMissileMaterials:
+  - {fileID: 2100000, guid: 16d56e83fffaa5a4cac0fa90dc76f279, type: 2}
+  - {fileID: 2100000, guid: f7f21a34fb18ec744b17a89053095bec, type: 2}
   enemyMissileVisualScale: 2.5
   gunAccuracy: 0.65
   gunDamage: 20
@@ -45,8 +47,23 @@ MonoBehaviour:
   patrolSpeed: 0
   samMissileMode: 1
   cannonData: {fileID: 11400000, guid: a88b3b347bf4dc24ba7fa194445bd740, type: 2}
-  heatMissile: {fileID: 0}
+  heatMissile: {fileID: 11400000, guid: 3e32e8aa09fc2fb4d99e0d746377d3e1, type: 2}
   radarMissile: {fileID: 0}
+  weapons:
+  - weaponType: 0
+    range: 2500
+    cooldown: 1
+    missileCount: 1
+    reloadTime: 0
+    accuracy: 0.65
+    launchPointName: Muzzle
+  - weaponType: 1
+    range: 3000
+    cooldown: 15
+    missileCount: 4
+    reloadTime: 35
+    accuracy: 0.7
+    launchPointName: MissilePoint
   burntWreckMaterial: {fileID: 0}
   explosionPrefab: {fileID: 0}
   smokePrefab: {fileID: 0}

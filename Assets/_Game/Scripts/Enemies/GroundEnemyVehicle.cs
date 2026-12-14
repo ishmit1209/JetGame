@@ -54,6 +54,15 @@ namespace JetCombat.Enemies
         }
         private TossedPart[] tossedParts;
 
+        private struct WeaponSlotRuntime
+        {
+            public float cooldownTimer;
+            public int ammoRemaining;
+            public float reloadTimer;
+            public Transform launchPoint;
+        }
+        private WeaponSlotRuntime[] slotStates;
+
         private GameObject smokeInstance;
         private GameObject fireInstance;
         private GameObject explosionInstance;
@@ -124,7 +133,8 @@ namespace JetCombat.Enemies
 
             cannon = GetComponent<CannonController>();
             if (cannon != null) cannon.SetDamageSource("AI gun", name);
-            if (data.role == GroundEnemyVehicleRole.Stryker) BuildMissilePool();
+            InitWeaponSlots();
+            if (HasMissileCapability()) BuildMissilePool();
             PrewarmDamageVfx();
         }
 
@@ -175,6 +185,7 @@ namespace JetCombat.Enemies
             VFXPoolManager.ReleasePersistentFiresOn(transform);
             cookOffRemaining = 0;
             RestoreTossedParts();
+            ResetWeaponSlots();
 
             gameObject.SetActive(true);
             if (groundTarget != null) groundTarget.ResetTarget();
@@ -231,7 +242,7 @@ namespace JetCombat.Enemies
                         if (VFXPoolManager.Instance != null)
                         {
                             Vector3 off = new Vector3(Random.Range(-1.5f, 1.5f), 0.8f, Random.Range(-1.5f, 1.5f));
-                            VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + off, Quaternion.identity, data.visualScale * 2.2f, true, transform.up);
+                            VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + off, Quaternion.identity, data.visualScale * 3.85f, true, transform.up);
                         }
                     }
                 }
@@ -260,9 +271,22 @@ namespace JetCombat.Enemies
                 return;
             }
 
-            if (data.role == GroundEnemyVehicleRole.Radar) UpdateRadar();
-            else if (data.role == GroundEnemyVehicleRole.Gun) UpdateGun();
-            else UpdateSam();
+            if (data.role == GroundEnemyVehicleRole.Radar)
+            {
+                UpdateRadar();
+            }
+            else if (data.weapons != null && data.weapons.Length > 0)
+            {
+                UpdateDataDrivenWeapons();
+            }
+            else if (data.role == GroundEnemyVehicleRole.Gun)
+            {
+                UpdateGun();
+            }
+            else
+            {
+                UpdateSam();
+            }
 
             UpdatePatrol();
             float healthRatio = groundTarget.Health / Mathf.Max(1f, data.maxHealth);
@@ -294,9 +318,10 @@ namespace JetCombat.Enemies
             lastDebugReason = RadarPlayerDetected ? "Detecting player" : (player == null ? "No player" : "Out of range/LOS");
         }
 
-        private void UpdateGun()
+        private void UpdateGun(float rangeOverride = -1f)
         {
-            float effectiveRange = data.gunRange + (RadarPlayerDetected ? data.radarLockRangeBonus * 0.25f : 0f);
+            float baseRange = rangeOverride > 0f ? rangeOverride : data.gunRange;
+            float effectiveRange = baseRange + (RadarPlayerDetected ? data.radarLockRangeBonus * 0.25f : 0f);
             bool canEngage = player != null && gun != null && IsInRangeAndVisible(effectiveRange);
             if (!canEngage)
             {
@@ -445,9 +470,183 @@ namespace JetCombat.Enemies
             part.rotation = Quaternion.RotateTowards(part.rotation, desiredWorldRot, speed * Time.deltaTime);
         }
 
+        private bool HasMissileCapability()
+        {
+            if (data.role == GroundEnemyVehicleRole.Stryker) return true;
+            if (data.weapons == null) return false;
+            for (int i = 0; i < data.weapons.Length; i++)
+            {
+                if (data.weapons[i].weaponType == GroundEnemyWeaponType.HeatMissile ||
+                    data.weapons[i].weaponType == GroundEnemyWeaponType.RadarMissile)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void InitWeaponSlots()
+        {
+            if (data == null || data.weapons == null || data.weapons.Length == 0)
+            {
+                slotStates = null;
+                return;
+            }
+            slotStates = new WeaponSlotRuntime[data.weapons.Length];
+            for (int i = 0; i < data.weapons.Length; i++)
+            {
+                var slot = data.weapons[i];
+                Transform lp = !string.IsNullOrEmpty(slot.launchPointName) ? FindPart(slot.launchPointName) : null;
+                if (lp == null)
+                {
+                    lp = slot.weaponType == GroundEnemyWeaponType.Gun ? muzzle : missilePoint;
+                }
+                slotStates[i] = new WeaponSlotRuntime
+                {
+                    cooldownTimer = 0f,
+                    ammoRemaining = Mathf.Max(1, slot.missileCount),
+                    reloadTimer = 0f,
+                    launchPoint = lp
+                };
+            }
+        }
+
+        private void ResetWeaponSlots()
+        {
+            if (slotStates == null || data == null || data.weapons == null) return;
+            for (int i = 0; i < slotStates.Length && i < data.weapons.Length; i++)
+            {
+                slotStates[i].cooldownTimer = 0f;
+                slotStates[i].ammoRemaining = Mathf.Max(1, data.weapons[i].missileCount);
+                slotStates[i].reloadTimer = 0f;
+            }
+        }
+
+        private void UpdateDataDrivenWeapons()
+        {
+            for (int i = 0; i < data.weapons.Length; i++)
+            {
+                var slot = data.weapons[i];
+                if (slot.weaponType == GroundEnemyWeaponType.Gun)
+                {
+                    UpdateGun(slot.range);
+                }
+                else
+                {
+                    UpdateMissileSlot(i, slot);
+                }
+            }
+        }
+
+        private void UpdateMissileSlot(int index, GroundEnemyWeaponSlot slot)
+        {
+            if (slotStates == null || index >= slotStates.Length) return;
+            ref WeaponSlotRuntime st = ref slotStates[index];
+
+            if (st.ammoRemaining <= 0)
+            {
+                if (slot.reloadTime <= 0f)
+                {
+                    lastDebugReason = "Out of missiles";
+                    return;
+                }
+                st.reloadTimer -= Time.deltaTime;
+                if (st.reloadTimer <= 0f)
+                {
+                    st.ammoRemaining = Mathf.Max(1, slot.missileCount);
+                }
+                else
+                {
+                    lastDebugReason = $"Reloading ({st.reloadTimer:0}s)";
+                    return;
+                }
+            }
+
+            if (slot.weaponType == GroundEnemyWeaponType.RadarMissile && !RadarPlayerDetected)
+            {
+                return;
+            }
+
+            float effectiveRange = slot.range + (RadarPlayerDetected ? data.radarLockRangeBonus * 0.5f : 0f);
+            if (player == null || !IsInRangeAndVisible(effectiveRange))
+            {
+                lastChoseToFire = false;
+                return;
+            }
+
+            Vector3 leadPos = ComputeLeadPosition(420f, Mathf.Clamp(slot.accuracy, 0.2f, 1f));
+            if (turret != null)
+            {
+                Vector3 flatTarget = new Vector3(leadPos.x, turret.position.y, leadPos.z);
+                AimVisualPart(turret, flatTarget, data.gunDegreesPerSecond);
+            }
+            if (launcher != null) AimVisualPart(launcher, leadPos, data.gunDegreesPerSecond);
+            else if (gun != null && slot.weaponType != GroundEnemyWeaponType.Gun) AimVisualPart(gun, leadPos, data.gunDegreesPerSecond);
+
+            st.cooldownTimer -= Time.deltaTime;
+            if (st.cooldownTimer > 0f)
+            {
+                lastChoseToFire = false;
+                return;
+            }
+
+            // Heat missile lock probability scales with player heat signature (afterburner boosts, flares reduce)
+            if (slot.weaponType == GroundEnemyWeaponType.HeatMissile)
+            {
+                float heatVal = playerHeat != null ? playerHeat.HeatValue : 100f;
+                float heatFactor = Mathf.Clamp(heatVal / 120f, 0.45f, 1.35f);
+                int nearbyFlares = CountActiveFlaresNear(player.position, 450f);
+                float flarePenalty = nearbyFlares > 0 ? Mathf.Max(0.25f, 1f - nearbyFlares * 0.15f) : 1f;
+                float lockChance = Mathf.Clamp01(slot.accuracy * heatFactor * flarePenalty);
+                if (Random.value > lockChance)
+                {
+                    st.cooldownTimer = 1.5f;
+                    lastDebugReason = "Heat lock disrupted";
+                    return;
+                }
+            }
+
+            MissileData mData = slot.weaponType == GroundEnemyWeaponType.RadarMissile ? data.radarMissile : data.heatMissile;
+            if (mData == null) mData = data.heatMissile != null ? data.heatMissile : data.radarMissile;
+            FireMissileFromPoint(leadPos, mData, st.launchPoint != null ? st.launchPoint : missilePoint);
+
+            st.ammoRemaining--;
+            if (st.ammoRemaining <= 0 && slot.reloadTime > 0f)
+            {
+                st.reloadTimer = slot.reloadTime;
+            }
+            float baseCd = slot.cooldown > 0f ? slot.cooldown : data.missileCooldown;
+            st.cooldownTimer = (baseCd * Random.Range(0.85f, 1.15f)) / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier);
+            lastChoseToFire = true;
+            lastDebugReason = $"Fired {slot.weaponType}";
+        }
+
+        private static int CountActiveFlaresNear(Vector3 pos, float radius)
+        {
+            float rSq = radius * radius;
+            int count = 0;
+            var sources = HeatSource.ActiveSources;
+            for (int i = 0; i < sources.Count; i++)
+            {
+                var s = sources[i];
+                if (s != null && s.IsFlare && s.gameObject.activeInHierarchy && (s.WorldPosition - pos).sqrMagnitude <= rSq)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         private void BuildMissilePool()
         {
-            int count = Mathf.Max(1, data.missileCount);
+            int count = Mathf.Max(4, data.missileCount);
+            if (data.weapons != null)
+            {
+                for (int i = 0; i < data.weapons.Length; i++)
+                {
+                    if (data.weapons[i].missileCount > count) count = data.weapons[i].missileCount;
+                }
+            }
             missilePool = new OrdnanceProjectile[count];
             for (int i = 0; i < count; i++)
             {
@@ -477,11 +676,17 @@ namespace JetCombat.Enemies
             MissileData missile = data.samMissileMode == GroundSamMissileMode.RadarWhenDetected && RadarPlayerDetected && data.radarMissile != null
                 ? data.radarMissile
                 : data.heatMissile;
+            FireMissileFromPoint(aimPoint, missile, missilePoint);
+            missileTimer = data.missileCooldown / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier);
+        }
+
+        private void FireMissileFromPoint(Vector3 aimPoint, MissileData missile, Transform spawnOverride)
+        {
             if (missile == null || missilePool == null || player == null) return;
 
             OrdnanceProjectile p = missilePool[missileCursor];
             missileCursor = (missileCursor + 1) % missilePool.Length;
-            Transform spawn = missilePoint != null ? missilePoint : transform;
+            Transform spawn = spawnOverride != null ? spawnOverride : (missilePoint != null ? missilePoint : transform);
             Vector3 dir = (aimPoint - spawn.position).normalized;
             Vector3 spawnPos = spawn.position + dir * 2.5f;
             p.gameObject.SetActive(true);
@@ -489,7 +694,6 @@ namespace JetCombat.Enemies
             p.SetTrailLocalOffset(new Vector3(0f, 0f, -0.9f * Mathf.Max(0.5f, data.enemyMissileVisualScale)));
             p.SetOverrideExplosionEnergy(data.enemyMissileDamageEnergy * GraphicsSettingsManager.EnemyDamageMultiplier);
             p.LaunchFromAi(spawnPos, Quaternion.LookRotation(dir), Vector3.zero, ownColliders, missile, playerHeat, playerRadar, name);
-            missileTimer = data.missileCooldown / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier);
         }
 
         private void UpdatePatrol()
@@ -581,7 +785,7 @@ namespace JetCombat.Enemies
             if (antenna != null) antenna.SetParent(null, true);
             if (VFXPoolManager.Instance != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up * 1.2f, Quaternion.identity, data.visualScale * 5.0f, true, transform.up);
+                VFXPoolManager.PlayOneShot(VfxType.VehicleExplosion, transform.position + Vector3.up * 1.2f, Quaternion.identity, data.visualScale * 8.75f, true, transform.up);
                 VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.8f, data.visualScale * 1.15f, Random.Range(40f, 60f), 30f);
                 cookOffRemaining = VFXPoolManager.Instance.IsLowQuality ? 0 : Random.Range(1, 4);
                 cookOffTimer = Random.Range(2f, 10f);

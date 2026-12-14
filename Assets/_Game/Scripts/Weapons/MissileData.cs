@@ -57,7 +57,7 @@ namespace JetCombat.Weapons
         [Min(1f)] public float proximityRadius = 12f;
         [Min(2f)] public float explosionRadius = 28f;
         [Min(10f)] public float explosionEnergy = 320f;
-        [Min(0.1f)] public float visualScale = 2.4f;
+        [Min(0.1f)] public float visualScale = 4.2f;
         [Min(0f)] public float cameraShakeIntensity = 0.85f;
         [Min(0.05f)] public float cameraShakeDuration = 0.35f;
 
@@ -65,7 +65,7 @@ namespace JetCombat.Weapons
         [Range(0f, 1f)] public float flareDecoyBaseChance = 0.70f;
         [Min(0.05f)] public float flareDecoyCheckInterval = 0.15f;
         [Min(1f)] public float flareAirburstRadius = 15f;
-        [Min(0.1f)] public float airBurstVisualScale = 1.55f;
+        [Min(0.1f)] public float airBurstVisualScale = 2.7f;
         public AudioClip flarePopClip;
         [Range(0f, 1f)] public float chaffDecoyBaseChance = 0.65f;
         [Min(0.05f)] public float chaffDecoyCheckInterval = 0.15f;

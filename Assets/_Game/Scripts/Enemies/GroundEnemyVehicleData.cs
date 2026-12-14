@@ -5,6 +5,19 @@ namespace JetCombat.Enemies
 {
     public enum GroundEnemyVehicleRole { Radar, Gun, Stryker }
     public enum GroundSamMissileMode { Heat, RadarWhenDetected }
+    public enum GroundEnemyWeaponType { Gun = 0, HeatMissile = 1, RadarMissile = 2 }
+
+    [System.Serializable]
+    public struct GroundEnemyWeaponSlot
+    {
+        public GroundEnemyWeaponType weaponType;
+        [Min(100f)] public float range;
+        [Min(0.5f)] public float cooldown;
+        [Min(1)] public int missileCount;
+        [Min(0f)] public float reloadTime;
+        [Range(0.1f, 1f)] public float accuracy;
+        public string launchPointName;
+    }
 
     [CreateAssetMenu(fileName = "GroundEnemyVehicleData", menuName = "Jet Combat/Ground Enemy Vehicle Data")]
     public sealed class GroundEnemyVehicleData : ScriptableObject
@@ -47,6 +60,9 @@ namespace JetCombat.Enemies
         public CannonData cannonData;
         public MissileData heatMissile;
         public MissileData radarMissile;
+
+        [Header("Data-Driven Weapon Slots")]
+        public GroundEnemyWeaponSlot[] weapons;
         public Material burntWreckMaterial;
         public GameObject explosionPrefab;
         public GameObject smokePrefab;

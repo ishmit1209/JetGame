@@ -652,7 +652,7 @@ namespace JetCombat.Damage
             Vector3 norm = collision.contactCount > 0 ? collision.GetContact(0).normal : Vector3.up;
             if (VFXPoolManager.Instance != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.MissileExplosion, pos, Quaternion.identity, 16f, true, norm);
+                VFXPoolManager.PlayOneShot(VfxType.MissileExplosion, pos, Quaternion.identity, 28f, true, norm);
             }
         }
     }
