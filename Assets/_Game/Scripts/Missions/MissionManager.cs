@@ -217,14 +217,17 @@ namespace JetCombat.Missions
 
         private void ApplyMenuOpenState(bool menuOpen)
         {
-            Time.timeScale = 1f;
+            bool isPaused = currentState == MissionState.Paused ||
+                            (currentState == MissionState.ControllerSetup && stateBeforeControllerSetup == MissionState.Paused);
+            Time.timeScale = (menuOpen && isPaused) ? 0f : 1f;
+
             if (menuOpen)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
                 if (playerInput != null) playerInput.SetInputBlocked(true);
                 if (cameraController != null) cameraController.enabled = false;
-                if (playerRb != null)
+                if (!isPaused && playerRb != null)
                 {
                     if (!playerRb.isKinematic)
                     {
@@ -238,7 +241,7 @@ namespace JetCombat.Missions
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
-                if (playerRb != null) playerRb.isKinematic = false;
+                if (playerRb != null && playerRb.isKinematic) playerRb.isKinematic = false;
                 if (cameraController != null) cameraController.enabled = true;
                 if (playerInput != null) playerInput.SetInputBlocked(false);
             }

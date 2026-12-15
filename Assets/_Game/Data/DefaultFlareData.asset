@@ -23,7 +23,9 @@ MonoBehaviour:
   upperElevationDeg: 25
   lowerDepressionDeg: 30
   backwardBias: 0.45
-  linearDamping: 1.15
+  gravity: 9.81
+  flareGravityMultiplier: 2.5
+  airDrag: 0.16
   burnDuration: 5.5
   heatValue: 260
   coreSpriteSize: 6

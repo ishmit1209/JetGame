@@ -17,6 +17,9 @@ namespace JetCombat.Weapons
         [Range(1, 6)] public int burstCount = 3;
         [Min(0.05f)] public float burstInterval = 0.2f;
         [Min(1f)] public float ejectSpeed = 22f;
+        [Min(0f)] public float gravity = 9.81f;
+        [Min(0.1f)] public float chaffGravityMultiplier = 0.6f;
+        [Min(0f)] public float airDrag = 1.1f;
 
         [Header("Cloud Behaviour & Radar")]
         [Min(0.5f)] public float cloudDuration = 8.0f;

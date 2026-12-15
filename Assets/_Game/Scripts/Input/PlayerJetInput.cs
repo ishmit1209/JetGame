@@ -423,8 +423,11 @@ namespace JetCombat.Input
                 smoothedPitch = 0f;
                 smoothedRoll = 0f;
                 smoothedYaw = 0f;
-                afterburnerToggled = false;
-                boundJet.SetControlInput(new FlightControlInput { Flaps = requestedFlaps });
+                boundJet.SetControlInput(new FlightControlInput
+                {
+                    Flaps = requestedFlaps,
+                    Afterburner = afterburnerToggled
+                });
             }
         }
 

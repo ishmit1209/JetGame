@@ -22,7 +22,9 @@ namespace JetCombat.Weapons
         [Range(5f, 60f)] public float upperElevationDeg = 25f;
         [Range(5f, 60f)] public float lowerDepressionDeg = 30f;
         [Range(0f, 2f)] public float backwardBias = 0.45f;
-        [Min(0f)] public float linearDamping = 1.15f;
+        [Min(0f)] public float gravity = 9.81f;
+        [Min(0.1f)] public float flareGravityMultiplier = 2.5f;
+        [Min(0f)] public float airDrag = 0.16f;
 
         [Header("Burn & Heat")]
         [Min(0.5f)] public float burnDuration = 5.5f;

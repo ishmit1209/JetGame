@@ -135,7 +135,7 @@ namespace JetCombat.Weapons
                     main.startSpeed = new ParticleSystem.MinMaxCurve(bloomSpeed * 0.55f, bloomSpeed * 1.1f);
                     main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
                     main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.283f);
-                    main.gravityModifier = 0.08f;
+                    main.gravityModifier = 0.22f;
                     main.simulationSpace = ParticleSystemSimulationSpace.World;
                     main.maxParticles = 48;
 
@@ -187,7 +187,7 @@ namespace JetCombat.Weapons
                     main.startLifetime = new ParticleSystem.MinMaxCurve(cloudDur * 0.8f, cloudDur);
                     main.startSpeed = new ParticleSystem.MinMaxCurve(bloomSpeed * 0.35f, bloomSpeed * 0.75f);
                     main.startSize = new ParticleSystem.MinMaxCurve(8f, 14f);
-                    main.gravityModifier = 0.05f;
+                    main.gravityModifier = 0.12f;
                     main.simulationSpace = ParticleSystemSimulationSpace.World;
                     main.maxParticles = 16;
 

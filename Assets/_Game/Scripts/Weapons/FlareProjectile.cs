@@ -30,6 +30,9 @@ namespace JetCombat.Weapons
         private float baseCoreSize = 1.75f;
         private float baseHaloSize = 5.5f;
         private float pulseSeed;
+        private Vector3 velocity;
+        private float gravity = 9.81f;
+        private float airDrag = 0.3f;
 
         private void Awake()
         {
@@ -63,23 +66,24 @@ namespace JetCombat.Weapons
             totalBurnDuration = data != null ? Mathf.Max(0.5f, data.burnDuration) : 5f;
             burnTimer = totalBurnDuration;
             initialHeat = data != null ? data.heatValue : 260f;
-            baseCoreSize = data != null ? data.coreSpriteSize : 1.75f;
-            baseHaloSize = data != null ? data.haloSpriteSize : 5.5f;
-            float damping = data != null ? data.linearDamping : 1.15f;
+            baseCoreSize = data != null ? data.coreSpriteSize : 6.0f;
+            baseHaloSize = data != null ? data.haloSpriteSize : 20.0f;
+            float baseGrav = data != null ? data.gravity : 9.81f;
+            float gravMult = data != null ? data.flareGravityMultiplier : 2.5f;
+            gravity = baseGrav * gravMult;
+            airDrag = data != null ? data.airDrag : 0.16f;
+            velocity = inheritedVelocity + ejectVelocity;
 
             transform.position = spawnPos;
             if (rb != null)
             {
-                rb.useGravity = true;
-                rb.linearDamping = damping;
-                rb.position = spawnPos;
-                rb.linearVelocity = inheritedVelocity + ejectVelocity;
-                rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = true;
+                rb.useGravity = false;
             }
 
             if (heatSource != null)
             {
-                heatSource.Configure(initialHeat, true, rb, null);
+                heatSource.Configure(initialHeat, true, null, null);
             }
 
             if (coreSprite != null) coreSprite.localScale = Vector3.one * baseCoreSize;
@@ -104,8 +108,17 @@ namespace JetCombat.Weapons
             }
         }
 
+        private void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime;
+            velocity *= Mathf.Max(0f, 1f - airDrag * dt);
+            velocity.y -= gravity * dt;
+            transform.position += velocity * dt;
+        }
+
         private void OnDisable()
         {
+            velocity = Vector3.zero;
             if (smokeTrail != null) smokeTrail.emitting = false;
         }
 

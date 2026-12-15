@@ -18,6 +18,9 @@ MonoBehaviour:
   burstCount: 3
   burstInterval: 0.2
   ejectSpeed: 22
+  gravity: 9.81
+  chaffGravityMultiplier: 0.6
+  airDrag: 1.1
   cloudDuration: 8
   radarReflectValue: 280
   bloomDiameter: 35

@@ -18,18 +18,21 @@ namespace JetCombat.Weapons
         private float age;
         private float maxDuration = 8f;
         private float radarReflectValue = 280f;
+        private Vector3 velocity;
+        private float gravity = 2.8f;
+        private float airDrag = 1.4f;
 
         public float RadarReflectValue => radarReflectValue;
         public Vector3 WorldPosition => transform.position;
-        public Vector3 Velocity => rb != null ? rb.linearVelocity : Vector3.zero;
+        public Vector3 Velocity => velocity;
 
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
-                rb.useGravity = true;
-                rb.linearDamping = 3.2f;
+                rb.isKinematic = true;
+                rb.useGravity = false;
                 rb.constraints = RigidbodyConstraints.FreezeRotation;
             }
         }
@@ -42,6 +45,7 @@ namespace JetCombat.Weapons
         private void OnDisable()
         {
             ActiveClouds.Remove(this);
+            velocity = Vector3.zero;
             if (glintParticles != null) glintParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (hazeParticles != null) hazeParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
@@ -60,6 +64,11 @@ namespace JetCombat.Weapons
             age = 0f;
             maxDuration = data != null ? data.cloudDuration : 8f;
             radarReflectValue = data != null ? data.radarReflectValue : 280f;
+            float baseGrav = data != null ? data.gravity : 9.81f;
+            float gravMult = data != null ? data.chaffGravityMultiplier : 0.6f;
+            gravity = baseGrav * gravMult;
+            airDrag = data != null ? data.airDrag : 1.1f;
+            velocity = jetVelocity * 0.45f + ejectVelocity;
 
             if (glintParticles != null)
             {
@@ -86,8 +95,8 @@ namespace JetCombat.Weapons
 
             if (rb != null)
             {
-                rb.position = position;
-                rb.linearVelocity = jetVelocity * 0.45f + ejectVelocity;
+                rb.isKinematic = true;
+                rb.useGravity = false;
             }
 
             if (glintParticles != null) glintParticles.Play(true);
@@ -96,11 +105,16 @@ namespace JetCombat.Weapons
 
         private void FixedUpdate()
         {
-            age += Time.fixedDeltaTime;
+            float dt = Time.fixedDeltaTime;
+            age += dt;
             if (age >= maxDuration)
             {
                 gameObject.SetActive(false);
+                return;
             }
+            velocity *= Mathf.Max(0f, 1f - airDrag * dt);
+            velocity.y -= gravity * dt;
+            transform.position += velocity * dt;
         }
     }
 }
