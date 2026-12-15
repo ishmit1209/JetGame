@@ -72,6 +72,7 @@ namespace JetCombat.VFX
 
         public static VFXPoolManager Instance { get; private set; }
         public static bool DebugShowDamageSpheres { get; private set; }
+        public static bool DebugLogImpacts { get; private set; }
 
         [SerializeField] private VfxQualitySettingsData settings;
         [SerializeField] private GraphicsSettingsManager graphicsSettings;
@@ -418,6 +419,11 @@ namespace JetCombat.VFX
                 DebugShowDamageSpheres = !DebugShowDamageSpheres;
                 Debug.Log($"[VFXDebug] F11 damage spheres = {DebugShowDamageSpheres}");
             }
+            if (Keyboard.current != null && Keyboard.current.f12Key.wasPressedThisFrame)
+            {
+                DebugLogImpacts = !DebugLogImpacts;
+                Debug.Log($"[VFXDebug] F12 impact logging = {DebugLogImpacts}");
+            }
             if (pools == null) return;
             float dt = Time.deltaTime;
             for (int t = 0; t < pools.Length; t++)
@@ -693,15 +699,7 @@ namespace JetCombat.VFX
 
             if (arr[0].isExplosion && CountActiveExplosions() >= currentTier.maxSimultaneousExplosions)
             {
-                if (type == VfxType.VehicleExplosion)
-                {
-                    RecycleOldestActiveExplosion();
-                }
-                else
-                {
-                    if (type != VfxType.HitSparks) SpawnInternal(VfxType.HitSparks, position, rotation, 1.5f, false, default);
-                    return;
-                }
+                RecycleOldestActiveExplosion();
             }
 
             PooledEffect fx = arr[cursors[idx]];
@@ -789,8 +787,15 @@ namespace JetCombat.VFX
                         }
                     }
                 }
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 ps.Clear(true);
                 ps.Play(true);
+            }
+
+            if (DebugLogImpacts && fx.isExplosion)
+            {
+                float tY = Terrain.activeTerrain != null ? Terrain.activeTerrain.SampleHeight(position) + Terrain.activeTerrain.transform.position.y : 0f;
+                Debug.Log($"[VFXImpact] type={type}, pos={position:F1}, terrainY={tY:F1}, scale={clampedScale:F1}, ground={isGroundHit}, prefab={fx.root.name}");
             }
 
             if (fx.isExplosion && isGroundHit && scorchPool != null)

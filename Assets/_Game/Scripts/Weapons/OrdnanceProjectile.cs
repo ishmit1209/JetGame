@@ -1021,11 +1021,21 @@ namespace JetCombat.Weapons
                     : (missileData != null ? missileData.optionalVisualMultiplier : 1f);
                 Vector3 fxPos = hasCollisionContact ? collisionContactPoint : transform.position;
                 Vector3 fxNormal = hasCollisionContact ? collisionContactNormal : Vector3.up;
-                bool isGround = Physics.Raycast(fxPos + Vector3.up * 2f, Vector3.down, out RaycastHit gHit, 10f, ~0, QueryTriggerInteraction.Ignore);
+                bool isGround = Physics.Raycast(fxPos + Vector3.up * 5f, Vector3.down, out RaycastHit gHit, 20f, ~0, QueryTriggerInteraction.Ignore);
                 if (isGround && !hasCollisionContact)
                 {
                     fxPos = gHit.point;
                     fxNormal = gHit.normal;
+                }
+                Terrain terrain = Terrain.activeTerrain;
+                if (terrain != null)
+                {
+                    float terrainY = terrain.SampleHeight(fxPos) + terrain.transform.position.y;
+                    if (fxPos.y < terrainY + 0.15f)
+                    {
+                        fxPos.y = terrainY + 0.15f;
+                        isGround = true;
+                    }
                 }
                 VFXPoolManager.PlayExplosionForRadius(fxType, fxPos, Quaternion.identity, radius, isGround, fxNormal, optMult);
             }

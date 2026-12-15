@@ -18,7 +18,7 @@ MonoBehaviour:
     detailObjectDensity: 0.35
     treeBillboardDistance: 90
     terrainPixelError: 14
-    shadowDistance: 80
+    shadowDistance: 400
     vfxEmissionMultiplier: 0.4
     enableWingVapour: 1
   medium:
@@ -27,7 +27,7 @@ MonoBehaviour:
     detailObjectDensity: 0.7
     treeBillboardDistance: 180
     terrainPixelError: 8
-    shadowDistance: 150
+    shadowDistance: 800
     vfxEmissionMultiplier: 0.75
     enableWingVapour: 1
   high:
@@ -36,7 +36,7 @@ MonoBehaviour:
     detailObjectDensity: 0.9
     treeBillboardDistance: 280
     terrainPixelError: 5
-    shadowDistance: 250
+    shadowDistance: 1000
     vfxEmissionMultiplier: 1
     enableWingVapour: 1
   ultra:
@@ -45,6 +45,6 @@ MonoBehaviour:
     detailObjectDensity: 1
     treeBillboardDistance: 400
     terrainPixelError: 3
-    shadowDistance: 400
+    shadowDistance: 1200
     vfxEmissionMultiplier: 1.25
     enableWingVapour: 1

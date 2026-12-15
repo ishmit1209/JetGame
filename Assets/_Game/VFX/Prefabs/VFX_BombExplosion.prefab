@@ -21146,7 +21146,7 @@ PrefabInstance:
     - target: {fileID: 1620140131458704098, guid: 57e5b83dfee152a47aedf7d83c83e9f5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: d5a97c116ff6140499f706fa017cd5d9, type: 2}
+      objectReference: {fileID: 2100000, guid: db206fe013f36bb4c819b00554cdf3bf, type: 2}
     - target: {fileID: 1620140131458704099, guid: 57e5b83dfee152a47aedf7d83c83e9f5, type: 3}
       propertyPath: m_Name
       value: VFX_BombExplosion
@@ -21180,7 +21180,8 @@ PrefabInstance:
       value: 3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 1620140132290609719, guid: 57e5b83dfee152a47aedf7d83c83e9f5, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 1620140131458703900, guid: 57e5b83dfee152a47aedf7d83c83e9f5, type: 3}
       insertIndex: -1
