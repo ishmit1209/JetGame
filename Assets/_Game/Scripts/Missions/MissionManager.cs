@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace JetCombat.Missions
@@ -174,7 +175,19 @@ namespace JetCombat.Missions
         private void Start()
         {
             if (missionHUD != null) missionHUD.Initialize(this, playerInput);
-            EnterMainMenu();
+
+            if (GameSession.HasLaunchSelection)
+            {
+                var mode = GameSession.SelectedMode;
+                GameSession.ClearLaunchSelection();
+                if (mode == SinglePlayerModeType.DestroyMission) StartMission(0);
+                else if (mode == SinglePlayerModeType.TimeTrials) StartMission(1);
+                else StartFreeFly();
+            }
+            else
+            {
+                EnterMainMenu();
+            }
 
             var es = EventSystem.current != null ? EventSystem.current : FindAnyObjectByType<EventSystem>();
             var uiMod = es != null ? es.GetComponent<InputSystemUIInputModule>() : null;
@@ -249,6 +262,21 @@ namespace JetCombat.Missions
 
         public void EnterMainMenu()
         {
+            if (Application.CanStreamedLevelBeLoaded("MenuShowcase"))
+            {
+                Time.timeScale = 1f;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                AiCombatController.SuppressAllCombat = false;
+                RadarThreatEmitter.SuppressAllEmitters = false;
+                if (playerInput != null) playerInput.SetInputBlocked(false);
+                GameSession.PendingMenuSection = GameSession.IsMultiplayer
+                    ? MenuReturnSection.Multiplayer
+                    : MenuReturnSection.SinglePlayer;
+                SceneManager.LoadScene("MenuShowcase");
+                return;
+            }
+
             currentState = MissionState.Select;
             activeMission = null;
             AiCombatController.SuppressAllCombat = true;

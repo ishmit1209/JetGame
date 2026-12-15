@@ -12,6 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d563981490133e46a48efff77776c74, type: 3}
   m_Name: DefaultJetData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Flight.JetData
+  jetDisplayName: F-16 Viper
+  hangarId: Hangar A
+  isLocked: 0
+  statSpeed: 0.85
+  statAgility: 0.88
+  statFirepower: 0.82
+  statArmour: 0.65
+  loadoutSummary: 4x Heat Missile | 2x Radar Missile | 2x Bomb | 20mm Cannon
   mass: 10000
   centerOfMass: {x: 0, y: 0, z: 0.25}
   inertiaTensor: {x: 48000, y: 58000, z: 16000}

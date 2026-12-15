@@ -1,0 +1,57 @@
+using JetCombat.Flight;
+
+namespace JetCombat.Missions
+{
+    public enum MenuReturnSection
+    {
+        Home = 0,
+        SinglePlayer = 1,
+        Multiplayer = 2
+    }
+
+    public enum SinglePlayerModeType
+    {
+        FreeFly = 0,
+        DestroyMission = 1,
+        TimeTrials = 2
+    }
+
+    /// <summary>
+    /// Persistent session selection passed from MenuShowcase into gameplay scenes
+    /// and back to Pause -> Main Menu. Zero allocations.
+    /// </summary>
+    public static class GameSession
+    {
+        public static bool HasLaunchSelection;
+        public static SinglePlayerModeType SelectedMode = SinglePlayerModeType.FreeFly;
+        public static MapData SelectedMap;
+        public static JetData SelectedJet;
+        public static bool IsMultiplayer;
+        public static MenuReturnSection PendingMenuSection = MenuReturnSection.Home;
+
+        public static void SetSinglePlayerLaunch(SinglePlayerModeType mode, MapData map, JetData jet)
+        {
+            HasLaunchSelection = true;
+            IsMultiplayer = false;
+            SelectedMode = mode;
+            SelectedMap = map;
+            SelectedJet = jet;
+            PendingMenuSection = MenuReturnSection.SinglePlayer;
+        }
+
+        public static void ClearLaunchSelection()
+        {
+            HasLaunchSelection = false;
+        }
+
+        public static void ResetAll()
+        {
+            HasLaunchSelection = false;
+            IsMultiplayer = false;
+            SelectedMode = SinglePlayerModeType.FreeFly;
+            SelectedMap = null;
+            SelectedJet = null;
+            PendingMenuSection = MenuReturnSection.Home;
+        }
+    }
+}

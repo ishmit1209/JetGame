@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50a5f8280dbe4fa4dad6d9a3a39633ca, type: 3}
+  m_Name: DefaultMenuConfig
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.UI.MenuConfigData
+  gameTitle: MACH ZERO
+  homeBackground: {fileID: 21300000, guid: 6afbf3a2efe6ec64aa75d79df50822fc, type: 3}
+  homeBlurredBackground: {fileID: 21300000, guid: b450b5679a3870549aec6809546f88e6, type: 3}
+  freeFlyPreview: {fileID: 21300000, guid: 9099306c749793041b143588140f105f, type: 3}
+  destroyMissionPreview: {fileID: 21300000, guid: 74d4bad9c9678504d9d8d256ac24d57b, type: 3}
+  timeTrialsPreview: {fileID: 21300000, guid: 5ec222d96d271c045b2b16825f55df32, type: 3}
+  maps:
+  - {fileID: 11400000, guid: 09b4dd345eedf434092a3ff489bec649, type: 2}
+  - {fileID: 11400000, guid: 1f6fb0c5d6fd2e743905dbac115ebcc3, type: 2}
+  - {fileID: 11400000, guid: 25c430bc7ec473d4e81904cc6ca69159, type: 2}
+  - {fileID: 11400000, guid: 1aab89c6aa3067d43bb273fa325a1fd9, type: 2}
+  - {fileID: 11400000, guid: 38749804799a5194881f27bc5608c4a2, type: 2}
+  jets:
+  - {fileID: 11400000, guid: bf5b315fea45bab4b9e82161c9bc759e, type: 2}
+  - {fileID: 11400000, guid: 50fe91a76b49518498821572ce7f6fb3, type: 2}
+  - {fileID: 11400000, guid: bb03fdb2678af804db547351928c34bf, type: 2}
+  hoverClip: {fileID: 0}
+  clickClip: {fileID: 0}
+  uiAudioVolume: 0.65
+  donateQrSprite: {fileID: 0}
+  donateThankYouText: Thank you for supporting development!

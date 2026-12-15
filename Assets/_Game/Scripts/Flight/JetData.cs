@@ -38,6 +38,16 @@ namespace JetCombat.Flight
     [CreateAssetMenu(fileName = "JetData", menuName = "Jet Combat/Jet Data")]
     public class JetData : ScriptableObject
     {
+        [Header("Hangar & Menu Stats")]
+        public string jetDisplayName = "F-16 Viper";
+        public string hangarId = "Hangar A";
+        public bool isLocked;
+        [Range(0f, 1f)] public float statSpeed = 0.85f;
+        [Range(0f, 1f)] public float statAgility = 0.88f;
+        [Range(0f, 1f)] public float statFirepower = 0.82f;
+        [Range(0f, 1f)] public float statArmour = 0.65f;
+        public string loadoutSummary = "4x Heat Missile | 2x Radar Missile | 2x Bomb | 20mm Cannon";
+
         [Header("Mass, Inertia & Damping")]
         [Min(100f)] public float mass = 10000f;
         public Vector3 centerOfMass = new Vector3(0f, 0f, 0.25f);
