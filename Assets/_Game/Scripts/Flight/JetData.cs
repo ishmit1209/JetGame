@@ -102,7 +102,7 @@ namespace JetCombat.Flight
 
         [Header("Flaps (Up, Combat, Takeoff, Landing)")]
         public FlapProfile upFlaps = new FlapProfile { liftAoABonus = 0f, liftGain = 1.0f, dragFactor = 1.0f, dragBonus = 0f, controlAuthority = 0.55f, maxPitchRate = 33f, maxSpeed = 999f };
-        public FlapProfile combatFlaps = new FlapProfile { liftAoABonus = 3.5f, liftGain = 1.22f, dragFactor = 1.32f, dragBonus = 0.004f, controlAuthority = 1.0f, maxPitchRate = 60f, maxSpeed = 185f };
+        public FlapProfile combatFlaps = new FlapProfile { liftAoABonus = 4.0f, liftGain = 1.28f, dragFactor = 1.18f, dragBonus = 0.004f, controlAuthority = 1.28f, maxPitchRate = 85f, maxSpeed = 275f };
         public FlapProfile takeoffFlaps = new FlapProfile { liftAoABonus = 6.5f, liftGain = 1.38f, dragFactor = 1.75f, dragBonus = 0.04f, controlAuthority = 0.70f, maxPitchRate = 40f, maxSpeed = 125f };
         public FlapProfile landingFlaps = new FlapProfile { liftAoABonus = 9.5f, liftGain = 1.55f, dragFactor = 2.40f, dragBonus = 0.09f, controlAuthority = 0.60f, maxPitchRate = 35f, maxSpeed = 95f };
 

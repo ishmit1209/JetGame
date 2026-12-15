@@ -16,6 +16,8 @@ MonoBehaviour:
   visualScale: 3
   hitToleranceMultiplier: 2
   maxHealth: 650
+  vehicleExplosionRadius: 42
+  secondaryExplosionRadius: 14
   detectionRange: 6500
   gunRange: 2500
   samRange: 6000

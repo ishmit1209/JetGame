@@ -62,6 +62,7 @@ namespace JetCombat.VFX
         [Header("Environment & Audio Hooks")]
         public Vector3 windDirection = new Vector3(1f, 0f, 0.35f);
         public AudioClip explosionBoomClip;
+        public AudioClip bombBoomClip;
         [Min(50f)] public float speedOfSound = 343f;
 
         [Header("Blast-Radius Scale Reference")]
@@ -75,7 +76,7 @@ namespace JetCombat.VFX
             smokeLifetimeMultiplier = 0f,
             lightFlashEnabled = false,
             maxSimultaneousExplosions = 2,
-            cullDistanceMeters = 2500f
+            cullDistanceMeters = 6000f
         };
         public VfxQualityTier medium = new VfxQualityTier
         {
@@ -83,7 +84,7 @@ namespace JetCombat.VFX
             smokeLifetimeMultiplier = 1f,
             lightFlashEnabled = false,
             maxSimultaneousExplosions = 2,
-            cullDistanceMeters = 4500f
+            cullDistanceMeters = 7500f
         };
         public VfxQualityTier high = new VfxQualityTier
         {

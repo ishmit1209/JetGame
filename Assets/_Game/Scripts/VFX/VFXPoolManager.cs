@@ -61,6 +61,7 @@ namespace JetCombat.VFX
             public float delay;
             public Vector3 position;
             public float volume;
+            public AudioClip clip;
         }
 
         private sealed class DebugWireSphere
@@ -337,7 +338,7 @@ namespace JetCombat.VFX
                 bool[] isSmoke = new bool[pss.Length];
                 bool[] isDebris = new bool[pss.Length];
                 bool[] isGroundOnly = new bool[pss.Length];
-                float maxDur = isExplosion ? 8.5f : (isMuzzleFlash ? 0.35f : 1.5f);
+                float maxDur = isExplosion ? 13f : (isMuzzleFlash ? 0.35f : 1.5f);
                 for (int p = 0; p < pss.Length; p++)
                 {
                     var main = pss[p].main;
@@ -345,7 +346,8 @@ namespace JetCombat.VFX
                     baseMax[p] = main.maxParticles;
                     baseLife[p] = main.startLifetime.constantMax;
                     string pName = pss[p].name;
-                    isSmoke[p] = pName.IndexOf("smoke", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    isSmoke[p] = pName.IndexOf("smoke", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 pName.IndexOf("mushroom", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     isDebris[p] = pName.IndexOf("debris", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     isGroundOnly[p] = pName.IndexOf("ground", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     if (isMuzzleFlash)
@@ -539,9 +541,9 @@ namespace JetCombat.VFX
                 if (pendingBooms[i].delay <= 0f)
                 {
                     pendingBooms[i].active = false;
-                    if (settings != null && settings.explosionBoomClip != null)
+                    if (pendingBooms[i].clip != null)
                     {
-                        AudioSource.PlayClipAtPoint(settings.explosionBoomClip, pendingBooms[i].position, pendingBooms[i].volume);
+                        AudioSource.PlayClipAtPoint(pendingBooms[i].clip, pendingBooms[i].position, pendingBooms[i].volume);
                     }
                 }
             }
@@ -691,8 +693,15 @@ namespace JetCombat.VFX
 
             if (arr[0].isExplosion && CountActiveExplosions() >= currentTier.maxSimultaneousExplosions)
             {
-                if (type != VfxType.HitSparks) SpawnInternal(VfxType.HitSparks, position, rotation, 1.5f, false, default);
-                return;
+                if (type == VfxType.VehicleExplosion)
+                {
+                    RecycleOldestActiveExplosion();
+                }
+                else
+                {
+                    if (type != VfxType.HitSparks) SpawnInternal(VfxType.HitSparks, position, rotation, 1.5f, false, default);
+                    return;
+                }
             }
 
             PooledEffect fx = arr[cursors[idx]];
@@ -711,19 +720,26 @@ namespace JetCombat.VFX
             fx.root.transform.SetPositionAndRotation(position, finalRot);
             fx.root.transform.localScale = fx.baseScale * clampedScale;
             fx.root.SetActive(true);
-            fx.activeTimer = fx.maxDuration > 0f ? fx.maxDuration : (fx.isExplosion ? 8.5f : 1.5f);
+            fx.activeTimer = fx.maxDuration > 0f ? fx.maxDuration : (type == VfxType.BombExplosion ? 13f : (fx.isExplosion ? 8.5f : 1.5f));
 
-            if (fx.isExplosion && settings != null && settings.explosionBoomClip != null && distToCam < currentTier.cullDistanceMeters)
+            if (fx.isExplosion && settings != null && distToCam < currentTier.cullDistanceMeters)
             {
-                float delay = distToCam / Mathf.Max(50f, settings.speedOfSound);
-                pendingBooms[pendingBoomCursor] = new PendingBoom
+                AudioClip boomClip = type == VfxType.BombExplosion && settings.bombBoomClip != null
+                    ? settings.bombBoomClip
+                    : settings.explosionBoomClip;
+                if (boomClip != null)
                 {
-                    active = true,
-                    delay = delay,
-                    position = position,
-                    volume = Mathf.Clamp01(1f - distToCam / 2500f)
-                };
-                pendingBoomCursor = (pendingBoomCursor + 1) % pendingBooms.Length;
+                    float delay = distToCam / Mathf.Max(50f, settings.speedOfSound);
+                    pendingBooms[pendingBoomCursor] = new PendingBoom
+                    {
+                        active = true,
+                        delay = delay,
+                        position = position,
+                        volume = Mathf.Clamp01(1f - distToCam / 3000f),
+                        clip = boomClip
+                    };
+                    pendingBoomCursor = (pendingBoomCursor + 1) % pendingBooms.Length;
+                }
             }
 
             bool enableLight = currentTier.lightFlashEnabled && fx.lights != null && fx.lights.Length > 0;
@@ -779,11 +795,17 @@ namespace JetCombat.VFX
 
             if (fx.isExplosion && isGroundHit && scorchPool != null)
             {
-                SpawnScorchDecal(position, groundNormal, clampedScale * 0.85f);
+                bool isBomb = type == VfxType.BombExplosion;
+                SpawnScorchDecal(position, groundNormal, clampedScale * (isBomb ? 1.05f : 0.85f), isBomb ? 20f : 12f);
+                if (isBomb && !IsLowQuality)
+                {
+                    Vector3 offset = new Vector3(Random.Range(-6f, 6f), 0.25f, Random.Range(-6f, 6f));
+                    AttachPersistentFireInternal(transform, transform.InverseTransformPoint(position + offset), 1.6f, 20f, 10f);
+                }
             }
         }
 
-        private void SpawnScorchDecal(Vector3 pos, Vector3 normal, float diameter)
+        private void SpawnScorchDecal(Vector3 pos, Vector3 normal, float diameter, float duration = 12f)
         {
             if (scorchPool == null || scorchPool.Length == 0) return;
             ScorchDecal sd = scorchPool[scorchCursor];
@@ -793,8 +815,9 @@ namespace JetCombat.VFX
             Vector3 n = normal.sqrMagnitude > 0.01f ? normal.normalized : Vector3.up;
             Quaternion align = Quaternion.LookRotation(-n, Vector3.forward) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
             sd.root.transform.SetPositionAndRotation(pos + n * 0.08f, align);
-            sd.root.transform.localScale = Vector3.one * Mathf.Clamp(diameter, 4f, 90f);
-            sd.timer = sd.maxDuration;
+            sd.root.transform.localScale = Vector3.one * Mathf.Clamp(diameter, 4f, 160f);
+            sd.maxDuration = duration;
+            sd.timer = duration;
             if (sd.renderer != null && sd.mpb != null)
             {
                 sd.mpb.SetColor(BaseColorId, new Color(0.12f, 0.10f, 0.08f, 0.85f));
@@ -816,6 +839,34 @@ namespace JetCombat.VFX
                 }
             }
             return count;
+        }
+
+        private void RecycleOldestActiveExplosion()
+        {
+            PooledEffect oldest = null;
+            float lowestRemaining = float.MaxValue;
+            for (int t = 0; t <= (int)VfxType.VehicleExplosion; t++)
+            {
+                PooledEffect[] arr = pools[t];
+                if (arr == null) continue;
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    PooledEffect fx = arr[i];
+                    if (fx != null && fx.root != null && fx.root.activeSelf && fx.activeTimer < lowestRemaining)
+                    {
+                        lowestRemaining = fx.activeTimer;
+                        oldest = fx;
+                    }
+                }
+            }
+            if (oldest != null)
+            {
+                for (int l = 0; l < oldest.lights.Length; l++)
+                {
+                    if (oldest.lights[l] != null) oldest.lights[l].enabled = false;
+                }
+                oldest.root.SetActive(false);
+            }
         }
     }
 }

@@ -98,6 +98,7 @@ namespace JetCombat.Enemies
             transform.localScale = Vector3.one * Mathf.Max(0.5f, data.visualScale);
             groundTarget = groundTarget != null ? groundTarget : GetComponent<GroundTarget>();
             if (groundTarget == null) groundTarget = gameObject.AddComponent<GroundTarget>();
+            groundTarget.SetSuppressDestroyExplosion(true);
             groundTarget.ConfigureTarget(true, 85f, 1.4f, data.maxHealth);
 
             body = GetComponent<Rigidbody>();

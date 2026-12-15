@@ -9,9 +9,9 @@ namespace JetCombat.Weapons
     public class ChaffData : ScriptableObject
     {
         [Header("Capacity & Pool")]
-        [Min(1)] public int maxChaff = 36;
+        [Min(1)] public int maxChaff = 30;
         [Range(4, 36)] public int poolSize = 24;
-        [Min(0.05f)] public float cooldown = 0.65f;
+        [Min(0.02f)] public float cooldown = 0.05f;
 
         [Header("Burst Pattern")]
         [Range(1, 6)] public int burstCount = 3;

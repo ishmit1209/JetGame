@@ -66,13 +66,13 @@ MonoBehaviour:
     maxPitchRate: 33
     maxSpeed: 999
   combatFlaps:
-    liftAoABonus: 3.5
-    liftGain: 1.22
-    dragFactor: 1.32
+    liftAoABonus: 4
+    liftGain: 1.28
+    dragFactor: 1.18
     dragBonus: 0.004
-    controlAuthority: 1
-    maxPitchRate: 60
-    maxSpeed: 185
+    controlAuthority: 1.28
+    maxPitchRate: 85
+    maxSpeed: 275
   takeoffFlaps:
     liftAoABonus: 6.5
     liftGain: 1.38

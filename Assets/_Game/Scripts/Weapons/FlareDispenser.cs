@@ -198,19 +198,20 @@ namespace JetCombat.Weapons
             alternateSide = !alternateSide;
 
             float sideSign = (indexInSalvo % 2 == 0) ? 1f : -1f;
-            float minAngle = flareData != null ? flareData.spreadAngleMinDeg : 15f;
-            float maxAngle = flareData != null ? flareData.spreadAngleMaxDeg : 60f;
-            float tBand = totalInSalvo > 1 ? (indexInSalvo / (float)(totalInSalvo - 1)) : 0.5f;
-            float angleDeg = Mathf.Lerp(minAngle, maxAngle, tBand * 0.65f + UnityEngine.Random.Range(0f, 0.35f));
-            float rad = angleDeg * Mathf.Deg2Rad;
+            bool isUpper = ((indexInSalvo / 2) % 2) == 1;
 
-            float backBias = flareData != null ? flareData.backwardBias : 0.35f;
-            float downBias = flareData != null ? flareData.downwardBias : 0.65f;
-            Vector3 ejectDir = (
-                transform.right * (sideSign * Mathf.Sin(rad)) -
-                transform.up * (downBias * Mathf.Cos(rad * 0.5f) + UnityEngine.Random.Range(-0.12f, 0.12f)) -
-                transform.forward * (backBias + UnityEngine.Random.Range(0f, 0.2f))
-            ).normalized;
+            float latDeg = (flareData != null ? flareData.lateralAngleDeg : 42f) + UnityEngine.Random.Range(-5f, 5f);
+            float elevDeg = isUpper
+                ? (flareData != null ? flareData.upperElevationDeg : 25f) + UnityEngine.Random.Range(-3f, 3f)
+                : -(flareData != null ? flareData.lowerDepressionDeg : 30f) + UnityEngine.Random.Range(-3f, 3f);
+
+            float latRad = latDeg * Mathf.Deg2Rad;
+            float elevRad = elevDeg * Mathf.Deg2Rad;
+            float backBias = flareData != null ? flareData.backwardBias : 0.45f;
+
+            // Jet-local X-pattern: 2 lower flares (left/right/down/back) + 2 upper flares (left/right/up/back)
+            Vector3 horiz = (transform.right * (sideSign * Mathf.Sin(latRad)) - transform.forward * (backBias + Mathf.Cos(latRad) * 0.35f)).normalized;
+            Vector3 ejectDir = (horiz * Mathf.Cos(elevRad) + transform.up * Mathf.Sin(elevRad)).normalized;
 
             float minSpd = flareData != null ? flareData.ejectSpeedMin : 20f;
             float maxSpd = flareData != null ? flareData.ejectSpeedMax : 45f;
@@ -220,7 +221,7 @@ namespace JetCombat.Weapons
             Transform port = sideSign > 0f ? flarePortRight : flarePortLeft;
             Vector3 spawnPos = port != null
                 ? port.position
-                : transform.position - transform.up * 0.8f - transform.forward * 2.2f + transform.right * (0.6f * sideSign);
+                : transform.position - transform.up * (isUpper ? 0.2f : 0.8f) - transform.forward * 2.2f + transform.right * (0.6f * sideSign);
 
             FlareProjectile fp = pool[poolCursor];
             poolCursor = (poolCursor + 1) % pool.Length;

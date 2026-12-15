@@ -611,17 +611,6 @@
                 },
                 {
                     "name": "",
-                    "id": "b6d0d5b0-2222-4000-8000-000000000062",
-                    "path": "<Keyboard>/tab",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard",
-                    "action": "CameraModeToggle",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "b6d0d5b0-2222-4000-8000-000000000029",
                     "path": "<Mouse>/leftButton",
                     "interactions": "",

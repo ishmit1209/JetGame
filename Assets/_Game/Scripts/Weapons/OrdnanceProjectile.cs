@@ -984,12 +984,13 @@ namespace JetCombat.Weapons
             if (cameraController != null)
             {
                 float distToCam = Vector3.Distance(transform.position, cameraController.transform.position);
-                float distFactor = Mathf.Clamp01(1f - distToCam / Mathf.Max(radius * 8f, 600f));
+                float maxShakeDist = isBomb ? Mathf.Max(radius * 12f, 1500f) : Mathf.Max(radius * 8f, 600f);
+                float distFactor = Mathf.Clamp01(1f - distToCam / maxShakeDist);
                 if (isBomb)
                 {
                     float visScale = loadoutData != null ? loadoutData.optionalBombVisualMultiplier : 1f;
-                    float shakeIntensity = (loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.0f) * visScale * Mathf.Max(0.25f, distFactor);
-                    float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.65f;
+                    float shakeIntensity = (loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.5f) * visScale * Mathf.Max(0.25f, distFactor);
+                    float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.85f;
                     cameraController.TriggerShake(shakeIntensity, shakeDuration);
                 }
                 else if (distFactor > 0.01f)
