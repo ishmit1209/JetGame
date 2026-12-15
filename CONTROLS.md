@@ -33,6 +33,9 @@
 | `V` | Cycle external and cockpit |
 | `Right Mouse` | Hold orbit, click unlock |
 | `Scroll Wheel` | Zoom camera in and out |
+| `P` | Toggle photo mode |
+| `O` / `M` / `[` `]` | Cycle ref photo, compare, blend |
+| `F12` | Save 4K photo mode shot |
 
 ## Weapons
 | Key | What it does |

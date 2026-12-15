@@ -419,7 +419,7 @@ namespace JetCombat.VFX
                 DebugShowDamageSpheres = !DebugShowDamageSpheres;
                 Debug.Log($"[VFXDebug] F11 damage spheres = {DebugShowDamageSpheres}");
             }
-            if (Keyboard.current != null && Keyboard.current.f12Key.wasPressedThisFrame)
+            if (!JetCombat.Camera.PhotoModeController.IsPhotoModeActive && Keyboard.current != null && Keyboard.current.f12Key.wasPressedThisFrame)
             {
                 DebugLogImpacts = !DebugLogImpacts;
                 Debug.Log($"[VFXDebug] F12 impact logging = {DebugLogImpacts}");
