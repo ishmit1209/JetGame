@@ -79,7 +79,7 @@ namespace JetCombat.Weapons
 
         private void BuildPool()
         {
-            int size = flareData != null ? Mathf.Clamp(flareData.poolSize, 4, 64) : 48;
+            int size = flareData != null ? Mathf.Clamp(flareData.poolSize, 4, 96) : 64;
             pool = new FlareProjectile[size];
 
             var vfxSettings = VFXPoolManager.Instance != null ? VFXPoolManager.Instance.Settings : null;
@@ -197,19 +197,23 @@ namespace JetCombat.Weapons
             if (pool == null) return;
             alternateSide = !alternateSide;
 
-            float sideSign = (indexInSalvo % 2 == 0) ? 1f : -1f;
-            bool isUpper = ((indexInSalvo / 2) % 2) == 1;
+            // Two fans (left and right), each with flares stacked vertically/outwards (~0.5 W apart)
+            int perSide = Mathf.Max(1, totalInSalvo / 2);
+            bool isRight = indexInSalvo < perSide;
+            float sideSign = isRight ? 1f : -1f;
+            int slotInFan = isRight ? indexInSalvo : (indexInSalvo - perSide);
+            float tFan = perSide > 1 ? (slotInFan / (float)(perSide - 1)) : 0.5f; // 0 (bottom) .. 1 (top)
 
-            float latDeg = (flareData != null ? flareData.lateralAngleDeg : 42f) + UnityEngine.Random.Range(-5f, 5f);
-            float elevDeg = isUpper
-                ? (flareData != null ? flareData.upperElevationDeg : 25f) + UnityEngine.Random.Range(-3f, 3f)
-                : -(flareData != null ? flareData.lowerDepressionDeg : 30f) + UnityEngine.Random.Range(-3f, 3f);
+            float baseLat = flareData != null ? flareData.lateralAngleDeg : 46f;
+            float upElev = flareData != null ? flareData.upperElevationDeg : 22f;
+            float downDep = flareData != null ? flareData.lowerDepressionDeg : 24f;
+            float latDeg = Mathf.Lerp(baseLat * 0.65f, baseLat * 1.15f, tFan) + UnityEngine.Random.Range(-4f, 4f);
+            float elevDeg = Mathf.Lerp(-downDep, upElev, tFan) + UnityEngine.Random.Range(-3f, 3f);
 
             float latRad = latDeg * Mathf.Deg2Rad;
             float elevRad = elevDeg * Mathf.Deg2Rad;
             float backBias = flareData != null ? flareData.backwardBias : 0.45f;
 
-            // Jet-local X-pattern: 2 lower flares (left/right/down/back) + 2 upper flares (left/right/up/back)
             Vector3 horiz = (transform.right * (sideSign * Mathf.Sin(latRad)) - transform.forward * (backBias + Mathf.Cos(latRad) * 0.35f)).normalized;
             Vector3 ejectDir = (horiz * Mathf.Cos(elevRad) + transform.up * Mathf.Sin(elevRad)).normalized;
 
@@ -218,10 +222,14 @@ namespace JetCombat.Weapons
             float ejectSpd = UnityEngine.Random.Range(minSpd, maxSpd);
             Vector3 jetVel = jetRigidbody != null ? jetRigidbody.linearVelocity : Vector3.zero;
 
+            float wingspan = flareData != null ? flareData.wingspanMeters : 14f;
+            float stackSpan = (flareData != null ? flareData.fanStackOffsetWingspan : 0.5f) * wingspan;
+            float stackY = (tFan - 0.5f) * (stackSpan * 0.35f);
+
             Transform port = sideSign > 0f ? flarePortRight : flarePortLeft;
             Vector3 spawnPos = port != null
-                ? port.position
-                : transform.position - transform.up * (isUpper ? 0.2f : 0.8f) - transform.forward * 2.2f + transform.right * (0.6f * sideSign);
+                ? port.position + transform.up * stackY + transform.right * (sideSign * 0.35f * tFan)
+                : transform.position - transform.up * (0.6f - stackY) - transform.forward * 2.2f + transform.right * (sideSign * (0.6f + 0.5f * tFan));
 
             FlareProjectile fp = pool[poolCursor];
             poolCursor = (poolCursor + 1) % pool.Length;

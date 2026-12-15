@@ -157,12 +157,14 @@ namespace JetCombat.Weapons
             float t = 1f - lifeFrac;
             if (coreRenderer != null && coreMpb != null && activeData != null && activeData.coreColorOverLife != null)
             {
-                coreMpb.SetColor(BaseColorId, activeData.coreColorOverLife.Evaluate(t));
+                Color c = activeData.coreColorOverLife.Evaluate(t) * activeData.headCoreColor;
+                coreMpb.SetColor(BaseColorId, c);
                 coreRenderer.SetPropertyBlock(coreMpb);
             }
             if (haloRenderer != null && haloMpb != null && activeData != null && activeData.haloColorOverLife != null)
             {
-                haloMpb.SetColor(BaseColorId, activeData.haloColorOverLife.Evaluate(t));
+                Color h = activeData.haloColorOverLife.Evaluate(t) * activeData.headHaloColor;
+                haloMpb.SetColor(BaseColorId, h);
                 haloRenderer.SetPropertyBlock(haloMpb);
             }
         }

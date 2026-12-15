@@ -4720,8 +4720,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 3.8
-      minScalar: 2.5
+      scalar: 7
+      minScalar: 4.5
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -4755,7 +4755,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 0.18, g: 0.14, b: 0.12, a: 0.78}
+      maxColor: {r: 0.14, g: 0.11, b: 0.09, a: 0.88}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -4819,8 +4819,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.48
-      minScalar: 0.32
+      scalar: 0.7
+      minScalar: 0.45
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -9360,8 +9360,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 8
-      minScalar: 6
+      scalar: 9
+      minScalar: 6.5
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -9395,7 +9395,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 0.16, g: 0.14, b: 0.13, a: 0.78}
+      maxColor: {r: 0.15, g: 0.13, b: 0.12, a: 0.86}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -16327,7 +16327,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.atime1
-      value: 32768
+      value: 29491
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.atime2
@@ -16335,11 +16335,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.ctime1
-      value: 22937
+      value: 11796
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.ctime2
-      value: 55705
+      value: 36044
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.ctime3
@@ -16355,7 +16355,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.key1.a
-      value: 0.9
+      value: 0.95
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.key1.b
@@ -16363,31 +16363,31 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.key1.g
-      value: 0.55
+      value: 0.56
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.key2.b
-      value: 0.03
-      objectReference: {fileID: 0}
-    - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
-      propertyPath: ColorModule.gradient.maxGradient.key2.g
-      value: 0.1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
-      propertyPath: ColorModule.gradient.maxGradient.key2.r
-      value: 0.45
-      objectReference: {fileID: 0}
-    - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
-      propertyPath: ColorModule.gradient.maxGradient.key3.b
       value: 0.06
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
+      propertyPath: ColorModule.gradient.maxGradient.key2.g
+      value: 0.14
+      objectReference: {fileID: 0}
+    - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
+      propertyPath: ColorModule.gradient.maxGradient.key2.r
+      value: 0.32
+      objectReference: {fileID: 0}
+    - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
+      propertyPath: ColorModule.gradient.maxGradient.key3.b
+      value: 0.13
+      objectReference: {fileID: 0}
+    - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.key3.g
-      value: 0.08
+      value: 0.13
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.key3.r
-      value: 0.18
+      value: 0.14
       objectReference: {fileID: 0}
     - target: {fileID: 9111320563476075608, guid: c6fb71e58ec36784687d958bc39de3f2, type: 3}
       propertyPath: ColorModule.gradient.maxGradient.m_NumColorKeys

@@ -41,8 +41,14 @@ MonoBehaviour:
   proximityRadius: 12
   explosionRadius: 70
   explosionEnergy: 320
+  optionalVisualMultiplier: 1
+  cameraShakeIntensity: 0.85
+  cameraShakeDuration: 0.35
   flareDecoyBaseChance: 0.65
   flareDecoyCheckInterval: 0.15
+  flareAirburstRadius: 15
+  optionalAirBurstMultiplier: 0.14
+  flarePopClip: {fileID: 0}
   chaffDecoyBaseChance: 0.65
   chaffDecoyCheckInterval: 0.15
   beamingAngleDeg: 90

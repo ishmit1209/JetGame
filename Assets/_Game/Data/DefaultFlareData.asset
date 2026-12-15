@@ -13,38 +13,42 @@ MonoBehaviour:
   m_Name: DefaultFlareData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.FlareData
   maxFlares: 30
-  poolSize: 48
+  poolSize: 64
   cooldown: 0.05
-  flaresPerSalvo: 4
+  wingspanMeters: 14
+  flaresPerSalvo: 8
   lowQualityFlaresPerSalvo: 4
+  fanStackOffsetWingspan: 0.5
   ejectSpeedMin: 20
   ejectSpeedMax: 45
-  lateralAngleDeg: 42
-  upperElevationDeg: 25
-  lowerDepressionDeg: 30
+  lateralAngleDeg: 46
+  upperElevationDeg: 22
+  lowerDepressionDeg: 24
   backwardBias: 0.45
   gravity: 9.81
   flareGravityMultiplier: 2.5
   airDrag: 0.16
   burnDuration: 5.5
   heatValue: 260
+  headCoreColor: {r: 1, g: 1, b: 1, a: 1}
+  headHaloColor: {r: 1, g: 0.96, b: 0.9, a: 0.65}
   coreSpriteSize: 6
-  haloSpriteSize: 20
-  trailStartWidth: 2.5
-  smokeTrailDuration: 7
-  lowQualityTrailDuration: 3.5
+  haloSpriteSize: 13.5
+  trailStartWidth: 1.4
+  smokeTrailDuration: 3.5
+  lowQualityTrailDuration: 2
   coreColorOverLife:
     serializedVersion: 2
-    key0: {r: 1, g: 0.72, b: 0.16, a: 1}
-    key1: {r: 1, g: 0.5, b: 0.08, a: 0.95}
-    key2: {r: 0.92, g: 0.25, b: 0.02, a: 0}
+    key0: {r: 1, g: 1, b: 1, a: 1}
+    key1: {r: 1, g: 0.97, b: 0.92, a: 0.95}
+    key2: {r: 1, g: 0.88, b: 0.72, a: 0}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
     key6: {r: 0, g: 0, b: 0, a: 0}
     key7: {r: 0, g: 0, b: 0, a: 0}
     ctime0: 0
-    ctime1: 36044
+    ctime1: 42598
     ctime2: 65535
     ctime3: 0
     ctime4: 0
@@ -65,9 +69,9 @@ MonoBehaviour:
     m_NumAlphaKeys: 3
   haloColorOverLife:
     serializedVersion: 2
-    key0: {r: 1, g: 0.45, b: 0.05, a: 0.65}
-    key1: {r: 0.9, g: 0.26, b: 0.02, a: 0.42}
-    key2: {r: 0.7, g: 0.14, b: 0.01, a: 0}
+    key0: {r: 1, g: 0.96, b: 0.9, a: 0.65}
+    key1: {r: 1, g: 0.9, b: 0.78, a: 0.4}
+    key2: {r: 0.95, g: 0.8, b: 0.65, a: 0}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
@@ -95,16 +99,16 @@ MonoBehaviour:
     m_NumAlphaKeys: 3
   trailColorOverLife:
     serializedVersion: 2
-    key0: {r: 1, g: 0.65, b: 0.28, a: 0.82}
-    key1: {r: 0.84, g: 0.84, b: 0.86, a: 0.45}
-    key2: {r: 0.74, g: 0.74, b: 0.77, a: 0}
+    key0: {r: 0.96, g: 0.96, b: 0.98, a: 0.9}
+    key1: {r: 0.84, g: 0.84, b: 0.87, a: 0.55}
+    key2: {r: 0.72, g: 0.72, b: 0.75, a: 0}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
     key6: {r: 0, g: 0, b: 0, a: 0}
     key7: {r: 0, g: 0, b: 0, a: 0}
     ctime0: 0
-    ctime1: 19661
+    ctime1: 22937
     ctime2: 65535
     ctime3: 0
     ctime4: 0
@@ -136,8 +140,8 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
-      time: 0.35
-      value: 1.2
+      time: 0.3
+      value: 1.75
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -146,7 +150,7 @@ MonoBehaviour:
       outWeight: 0
     - serializedVersion: 3
       time: 1
-      value: 1.5
+      value: 2.4
       inSlope: 0
       outSlope: 0
       tangentMode: 0

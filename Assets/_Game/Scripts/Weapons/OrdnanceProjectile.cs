@@ -826,7 +826,7 @@ namespace JetCombat.Weapons
             if (ownCollider != null) ownCollider.enabled = false;
 
             float radius = missileData != null ? missileData.explosionRadius : 70f;
-            float optMult = missileData != null ? missileData.optionalAirBurstMultiplier : 1f;
+            float optMult = missileData != null ? missileData.optionalAirBurstMultiplier : 0.14f;
 
             if (VFXPoolManager.Instance != null)
             {

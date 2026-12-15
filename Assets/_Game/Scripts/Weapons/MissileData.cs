@@ -65,7 +65,7 @@ namespace JetCombat.Weapons
         [Range(0f, 1f)] public float flareDecoyBaseChance = 0.70f;
         [Min(0.05f)] public float flareDecoyCheckInterval = 0.15f;
         [Min(1f)] public float flareAirburstRadius = 15f;
-        [Min(0.1f)] public float optionalAirBurstMultiplier = 1f;
+        [Min(0.05f)] public float optionalAirBurstMultiplier = 0.14f;
         public AudioClip flarePopClip;
         [Range(0f, 1f)] public float chaffDecoyBaseChance = 0.65f;
         [Min(0.05f)] public float chaffDecoyCheckInterval = 0.15f;
