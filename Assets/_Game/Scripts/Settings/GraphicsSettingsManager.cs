@@ -68,7 +68,7 @@ namespace JetCombat.Settings
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.f4Key.wasPressedThisFrame)
             {
                 CycleQualityLevel();
             }

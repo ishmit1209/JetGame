@@ -29,10 +29,14 @@ namespace JetCombat.Weapons
         [SerializeField] private CannonController cannon;
         [SerializeField] private DamageReceiver selfDamage;
         [SerializeField] private GroundTarget selfGroundTarget;
-        [SerializeField, Min(500f)] private float maxEngagementRange = 4500f;
-        [SerializeField, Min(200f)] private float cannonMaxRange = 1000f;
-        [SerializeField, Range(5f, 45f)] private float cannonConeHalfAngleDeg = 18f;
+        [SerializeField, Min(500f)] private float maxEngagementRange = 5000f;
+        [SerializeField, Min(0f)] private float missileMinRange = 1500f;
+        [SerializeField, Min(200f)] private float cannonMaxRange = 800f;
+        [SerializeField, Range(5f, 45f)] private float cannonConeHalfAngleDeg = 15f;
         [SerializeField, Min(1f)] private float missileCooldown = 10f;
+
+        private bool pilotWeaponsAllowed = true;
+        public void SetPilotWeaponsAllowed(bool allowed) => pilotWeaponsAllowed = allowed;
 
         private OrdnanceProjectile[] missilePool;
         private int poolCursor;
@@ -121,7 +125,7 @@ namespace JetCombat.Weapons
             var jets = FindObjectsByType<FlightController>();
             for (int i = 0; i < jets.Length; i++)
             {
-                if (jets[i] != null && jets[i].gameObject != gameObject)
+                if (jets[i] != null && jets[i].gameObject != gameObject && jets[i].GetComponent<AiJetPilot>() == null)
                 {
                     playerJet = jets[i];
                     playerRb = playerJet.GetComponent<Rigidbody>();
@@ -135,7 +139,8 @@ namespace JetCombat.Weapons
 
         private void Update()
         {
-            if (SuppressAllCombat || role == AiCombatRole.Unarmed || role == AiCombatRole.GroundRadar)
+            bool missionActive = JetCombat.Missions.MissionManager.LiveState == JetCombat.Missions.MissionState.Active;
+            if (SuppressAllCombat || !missionActive || !pilotWeaponsAllowed || role == AiCombatRole.Unarmed || role == AiCombatRole.GroundRadar)
             {
                 StopCannon();
                 ResetAiLock();
@@ -194,13 +199,14 @@ namespace JetCombat.Weapons
             missileCooldownTimer = Mathf.Max(0f, missileCooldownTimer - dt);
 
             float maxRange = Mathf.Min(data.seekerMaxRange, maxEngagementRange);
+            float minRange = missileMinRange;
             float acquireCone = role == AiCombatRole.GroundSam ? 180f : data.seekerConeHalfAngleDeg;
             float holdCone = role == AiCombatRole.GroundSam ? 180f : data.maxTrackAngleDeg;
             bool clearLos = HasClearLos(origin, playerJet.transform.position);
 
             if (aiHasLock)
             {
-                bool withinHold = dist <= maxRange && angle <= holdCone && clearLos;
+                bool withinHold = dist >= minRange && dist <= maxRange && angle <= holdCone && clearLos;
                 if (withinHold)
                 {
                     aiOutOfLimitsTimer = 0f;
@@ -220,7 +226,7 @@ namespace JetCombat.Weapons
                 return;
             }
 
-            bool withinAcquire = dist <= maxRange && angle <= acquireCone && clearLos;
+            bool withinAcquire = dist >= minRange && dist <= maxRange && angle <= acquireCone && clearLos;
             if (!withinAcquire)
             {
                 aiLockProgress = Mathf.Max(0f, aiLockProgress - data.lockDrainRate * dt);

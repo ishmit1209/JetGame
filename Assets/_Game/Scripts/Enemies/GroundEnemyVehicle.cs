@@ -22,7 +22,7 @@ namespace JetCombat.Enemies
 
         [SerializeField] private GroundEnemyVehicleData data;
         [SerializeField] private GroundTarget groundTarget;
-        [SerializeField] private bool enemiesHostileInFreeFly = true;
+        [SerializeField] private bool enemiesHostileInFreeFly = false;
         [SerializeField] private Transform antenna, gun, muzzle, turret, launcher, missilePoint;
         [SerializeField] private Transform[] patrolWaypoints;
         [SerializeField] private Transform[] wheels;
@@ -258,8 +258,7 @@ namespace JetCombat.Enemies
             if (player == null) ResolvePlayer();
 
             MissionState modeState = MissionManager.LiveState;
-            bool isHostile = modeState == MissionState.Active ||
-                             (modeState == MissionState.FreeFly && enemiesHostileInFreeFly);
+            bool isHostile = modeState == MissionState.Active;
 
             if (!isHostile)
             {

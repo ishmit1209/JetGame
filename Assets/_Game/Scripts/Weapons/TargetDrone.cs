@@ -54,6 +54,8 @@ namespace JetCombat.Weapons
 
         private void Update()
         {
+            if (GetComponent<AiJetPilot>() != null) return;
+
             if (destroyed)
             {
                 transform.position += Vector3.down * (35f * Time.deltaTime);

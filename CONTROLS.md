@@ -56,7 +56,8 @@
 | `Esc` | Toggle pause menu |
 | `F1` | Toggle frame time overlay |
 | `F2` | Toggle camera smoothing |
-| `F3` | Cycle graphics quality |
+| `F3` | Toggle drone AI debug |
+| `F4` | Cycle graphics quality |
 | `F5` | Recalibrate joystick |
 | `F9` | Respawn ground test vehicles |
 | `Enter` | Confirm controller calibration |

@@ -149,7 +149,18 @@ namespace JetCombat.Missions
         private void Awake()
         {
             Instance = this;
-            if (playerJet == null) playerJet = FindAnyObjectByType<FlightController>();
+            if (playerJet == null)
+            {
+                var jets = FindObjectsByType<FlightController>();
+                for (int i = 0; i < jets.Length; i++)
+                {
+                    if (jets[i] != null && jets[i].GetComponent<JetCombat.Weapons.AiJetPilot>() == null)
+                    {
+                        playerJet = jets[i];
+                        break;
+                    }
+                }
+            }
             if (playerInput == null) playerInput = FindAnyObjectByType<PlayerJetInput>();
             if (cameraController == null) cameraController = FindAnyObjectByType<JetCameraController>();
             if (headingTapeUI == null) headingTapeUI = FindAnyObjectByType<HeadingTapeUI>();
