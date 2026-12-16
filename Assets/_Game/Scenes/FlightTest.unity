@@ -72201,7 +72201,7 @@ MonoBehaviour:
   baudRate: 115200
   reconnectSeconds: 2
   invertRoll: 0
-  invertPitch: 1
+  invertPitch: 0
   invertYaw: 0
   lcdLine1: 
   lcdLine2: 

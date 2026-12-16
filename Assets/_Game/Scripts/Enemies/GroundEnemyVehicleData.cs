@@ -47,6 +47,11 @@ namespace JetCombat.Enemies
         [Min(0.5f)] public float damagePerHit = 20f;
         [Min(200f)] public float maxEffectiveRange = 1500f;
 
+        [Header("Elevation Masking")]
+        [Min(0f)] public float minElevation = 30f;
+        [Range(0f, 45f)] public float minElevationAngleDeg = 5f;
+        [Min(0f)] public float elevationHysteresisSeconds = 2f;
+
         [Header("Enemy Missiles")]
         [Min(0f)] public float missileCooldown = 10f;
         [Min(1)] public int missileCount = 4;

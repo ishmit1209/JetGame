@@ -46,6 +46,7 @@ namespace JetCombat.Weapons
         private float aiOutOfLimitsTimer;
         private bool aiHasLock;
         private bool cannonWasFiring;
+        private float groundElevHoldTimer;
 
         private FlightController playerJet;
         private Rigidbody playerRb;
@@ -159,6 +160,23 @@ namespace JetCombat.Weapons
                 StopCannon();
                 ResetAiLock();
                 return;
+            }
+
+            if (role == AiCombatRole.GroundSam)
+            {
+                Vector3 delta = playerJet.transform.position - transform.position;
+                float horiz = Mathf.Sqrt(delta.x * delta.x + delta.z * delta.z);
+                float elevDeg = Mathf.Atan2(delta.y, Mathf.Max(0.01f, horiz)) * Mathf.Rad2Deg;
+                bool rawOk = delta.y > 30f && elevDeg >= 5f;
+                if (rawOk) groundElevHoldTimer = 2f;
+                else if (groundElevHoldTimer > 0f) groundElevHoldTimer -= Time.deltaTime;
+
+                if (groundElevHoldTimer <= 0f)
+                {
+                    StopCannon();
+                    ResetAiLock();
+                    return;
+                }
             }
 
             Vector3 origin = transform.position;

@@ -86,6 +86,8 @@ namespace JetCombat.Enemies
         private string lastLosBlocker = "clear";
         private bool lastLosClear;
         private bool lastChoseToFire;
+        private float elevationHoldTimer;
+        private bool lastElevationAllowed;
 
         public GroundEnemyVehicleData Data => data;
         public GroundTarget Target => groundTarget;
@@ -257,6 +259,7 @@ namespace JetCombat.Enemies
             }
 
             if (player == null) ResolvePlayer();
+            UpdateElevationMasking();
 
             MissionState modeState = MissionManager.LiveState;
             bool isHostile = modeState == MissionState.Active;
@@ -417,9 +420,48 @@ namespace JetCombat.Enemies
             return pPos + playerRb.linearVelocity * t;
         }
 
+        private void UpdateElevationMasking()
+        {
+            if (player == null || data == null)
+            {
+                elevationHoldTimer = 0f;
+                lastElevationAllowed = false;
+                return;
+            }
+
+            float minElev = data.minElevation;
+            float minAngle = data.minElevationAngleDeg;
+            float hysteresis = data.elevationHysteresisSeconds;
+
+            float dy = player.position.y - transform.position.y;
+            Vector3 origin = transform.position + Vector3.up * (2f * Mathf.Max(0.5f, data.visualScale));
+            Vector3 targetPos = player.position + Vector3.up * 1.5f;
+            float dx = targetPos.x - origin.x;
+            float dz = targetPos.z - origin.z;
+            float horizDist = Mathf.Sqrt(dx * dx + dz * dz);
+            float elevAngleDeg = Mathf.Atan2(targetPos.y - origin.y, Mathf.Max(0.01f, horizDist)) * Mathf.Rad2Deg;
+
+            bool rawElevOk = dy > minElev && elevAngleDeg >= minAngle;
+            if (rawElevOk)
+            {
+                elevationHoldTimer = hysteresis;
+                lastElevationAllowed = true;
+            }
+            else if (elevationHoldTimer > 0f)
+            {
+                elevationHoldTimer -= Time.deltaTime;
+                lastElevationAllowed = elevationHoldTimer > 0f;
+            }
+            else
+            {
+                lastElevationAllowed = false;
+            }
+        }
+
         private bool IsInRangeAndVisible(float range)
         {
             if (player == null) { lastLosClear = false; lastLosBlocker = "no-player"; return false; }
+            if (!lastElevationAllowed) { lastLosClear = false; lastLosBlocker = "low-alt"; return false; }
             Vector3 targetPos = player.position + Vector3.up * 1.5f;
             float eyeHeight = 2f * (data != null ? Mathf.Max(0.5f, data.visualScale) : 1f);
             Vector3 origin = transform.position + Vector3.up * eyeHeight;
@@ -919,6 +961,19 @@ namespace JetCombat.Enemies
                 tp.part.localPosition = tp.origPos;
                 tp.part.localRotation = tp.origRot;
             }
+        }
+
+        private void OnGUI()
+        {
+            if (!AiJetPilot.DebugDrawEnabled || wasDestroyed) return;
+            UnityEngine.Camera cam = UnityEngine.Camera.main;
+            if (cam == null) return;
+            Vector3 sp = cam.WorldToScreenPoint(transform.position + Vector3.up * 8f);
+            if (sp.z <= 0f) return;
+            float pY = player != null ? player.position.y : 0f;
+            GUI.color = lastLosClear ? Color.red : Color.cyan;
+            GUI.Label(new Rect(sp.x - 110f, Screen.height - sp.y - 20f, 320f, 22f),
+                $"{name}: enemyY={transform.position.y:F0}m playerY={pY:F0}m sees={lastLosClear}");
         }
     }
 }
