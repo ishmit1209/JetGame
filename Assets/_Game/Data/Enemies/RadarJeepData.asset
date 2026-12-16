@@ -47,8 +47,8 @@ MonoBehaviour:
   patrolSpeed: 0
   samMissileMode: 1
   cannonData: {fileID: 0}
-  heatMissile: {fileID: 0}
-  radarMissile: {fileID: 0}
+  heatMissile: {fileID: 11400000, guid: 3e32e8aa09fc2fb4d99e0d746377d3e1, type: 2}
+  radarMissile: {fileID: 11400000, guid: 58df584d13606fa45b50306d99fbff00, type: 2}
   weapons: []
   burntWreckMaterial: {fileID: 0}
   explosionPrefab: {fileID: 0}

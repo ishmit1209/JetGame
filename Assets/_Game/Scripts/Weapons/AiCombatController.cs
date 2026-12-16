@@ -32,7 +32,7 @@ namespace JetCombat.Weapons
         [SerializeField, Min(500f)] private float maxEngagementRange = 5000f;
         [SerializeField, Min(0f)] private float missileMinRange = 1500f;
         [SerializeField, Min(200f)] private float cannonMaxRange = 800f;
-        [SerializeField, Range(5f, 45f)] private float cannonConeHalfAngleDeg = 15f;
+        [SerializeField, Range(5f, 45f)] private float cannonConeHalfAngleDeg = 8f;
         [SerializeField, Min(1f)] private float missileCooldown = 10f;
 
         private bool pilotWeaponsAllowed = true;
@@ -271,6 +271,7 @@ namespace JetCombat.Weapons
                 useRadar ? null : playerHeat,
                 useRadar ? playerRadar : null,
                 name);
+            Debug.Log($"[AiJetLaunch] {name} launched {(useRadar ? "RADAR" : "HEAT")} missile (dist={toPlayer.magnitude:F0}m)");
 
             missileCooldownTimer = missileCooldown;
             ResetAiLock();

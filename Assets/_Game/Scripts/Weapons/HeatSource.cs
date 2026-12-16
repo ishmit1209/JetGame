@@ -17,12 +17,13 @@ namespace JetCombat.Weapons
         [SerializeField] private Rigidbody sourceRigidbody;
         [SerializeField] private DamageReceiver damageReceiver;
 
-        public float HeatValue => heatValue;
+        public float HeatValue => !isFlare && parentFlight != null && parentFlight.AfterburnerActive ? heatValue * 1.6f : heatValue;
         public bool IsFlare => isFlare;
         public DamageReceiver Receiver => damageReceiver;
         public Vector3 WorldPosition => transform.position;
         public Vector3 Velocity => sourceRigidbody != null ? sourceRigidbody.linearVelocity : fallbackVelocity;
 
+        private JetCombat.Flight.FlightController parentFlight;
         private Vector3 lastPosition;
         private Vector3 fallbackVelocity;
 
@@ -30,6 +31,7 @@ namespace JetCombat.Weapons
         {
             if (sourceRigidbody == null) sourceRigidbody = GetComponentInParent<Rigidbody>();
             if (damageReceiver == null) damageReceiver = GetComponentInParent<DamageReceiver>();
+            parentFlight = GetComponentInParent<JetCombat.Flight.FlightController>();
             lastPosition = transform.position;
         }
 

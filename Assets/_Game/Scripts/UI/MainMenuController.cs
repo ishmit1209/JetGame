@@ -94,6 +94,13 @@ namespace JetCombat.UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
+            if (ArduinoHOTAS.Instance != null)
+            {
+                ArduinoHOTAS.Instance.lcdLine1 = "   MACH ZERO    ";
+                ArduinoHOTAS.Instance.lcdLine2 = "      MENU      ";
+                ArduinoHOTAS.Instance.digit = '-';
+            }
+
             if (showcaseDirector == null) showcaseDirector = FindAnyObjectByType<ShowcaseLoopDirector>();
             EnsureEventSystem();
             EnsureAudioSource();

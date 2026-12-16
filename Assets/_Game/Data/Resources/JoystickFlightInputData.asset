@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: JoystickFlightInputData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Input.JoystickFlightInputData
   pitch:
-    controlPath:
+    controlPath: 
     min: -1
     max: 1
     center: 0
@@ -22,10 +22,16 @@ MonoBehaviour:
     serialAxis: 1
     deadZone: 0.08
     sensitivity: 1
-    invert: 1
-    responseCurve: {serializedVersion: 2, m_Curve: [], m_PreInfinity: 2, m_PostInfinity: 2, m_RotationOrder: 4}
+    expo: 0
+    invert: 0
+    responseCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
   roll:
-    controlPath:
+    controlPath: 
     min: -1
     max: 1
     center: 0
@@ -34,10 +40,16 @@ MonoBehaviour:
     serialAxis: 0
     deadZone: 0.08
     sensitivity: 1
+    expo: 0
     invert: 0
-    responseCurve: {serializedVersion: 2, m_Curve: [], m_PreInfinity: 2, m_PostInfinity: 2, m_RotationOrder: 4}
+    responseCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
   yaw:
-    controlPath:
+    controlPath: 
     min: -1
     max: 1
     center: 0
@@ -46,10 +58,16 @@ MonoBehaviour:
     serialAxis: 2
     deadZone: 0.08
     sensitivity: 1
-    invert: 0
-    responseCurve: {serializedVersion: 2, m_Curve: [], m_PreInfinity: 2, m_PostInfinity: 2, m_RotationOrder: 4}
+    expo: 0
+    invert: 1
+    responseCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
   throttle:
-    controlPath:
+    controlPath: 
     min: -1
     max: 1
     center: 0
@@ -58,28 +76,53 @@ MonoBehaviour:
     serialAxis: 3
     deadZone: 0.08
     sensitivity: 1
+    expo: 0
     invert: 0
-    responseCurve: {serializedVersion: 2, m_Curve: [], m_PreInfinity: 2, m_PostInfinity: 2, m_RotationOrder: 4}
+    responseCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
   pointerX:
-    controlPath:
+    controlPath: 
     min: -1
     max: 1
     center: 0
     calibrated: 0
+    useSerial: 0
+    serialAxis: 0
     deadZone: 0.08
     sensitivity: 1
+    expo: 0
     invert: 0
-    responseCurve: {serializedVersion: 2, m_Curve: [], m_PreInfinity: 2, m_PostInfinity: 2, m_RotationOrder: 4}
+    responseCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
   pointerY:
-    controlPath:
+    controlPath: 
     min: -1
     max: 1
     center: 0
     calibrated: 0
+    useSerial: 0
+    serialAxis: 0
     deadZone: 0.08
     sensitivity: 1
+    expo: 0
     invert: 0
-    responseCurve: {serializedVersion: 2, m_Curve: [], m_PreInfinity: 2, m_PostInfinity: 2, m_RotationOrder: 4}
+    responseCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  pointerStick: 0
+  pointerSpeedPixelsPerSecond: 500
+  pointerDeadZone: 0.08
   throttleRatePerSecond: 0.35
   serialEnabled: 1
   serialAutoDetectPort: 1
@@ -90,18 +133,18 @@ MonoBehaviour:
   serialThrottleRatePerSecond: 0.35
   buttons:
   - action: 0
-    controlPath:
+    controlPath: 
   - action: 1
-    controlPath:
+    controlPath: 
   - action: 2
-    controlPath:
+    controlPath: 
   - action: 3
-    controlPath:
+    controlPath: 
   - action: 4
-    controlPath:
+    controlPath: 
   - action: 5
-    controlPath:
+    controlPath: 
   - action: 6
-    controlPath:
+    controlPath: 
   - action: 7
-    controlPath:
+    controlPath: 

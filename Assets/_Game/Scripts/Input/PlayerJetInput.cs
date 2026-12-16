@@ -545,6 +545,17 @@ namespace JetCombat.Input
         private void UpdateHotasTelemetry(ArduinoHOTAS hotas)
         {
             if (hotas == null || boundJet == null) return;
+            var liveState = JetCombat.Missions.MissionManager.LiveState;
+            if (Time.timeScale <= 0.01f || inputBlocked ||
+                (liveState != JetCombat.Missions.MissionState.Active &&
+                 liveState != JetCombat.Missions.MissionState.FreeFly))
+            {
+                hotas.lcdLine1 = "   MACH ZERO    ";
+                hotas.lcdLine2 = Time.timeScale <= 0.01f ? "     PAUSED     " : "     STANDBY    ";
+                hotas.digit = '-';
+                weaponDisplayInitialized = false;
+                return;
+            }
             int speedKts = Mathf.RoundToInt(boundJet.Speed * 1.94384f);
             int altFt = Mathf.RoundToInt(boundJet.Altitude * 3.28084f);
 

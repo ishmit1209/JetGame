@@ -20026,6 +20026,9 @@ GameObject:
   - component: {fileID: 8509407421913272261}
   - component: {fileID: 2502718477232935054}
   - component: {fileID: 4466368742576570984}
+  - component: {fileID: 324140413530782009}
+  - component: {fileID: 1827329312378860300}
+  - component: {fileID: 6584875601462252201}
   m_Layer: 14
   m_Name: EnemyJet
   m_TagString: Untagged
@@ -20540,7 +20543,7 @@ MonoBehaviour:
   role: 2
   heatMissileData: {fileID: 11400000, guid: 3e32e8aa09fc2fb4d99e0d746377d3e1, type: 2}
   radarMissileData: {fileID: 11400000, guid: 58df584d13606fa45b50306d99fbff00, type: 2}
-  cannon: {fileID: 0}
+  cannon: {fileID: 324140413530782009}
   selfDamage: {fileID: 0}
   selfGroundTarget: {fileID: 0}
   maxEngagementRange: 5000
@@ -20574,6 +20577,54 @@ MonoBehaviour:
   formationLeader: {fileID: 0}
   formationSlotIndex: 0
   patrolRadius: 1800
+--- !u!114 &324140413530782009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8699298009199230144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f9f609d027cdcd43b33fcadba08dfd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.CannonController
+  cannonData: {fileID: 11400000, guid: a88b3b347bf4dc24ba7fa194445bd740, type: 2}
+  tracerPrefab: {fileID: 0}
+  muzzleTransform: {fileID: 2067127520611496904}
+  jetRigidbody: {fileID: 3925576998641023560}
+  damageReceiver: {fileID: 8327192972515345122}
+--- !u!114 &1827329312378860300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8699298009199230144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc8a3532f5985f847ba8f7d20cf5b8f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.RadarTarget
+  radarCrossSection: 1
+  sourceRigidbody: {fileID: 0}
+  damageReceiver: {fileID: 0}
+--- !u!114 &6584875601462252201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8699298009199230144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 817deb2f028aa0e458831a26888aa9d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.HeatSource
+  heatValue: 115
+  isFlare: 0
+  sourceRigidbody: {fileID: 3925576998641023560}
+  damageReceiver: {fileID: 8327192972515345122}
 --- !u!1 &8795828026835412441
 GameObject:
   m_ObjectHideFlags: 0

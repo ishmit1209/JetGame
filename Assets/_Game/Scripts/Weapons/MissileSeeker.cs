@@ -205,9 +205,16 @@ namespace JetCombat.Weapons
             return HasClearTerrainLos(origin, src.WorldPosition, src.transform.root);
         }
 
+        private float emptyCandidateLogTime;
+
         private HeatSource FindAutoTarget()
         {
             var sources = HeatSource.ActiveSources;
+            if (sources.Count == 0 && Time.time >= emptyCandidateLogTime)
+            {
+                emptyCandidateLogTime = Time.time + 3f;
+                Debug.LogWarning("[MissileSeeker] HeatSource.ActiveSources is empty (no heat lock candidates).");
+            }
             float maxRangeSq = missileData.seekerMaxRange * missileData.seekerMaxRange;
             float autoConeDeg = missileData.autoLockConeHalfAngleDeg;
             float minHeat = missileData.minLockHeat;

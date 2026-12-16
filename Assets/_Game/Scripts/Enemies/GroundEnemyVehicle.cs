@@ -57,6 +57,7 @@ namespace JetCombat.Enemies
         private struct WeaponSlotRuntime
         {
             public float cooldownTimer;
+            public float lockTimer;
             public int ammoRemaining;
             public float reloadTimer;
             public Transform launchPoint;
@@ -570,6 +571,7 @@ namespace JetCombat.Enemies
             float effectiveRange = slot.range + (RadarPlayerDetected ? data.radarLockRangeBonus * 0.5f : 0f);
             if (player == null || !IsInRangeAndVisible(effectiveRange))
             {
+                st.lockTimer = 0f;
                 lastChoseToFire = false;
                 return;
             }
@@ -586,9 +588,20 @@ namespace JetCombat.Enemies
             st.cooldownTimer -= Time.deltaTime;
             if (st.cooldownTimer > 0f)
             {
+                st.lockTimer = 0f;
                 lastChoseToFire = false;
                 return;
             }
+
+            // 2.5 s lock acquisition before launch
+            st.lockTimer += Time.deltaTime;
+            if (st.lockTimer < 2.5f)
+            {
+                lastChoseToFire = false;
+                lastDebugReason = $"Locking {slot.weaponType} ({st.lockTimer:F1}s/2.5s)";
+                return;
+            }
+            st.lockTimer = 0f;
 
             // Heat missile lock probability scales with player heat signature (afterburner boosts, flares reduce)
             if (slot.weaponType == GroundEnemyWeaponType.HeatMissile)
@@ -688,12 +701,13 @@ namespace JetCombat.Enemies
             missileCursor = (missileCursor + 1) % missilePool.Length;
             Transform spawn = spawnOverride != null ? spawnOverride : (missilePoint != null ? missilePoint : transform);
             Vector3 dir = (aimPoint - spawn.position).normalized;
-            Vector3 spawnPos = spawn.position + dir * 2.5f;
+            Vector3 spawnPos = spawn.position + dir * 3.5f + Vector3.up * 0.5f;
             p.gameObject.SetActive(true);
             p.SetMeshVisible(true);
             p.SetTrailLocalOffset(new Vector3(0f, 0f, -0.9f * Mathf.Max(0.5f, data.enemyMissileVisualScale)));
             p.SetOverrideExplosionEnergy(data.enemyMissileDamageEnergy * GraphicsSettingsManager.EnemyDamageMultiplier);
             p.LaunchFromAi(spawnPos, Quaternion.LookRotation(dir), Vector3.zero, ownColliders, missile, playerHeat, playerRadar, name);
+            Debug.Log($"[EnemyMissileLaunch] {name} launched {missile.name} at {player.name} (dist={Vector3.Distance(spawnPos, player.position):F0}m)");
         }
 
         private void UpdatePatrol()
@@ -795,6 +809,13 @@ namespace JetCombat.Enemies
                 explosionInstance.transform.position = transform.position + Vector3.up;
                 explosionInstance.SetActive(true);
             }
+
+            // Chain-explosion splash damage to nearby vehicles/targets (fuel/tanks explode stronger)
+            string lowerName = name.ToLowerInvariant();
+            bool isFuelOrTank = lowerName.Contains("fuel") || lowerName.Contains("tank");
+            float splashRadius = isFuelOrTank ? Mathf.Max(22f, data.vehicleExplosionRadius * 1.4f) : Mathf.Max(15f, data.vehicleExplosionRadius);
+            float splashDamage = isFuelOrTank ? 220f : 120f;
+            SplashDamageUtility.ApplySplash(transform.position + Vector3.up * 1.0f, splashRadius, splashDamage, splashRadius * 0.35f, gameObject, "vehicle explosion", name);
             if (VFXPoolManager.Instance == null || !VFXPoolManager.Instance.IsLowQuality)
             {
                 TossWreckParts();

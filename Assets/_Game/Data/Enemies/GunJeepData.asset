@@ -50,7 +50,7 @@ MonoBehaviour:
   samMissileMode: 1
   cannonData: {fileID: 11400000, guid: a88b3b347bf4dc24ba7fa194445bd740, type: 2}
   heatMissile: {fileID: 11400000, guid: 3e32e8aa09fc2fb4d99e0d746377d3e1, type: 2}
-  radarMissile: {fileID: 0}
+  radarMissile: {fileID: 11400000, guid: 58df584d13606fa45b50306d99fbff00, type: 2}
   weapons:
   - weaponType: 0
     range: 2500

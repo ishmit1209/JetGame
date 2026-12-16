@@ -951,35 +951,15 @@ namespace JetCombat.Weapons
                 ? radius * (loadoutData != null ? loadoutData.bombInnerKillRadiusFraction : 0.4f)
                 : 0f;
 
-            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, radius, overlapHits, ~0, QueryTriggerInteraction.Ignore);
-            hitReceivers.Clear();
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                Collider col = overlapHits[i];
-                if (col == null || col == ownCollider) continue;
-
-                var target = col.GetComponentInParent<GroundTarget>();
-                if (target != null)
-                {
-                    float dist = Vector3.Distance(transform.position, col.ClosestPoint(transform.position));
-                    float applied = dist <= innerKillRadius
-                        ? Mathf.Max(energy, target.Health + 10f)
-                        : energy * Mathf.Clamp01(1f - dist / Mathf.Max(radius, 0.1f));
-                    target.ApplyDamage(applied);
-                    continue;
-                }
-
-                var hb = col.GetComponent<JetPartHitbox>();
-                if (hb != null && hb.Receiver != null && !hitReceivers.Contains(hb.Receiver))
-                {
-                    hitReceivers.Add(hb.Receiver);
-                    Vector3 pt = col.ClosestPoint(transform.position);
-                    float dist = Vector3.Distance(transform.position, pt);
-                    float falloff = Mathf.Clamp01(1f - dist / Mathf.Max(radius, 0.1f));
-                    hb.Receiver.ApplyHitDamage(hb.PartType, pt, energy * falloff, radius * 0.6f, damageSourceReason, damageSourceObject);
-                }
-            }
+            float splashRadius = Mathf.Max(radius, isBomb ? 25f : 12f);
+            SplashDamageUtility.ApplySplash(
+                transform.position,
+                splashRadius,
+                energy,
+                innerKillRadius,
+                gameObject,
+                damageSourceReason,
+                damageSourceObject);
 
             if (cameraController != null)
             {
