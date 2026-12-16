@@ -46,6 +46,11 @@ namespace JetCombat.Missions
         private CannonController playerCannon;
         private Vector3 playerSpawnPos;
         private Quaternion playerSpawnRot = Quaternion.identity;
+        private Transform landingThreshold;
+        public Transform LandingThreshold => landingThreshold;
+        public bool IsNearLandingThreshold(float maxDistanceMeters = 250f) =>
+            landingThreshold != null && playerJet != null &&
+            Vector3.Distance(playerJet.transform.position, landingThreshold.position) <= maxDistanceMeters;
 
         private TargetDrone[] sceneDrones = System.Array.Empty<TargetDrone>();
         private DamageReceiver[] droneDamage = System.Array.Empty<DamageReceiver>();
@@ -152,11 +157,41 @@ namespace JetCombat.Missions
 
             if (playerJet != null)
             {
-                playerSpawnPos = playerJet.transform.position;
-                playerSpawnRot = playerJet.transform.rotation;
                 playerDamage = playerJet.GetComponent<DamageReceiver>();
                 playerRb = playerJet.GetComponent<Rigidbody>();
                 playerCannon = playerJet.GetComponent<CannonController>();
+
+                GameObject airbase = GameObject.Find("Airbase_Main");
+                if (airbase != null)
+                {
+                    Transform spawnPlayer = airbase.transform.Find("Spawn_NearBase");
+                    if (spawnPlayer == null) spawnPlayer = airbase.transform.Find("Spawn_Player");
+                    if (spawnPlayer != null)
+                    {
+                        Vector3 spawnPos = spawnPlayer.position;
+                        spawnPos.y = Mathf.Max(spawnPos.y, -0.02f) + 0.90f;
+                        Quaternion spawnRot = spawnPlayer.rotation;
+                        playerJet.transform.SetPositionAndRotation(spawnPos, spawnRot);
+                        if (playerRb != null)
+                        {
+                            playerRb.position = spawnPos;
+                            playerRb.rotation = spawnRot;
+                            playerRb.linearVelocity = Vector3.zero;
+                            playerRb.angularVelocity = Vector3.zero;
+                        }
+                    }
+
+                    landingThreshold = airbase.transform.Find("Landing_Threshold");
+                    Transform zoneService = airbase.transform.Find("Zone_Service");
+                    if (zoneService != null)
+                    {
+                        ServiceZone sz = FindAnyObjectByType<ServiceZone>();
+                        if (sz != null) sz.transform.position = zoneService.position;
+                    }
+                }
+
+                playerSpawnPos = playerJet.transform.position;
+                playerSpawnRot = playerJet.transform.rotation;
             }
 
             sceneDrones = FindObjectsByType<TargetDrone>();
