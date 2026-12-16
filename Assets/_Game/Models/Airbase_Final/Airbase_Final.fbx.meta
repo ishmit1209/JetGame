@@ -3,9 +3,274 @@ guid: bcdf62aeec875454780eb76dd04993c5
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: A Yellow.002
+    second: {fileID: 2100000, guid: 9eb4106d99b569f47bb1d9e151fd471c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: A gray.002
+    second: {fileID: 2100000, guid: 0f11d59eaf0dc0247a924e99f188c001, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Black Rubber Worn.002
+    second: {fileID: 2100000, guid: 1f9a03420fea3b045a32d635e22748d9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Blistred Paint.002
+    second: {fileID: 2100000, guid: 9c1887e20a3d5f349b7b6f473a4de7ef, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Blue concrete.001
+    second: {fileID: 2100000, guid: 59e2aabc4d69a8845893c2eb2662a547, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brick Wall.001
+    second: {fileID: 2100000, guid: 8faf2320a120d9f478a9e92c6c861128, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Car Paint.001
+    second: {fileID: 2100000, guid: fc43826765f1c1e418c49ad8d51785f1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Chrom.006
+    second: {fileID: 2100000, guid: 73f6afc4286740e49bd5395529db4297, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Concrete Pavement.002
+    second: {fileID: 2100000, guid: 3c2e64f994ab49043945c91492b71cb5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Concrete used.001
+    second: {fileID: 2100000, guid: eac4441a34b56644d84a6630d14cbf2d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Concrete.003
+    second: {fileID: 2100000, guid: 611527fea0d07d8408b8df30ed0379d7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Crystal Glass.002
+    second: {fileID: 2100000, guid: 5959f2f55783b214186663240edf2186, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cycles Weatherd Green Smart Mat.001
+    second: {fileID: 2100000, guid: c7c6d80ee0758e34db7b073635c9f735, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cycles Worn Red Metal Smart Mat.001
+    second: {fileID: 2100000, guid: d2238930ca7274e43a5668dd6a6b2ab4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DOOR_Global_V1.001
+    second: {fileID: 2100000, guid: c16179f63ddb39446a02d54ec1bea408, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flaps and pylons.001
+    second: {fileID: 2100000, guid: a7ff3883b30b40641a1ab6edc0141594, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Grey painted damaged metal.001
+    second: {fileID: 2100000, guid: a029d509e58c5884fbdb35e79d715b24, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MUR DOOR DETAIL INTERIEUR_V1.001
+    second: {fileID: 2100000, guid: ed96af57afe469546aa6c79b992df68b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Asphalt_Road
+    second: {fileID: 2100000, guid: b6a03360897dad948a63f2afc6454334, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Asphalt_Runway
+    second: {fileID: 2100000, guid: 35f2f74bea292474384b0455b224dc03, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Concrete_Flat
+    second: {fileID: 2100000, guid: 405fec89c1c0b904687763a8b1519252, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Sand_Ground
+    second: {fileID: 2100000, guid: 2236d3bb3eb2b624fbf5caf3465b7d3b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.004
+    second: {fileID: 2100000, guid: 54630495ae275424ca3593ce9a558021, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metal.004
+    second: {fileID: 2100000, guid: 3a5617d83b4acf5499c8182fb06bf04f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Military Steel Painted Metal.001
+    second: {fileID: 2100000, guid: 2c33442791b88c44f95766be96e6cad9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Old Red painted Metal.001
+    second: {fileID: 2100000, guid: 2116622047033ca44bb167997863b7f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Painted old metal.001
+    second: {fileID: 2100000, guid: ff644ffcbd0bcd04aadcf7a06ccb7839, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Red Leather.002
+    second: {fileID: 2100000, guid: 2b7a83c4f1c840748b04d6c4b4060c90, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Red Leather.003
+    second: {fileID: 2100000, guid: 5dbf3caa2e1fa3c4eac859976de80ed8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Red painted damaged metal.001
+    second: {fileID: 2100000, guid: 5e66960995316874b91acc7d3108a423, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SHELTER_EXTERIEUR_V1_GRASS.001
+    second: {fileID: 2100000, guid: 67c4592f406cad1438adccfcafb3d459, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SOL MURET HOUSE PLAK_V1.001
+    second: {fileID: 2100000, guid: 957a53001e500994799042b3fca0f087, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Scratched Tinted Metal.001
+    second: {fileID: 2100000, guid: 4ee5de9922ec4d94d80e849e29c46e0c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shelter_INTERIEUR_V1.001
+    second: {fileID: 2100000, guid: 45f5d9994c6382846b882062831526e9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Smooth Concrete.002
+    second: {fileID: 2100000, guid: 78ff4dfdd48bb2246bec37134c86bc5f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: White leather.001
+    second: {fileID: 2100000, guid: e4470daed3b3b4441ad8dfcb3b8e34f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: White painted damaged metal.001
+    second: {fileID: 2100000, guid: 4f1463448be22004ea35482d71440b86, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: concrete1.001
+    second: {fileID: 2100000, guid: 189047add1683ff439ae1dca58d15f29, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cream.001
+    second: {fileID: 2100000, guid: 66fc3de296e142f4e9d83b6324927a87, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: gray.002
+    second: {fileID: 2100000, guid: 8acfa1603c2247645a559a55b5e83681, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: gray.003
+    second: {fileID: 2100000, guid: 1faf2f9b75c339b419a09233c957fbc6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: leafs.001
+    second: {fileID: 2100000, guid: 3facfc1f99244cd4ab999b777ca1c134, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: light_grass.002
+    second: {fileID: 2100000, guid: 6c4a59e4942e15847a24cc9a2769e73c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: mat15.001
+    second: {fileID: 2100000, guid: 91711dbc775f3864886846ea79a27a7c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: mat16.001
+    second: {fileID: 2100000, guid: b3e18e56908d64b428c09627787678d4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: mat18.001
+    second: {fileID: 2100000, guid: 6268aa8fbf6bf734fa479777ef6ace8e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: mat2.001
+    second: {fileID: 2100000, guid: c41c1ad341c74834abd3a1f0ef393cf3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: mat24.001
+    second: {fileID: 2100000, guid: d2222900fdeb6884ba8f0f3810d91292, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: mat4.001
+    second: {fileID: 2100000, guid: da044a5c827fb2c40a33a79ccbed78a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: tree.002
+    second: {fileID: 2100000, guid: f2a53d820bc2afd49bdb6af95f64d2ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wh1.002
+    second: {fileID: 2100000, guid: bcdd05226388c8c4bbca686e610e02bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wh2.002
+    second: {fileID: 2100000, guid: e191f76d276486143b566ce9502c8858, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wh3.002
+    second: {fileID: 2100000, guid: f24323774550aa64c991233e78f431bb, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 0
     materialName: 0
     materialSearch: 1
     materialLocation: 1
