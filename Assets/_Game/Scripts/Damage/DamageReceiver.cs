@@ -20,6 +20,9 @@ namespace JetCombat.Damage
         private readonly Vector3[] pendingPartHitNormal = new Vector3[(int)JetPartType.Count];
         private Rigidbody rb;
         private FlightController flightController;
+        private float spawnGraceUntilTime;
+
+        public void SetSpawnGrace(float seconds) => spawnGraceUntilTime = Time.time + seconds;
         private string lastCollisionObject = "None";
         private string lastDamageReason = "other";
         private float lastCollisionSpeed;
@@ -176,7 +179,7 @@ namespace JetCombat.Damage
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (damageData == null || IsDestroyed) return;
+            if (damageData == null || IsDestroyed || Time.time < spawnGraceUntilTime) return;
 
             float relSpeed = collision.relativeVelocity.magnitude;
             if (relSpeed < damageData.minDamageImpactSpeed) return;
@@ -381,6 +384,7 @@ namespace JetCombat.Damage
         private void TriggerDestruction(JetDestructionCause cause)
         {
             if (IsDestroyed || cause == JetDestructionCause.None) return;
+            if (Time.time < spawnGraceUntilTime && cause != JetDestructionCause.PilotLost) return;
             float spd = rb != null && !rb.isKinematic ? rb.linearVelocity.magnitude : lastCollisionSpeed;
             Debug.LogError(
                 $"[JetDestroyed] reason={lastDamageReason} ({cause}), obj={lastCollisionObject}, speed={spd:0.0}, " +

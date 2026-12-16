@@ -34,11 +34,11 @@ namespace JetCombat.Weapons
         [SerializeField, Min(200f)] private float closePursuitRange = 1000f;
 
         [Header("Flight & Energy")]
-        [SerializeField, Min(80f)] private float patrolSpeed = 165f;
-        [SerializeField, Min(100f)] private float combatSpeed = 240f;
-        [SerializeField, Min(80f)] private float minSafeSpeed = 120f;
-        [SerializeField, Min(150f)] private float minAltitudeAgl = 200f;
-        [SerializeField, Min(200f)] private float terrainLookahead = 600f;
+        [SerializeField, Min(80f)] private float patrolSpeed = 250f;
+        [SerializeField, Min(100f)] private float combatSpeed = 260f;
+        [SerializeField, Min(80f)] private float minSafeSpeed = 140f;
+        [SerializeField, Min(150f)] private float minAltitudeAgl = 500f;
+        [SerializeField, Min(200f)] private float terrainLookahead = 700f;
         [SerializeField, Range(0.2f, 1f)] private float skill = 0.8f;
         [SerializeField, Range(0.1f, 1.5f)] private float reactionDelay = 0.45f;
 
@@ -88,8 +88,13 @@ namespace JetCombat.Weapons
 
             spawnPos = transform.position;
             spawnRot = transform.rotation;
-            patrolCenter = new Vector3(spawnPos.x, Mathf.Max(spawnPos.y, 450f), spawnPos.z);
+            patrolCenter = new Vector3(spawnPos.x, Mathf.Clamp(spawnPos.y, 1500f, 2500f), spawnPos.z);
             patrolAngle = (formationSlotIndex * 0.4f) % (Mathf.PI * 2f);
+
+            if (gameObject.layer != 0)
+            {
+                Physics.IgnoreLayerCollision(gameObject.layer, gameObject.layer, true);
+            }
 
             skill = Random.Range(0.68f, 0.94f);
             reactionDelay = Random.Range(0.30f, 0.65f);
@@ -127,17 +132,22 @@ namespace JetCombat.Weapons
             state = AiJetState.Patrol;
             pendingState = AiJetState.Patrol;
             reactionTimer = 0f;
+            if (damage != null)
+            {
+                damage.SetSpawnGrace(5f);
+            }
             if (flight != null) flight.SetGear(false);
             if (rb != null && !rb.isKinematic)
             {
                 rb.linearVelocity = transform.forward * patrolSpeed;
                 rb.angularVelocity = Vector3.zero;
             }
-            smoothedInput = new FlightControlInput { HasAbsoluteThrottle = true, AbsoluteThrottle = 0.65f, Afterburner = false };
+            smoothedInput = new FlightControlInput { HasAbsoluteThrottle = true, AbsoluteThrottle = 0.80f, Afterburner = false };
             if (flight != null) flight.SetControlInput(smoothedInput);
             if (combat != null) combat.SetPilotWeaponsAllowed(false);
 
-            Debug.Log($"[AiJetSpawn] {name} state={state} speed={patrolSpeed:F0}m/s alt={transform.position.y:F0}m");
+            float health = damage != null ? damage.GetCondition(JetPartType.Fuselage) : 1f;
+            Debug.Log($"[AiJetSpawn] {name} alt={transform.position.y:F0}m speed={patrolSpeed:F0}m/s state={state} health={health:F2}");
         }
 
         public void HandleReset()
@@ -413,8 +423,8 @@ namespace JetCombat.Weapons
             float levelRoll = Mathf.Clamp(-currentBank / 45f, -1f, 1f);
             float desiredRoll = Mathf.Abs(localDir.x) > 0.08f ? bankCmd : levelRoll * 0.6f;
 
-            // Pitch up toward local +Y (note FlightController positive pitch = nose up or down depending on JetData; localDir.y > 0 means target is above nose)
-            float desiredPitch = Mathf.Clamp(localDir.y * 2.2f, -1f, 1f);
+            // In FlightController, negative Pitch = nose UP, positive Pitch = nose DOWN
+            float desiredPitch = Mathf.Clamp(-localDir.y * 2.4f, -1f, 1f);
             // Respect ~7 G limit
             if (Mathf.Abs(flight.GForce) > 6.8f)
             {
