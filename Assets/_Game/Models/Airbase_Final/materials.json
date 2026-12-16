@@ -1,0 +1,1106 @@
+{
+ "Concrete Pavement.002": {
+  "color": "Concrete034_1K-JPG_Color.jpg",
+  "normal": "Concrete034_1K-JPG_NormalGL.jpg",
+  "rough": "Concrete034_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Metal.004": {
+  "color": null,
+  "normal": "Metal038_1K-JPG_NormalGL.jpg",
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Blue concrete.001": {
+  "color": "Concrete031_1K-JPG_Color.jpg",
+  "normal": null,
+  "rough": "Concrete031_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "mat16.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.145,
+   0.145,
+   0.145,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "mat18.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "mat4.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.733,
+   0.722,
+   0.722,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "mat15.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.561,
+   0.561,
+   0.561,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Crystal Glass.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.499,
+   0.798,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Smooth Concrete.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.303,
+   0.303,
+   0.303,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.727,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "wh1.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "wh2.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "wh3.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.62,
+   0.808,
+   0.765,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "cream.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.898,
+   0.91,
+   0.824,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "mat2.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.569,
+   0.635,
+   0.671,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "mat24.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "roughness": 0.776,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "light_grass.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.914,
+   0.902,
+   0.788,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.776,
+  "alpha": 0.74,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "Material.004": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.141,
+  "roughness": 0.553,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "tree.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.17,
+   0.128,
+   0.062,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "concrete1.001": {
+  "color": "concrete1.001_Color_tinted.png",
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "gray.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.141,
+   0.131,
+   0.119,
+   1.0
+  ],
+  "metallic": 0.427,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "DOOR_Global_V1.001": {
+  "color": "DOOR_Global_V1.001_Color_tinted.png",
+  "normal": "PaintedMetal007_1K-JPG_NormalGL.jpg",
+  "rough": "PaintedMetal007_1K-JPG_Roughness.jpg",
+  "metal": "PaintedMetal007_1K-JPG_Metalness.jpg",
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Concrete used.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Red Leather.003": {
+  "color": "Leather011_1K-JPG_Color.jpg",
+  "normal": "Leather011_1K-JPG_NormalGL.jpg",
+  "rough": "Leather011_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "MUR DOOR DETAIL INTERIEUR_V1.001": {
+  "color": "Concrete031_1K-JPG_Color.jpg",
+  "normal": "Concrete031_1K-JPG_NormalGL.jpg",
+  "rough": "Concrete031_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Shelter_INTERIEUR_V1.001": {
+  "color": "Concrete031_1K-JPG_Color.jpg",
+  "normal": "Concrete031_1K-JPG_NormalGL.jpg",
+  "rough": "Concrete031_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "SHELTER_EXTERIEUR_V1_GRASS.001": {
+  "color": "Concrete031_1K-JPG_Color.jpg",
+  "normal": "Concrete031_1K-JPG_NormalGL.jpg",
+  "rough": "Concrete031_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "SOL MURET HOUSE PLAK_V1.001": {
+  "color": "Concrete025_1K-JPG_Color.jpg",
+  "normal": "Concrete025_1K-JPG_NormalGL.jpg",
+  "rough": "Concrete025_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "leafs.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.014,
+   0.128,
+   0.03,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "A gray.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.801,
+   0.801,
+   0.801,
+   1.0
+  ],
+  "metallic": 0.645,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "gray.003": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.323,
+   0.3,
+   0.271,
+   1.0
+  ],
+  "metallic": 0.427,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Car Paint.001": {
+  "color": "Car_Paint.001_Color_tinted.png",
+  "normal": null,
+  "rough": "PaintedMetal007_1K-JPG_Roughness.jpg",
+  "metal": "PaintedMetal007_1K-JPG_Metalness.jpg",
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Blistred Paint.002": {
+  "color": null,
+  "normal": null,
+  "rough": "PaintedMetal012_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Brick Wall.001": {
+  "color": "Bricks075A_1K-JPG_Color.jpg",
+  "normal": "Bricks075A_1K-JPG_NormalGL.jpg",
+  "rough": "Bricks075A_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.25,
+  "alpha": 1.0,
+  "tiling": [
+   0.7,
+   0.7
+  ],
+  "emission": null
+ },
+ "Brick wall.001": {
+  "color": null,
+  "normal": "Bricks075A_1K-JPG_NormalGL.jpg",
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Red painted damaged metal.001": {
+  "color": "Red_painted_damaged_metal.001_Color_tinted.png",
+  "normal": "metal_normal_opengl.jpg",
+  "rough": null,
+  "metal": "metal_metallic.jpg",
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Concrete.003": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "White leather.001": {
+  "color": "Leather011_1K-JPG_Color.jpg",
+  "normal": "Leather011_1K-JPG_NormalGL.jpg",
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Chrom.006": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.528,
+   0.528,
+   0.528,
+   1.0
+  ],
+  "metallic": 0.914,
+  "roughness": 0.086,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Red Leather.002": {
+  "color": "Leather011_1K-JPG_Color.jpg",
+  "normal": "Leather011_1K-JPG_NormalGL.jpg",
+  "rough": "Leather011_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Cycles Weatherd Green Smart Mat.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Painted old metal.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": "PaintedMetal012_1K-JPG_Metalness.jpg",
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Gray.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.235,
+   0.235,
+   0.235,
+   1.0
+  ],
+  "metallic": 0.145,
+  "roughness": 0.523,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "M_Asphalt_Runway": {
+  "color": "M_Asphalt_Runway_Color_tinted.png",
+  "normal": "Asphalt012_1K-JPG_NormalGL.jpg",
+  "rough": "Asphalt012_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Grey painted damaged metal.001": {
+  "color": "Grey_painted_damaged_metal.001_Color_tinted.png",
+  "normal": "metal_normal_opengl.jpg",
+  "rough": null,
+  "metal": "metal_metallic.jpg",
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "M_Concrete_Flat": {
+  "color": "Concrete034_1K-JPG_Color.jpg",
+  "normal": "Concrete034_1K-JPG_NormalGL.jpg",
+  "rough": "Concrete034_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "White painted damaged metal.001": {
+  "color": "White_painted_damaged_metal.001_Color_tinted.png",
+  "normal": "metal_normal_opengl.jpg",
+  "rough": null,
+  "metal": "metal_metallic.jpg",
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Old Red painted Metal.001": {
+  "color": "Old_Red_painted_Metal.001_Color_tinted.png",
+  "normal": "PaintedMetal012_1K-JPG_NormalGL.jpg",
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Flaps and pylons.001": {
+  "color": "Flaps_and_pylon.png",
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "M_Asphalt_Road": {
+  "color": "Asphalt004_1K-JPG_Color.jpg",
+  "normal": "Asphalt004_1K-JPG_NormalGL.jpg",
+  "rough": "Asphalt004_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Military Steel Painted Metal.001": {
+  "color": "Military_Steel_Painted_Metal.001_Color_tinted.png",
+  "normal": "PaintedMetal012_1K-JPG_NormalGL.jpg",
+  "rough": "PaintedMetal012_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "A Yellow.002": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.607,
+   0.431,
+   0.031,
+   1.0
+  ],
+  "metallic": 0.518,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Scratched Tinted Metal.001": {
+  "color": "Metal046A_1K-JPG_Metalness.jpg",
+  "normal": "Metal046A_1K-JPG_NormalGL.jpg",
+  "rough": "Metal046A_1K-JPG_Roughness.jpg",
+  "metal": "Metal046A_1K-JPG_Metalness.jpg",
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Black Rubber Worn.002": {
+  "color": "Rubber004_1K-JPG_Color.jpg",
+  "normal": "Rubber004_1K-JPG_NormalGL.jpg",
+  "rough": "Rubber004_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "Cycles Worn Red Metal Smart Mat.001": {
+  "color": null,
+  "normal": null,
+  "rough": null,
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ },
+ "M_Sand_Ground": {
+  "color": "Gravel023_1K-JPG_Color.jpg",
+  "normal": "Gravel023_1K-JPG_NormalGL.jpg",
+  "rough": "Gravel023_1K-JPG_Roughness.jpg",
+  "metal": null,
+  "base": [
+   0.8,
+   0.8,
+   0.8,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "tiling": [
+   1,
+   1
+  ],
+  "emission": null
+ }
+}
