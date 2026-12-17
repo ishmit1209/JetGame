@@ -29,11 +29,12 @@ namespace JetCombat.Weapons
         [SerializeField] private CannonController cannon;
         [SerializeField] private DamageReceiver selfDamage;
         [SerializeField] private GroundTarget selfGroundTarget;
-        [SerializeField, Min(500f)] private float maxEngagementRange = 5000f;
+        [SerializeField, Min(500f)] private float maxEngagementRange = 10000f;
         [SerializeField, Min(0f)] private float missileMinRange = 1500f;
         [SerializeField, Min(200f)] private float cannonMaxRange = 800f;
         [SerializeField, Range(5f, 45f)] private float cannonConeHalfAngleDeg = 8f;
         [SerializeField, Min(1f)] private float missileCooldown = 10f;
+        [SerializeField, Min(0)] private int maxMissileAmmo = 4;
 
         private bool pilotWeaponsAllowed = true;
         public void SetPilotWeaponsAllowed(bool allowed) => pilotWeaponsAllowed = allowed;
@@ -41,6 +42,7 @@ namespace JetCombat.Weapons
         private OrdnanceProjectile[] missilePool;
         private int poolCursor;
         private Collider[] ownColliders;
+        private int remainingMissileAmmo;
         private float missileCooldownTimer;
         private float aiLockProgress;
         private float aiOutOfLimitsTimer;
@@ -57,6 +59,9 @@ namespace JetCombat.Weapons
         public AiCombatRole Role => role;
         public bool HasLock => aiHasLock;
         public float LockProgress => aiLockProgress;
+        public int RemainingMissileAmmo => remainingMissileAmmo;
+        public int CannonAmmo => cannon != null ? cannon.Ammo : 0;
+        public string LockTargetLabel => aiHasLock && playerJet != null ? playerJet.name : (aiLockProgress > 0.05f ? $"Locking {aiLockProgress * 100f:0}%" : "None");
 
         private void Awake()
         {
@@ -66,8 +71,17 @@ namespace JetCombat.Weapons
             if (cannon != null) cannon.SetDamageSource("AI gun", name);
 
             ownColliders = GetComponentsInChildren<Collider>(true);
+            remainingMissileAmmo = maxMissileAmmo;
             missileCooldownTimer = 1.5f;
             BuildMissilePool();
+        }
+
+        public void ResetAmmo()
+        {
+            remainingMissileAmmo = maxMissileAmmo;
+            missileCooldownTimer = 1.5f;
+            if (cannon != null) cannon.ResetAmmo();
+            ResetAiLock();
         }
 
         private void OnDisable()
@@ -126,7 +140,7 @@ namespace JetCombat.Weapons
             var jets = FindObjectsByType<FlightController>();
             for (int i = 0; i < jets.Length; i++)
             {
-                if (jets[i] != null && jets[i].gameObject != gameObject && jets[i].GetComponent<AiJetPilot>() == null)
+                if (jets[i] != null && jets[i].gameObject != gameObject && jets[i].GetComponent<AiJetPilot>() == null && UnitTeam.AreHostile(this, jets[i]))
                 {
                     playerJet = jets[i];
                     playerRb = playerJet.GetComponent<Rigidbody>();
@@ -212,12 +226,13 @@ namespace JetCombat.Weapons
         {
             bool useRadar = role == AiCombatRole.RadarInterceptor || role == AiCombatRole.GroundSam;
             MissileData data = useRadar ? radarMissileData : heatMissileData;
-            if (data == null || missilePool == null) return;
+            if (data == null || missilePool == null || remainingMissileAmmo <= 0) return;
 
             missileCooldownTimer = Mathf.Max(0f, missileCooldownTimer - dt);
 
-            float maxRange = Mathf.Min(data.seekerMaxRange, maxEngagementRange);
-            float minRange = missileMinRange;
+            float roleMaxRange = useRadar ? 10000f : 5000f;
+            float maxRange = Mathf.Min(data.seekerMaxRange, Mathf.Min(maxEngagementRange, roleMaxRange));
+            float minRange = useRadar && role == AiCombatRole.RadarInterceptor ? 5000f : missileMinRange;
             float acquireCone = role == AiCombatRole.GroundSam ? 180f : data.seekerConeHalfAngleDeg;
             float holdCone = role == AiCombatRole.GroundSam ? 180f : data.maxTrackAngleDeg;
             bool clearLos = HasClearLos(origin, playerJet.transform.position);
@@ -252,7 +267,7 @@ namespace JetCombat.Weapons
             }
 
             float tRange = Mathf.Clamp01(dist / Mathf.Max(maxRange, 1f));
-            float lockTime = Mathf.Max(0.1f, Mathf.Lerp(data.autoMinLockTime, data.autoMaxLockTime, tRange));
+            float lockTime = Mathf.Clamp(Mathf.Lerp(data.autoMinLockTime, data.autoMaxLockTime, tRange), 2.0f, 3.0f);
             aiLockProgress = Mathf.Clamp01(aiLockProgress + dt / lockTime);
             if (aiLockProgress >= 1f)
             {
@@ -291,6 +306,7 @@ namespace JetCombat.Weapons
                 name);
             Debug.Log($"[AiJetLaunch] {name} launched {(useRadar ? "RADAR" : "HEAT")} missile (dist={toPlayer.magnitude:F0}m)");
 
+            remainingMissileAmmo = Mathf.Max(0, remainingMissileAmmo - 1);
             missileCooldownTimer = missileCooldown;
             ResetAiLock();
             Debug.Log($"AI fire: {(useRadar ? "radar" : "heat")} missile ({name})");

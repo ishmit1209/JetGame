@@ -669,7 +669,11 @@ namespace JetCombat.Enemies
 
             MissileData mData = slot.weaponType == GroundEnemyWeaponType.RadarMissile ? data.radarMissile : data.heatMissile;
             if (mData == null) mData = data.heatMissile != null ? data.heatMissile : data.radarMissile;
-            FireMissileFromPoint(leadPos, mData, st.launchPoint != null ? st.launchPoint : missilePoint);
+            Transform lp = st.launchPoint != null ? st.launchPoint : missilePoint;
+            FireMissileFromPoint(leadPos, mData, lp);
+            Vector3 launchSmokePos = lp != null ? lp.position : transform.position + Vector3.up * 2f;
+            Vector3 launchSmokeDir = (leadPos - launchSmokePos).sqrMagnitude > 0.01f ? (leadPos - launchSmokePos).normalized : transform.forward;
+            VFXPoolManager.PlayOneShot(VfxType.GunSmoke, launchSmokePos, Quaternion.LookRotation(-launchSmokeDir, Vector3.up), 1.5f);
 
             st.ammoRemaining--;
             if (st.ammoRemaining <= 0 && slot.reloadTime > 0f)
@@ -977,9 +981,16 @@ namespace JetCombat.Enemies
             Vector3 sp = cam.WorldToScreenPoint(transform.position + Vector3.up * 8f);
             if (sp.z <= 0f) return;
             float pY = player != null ? player.position.y : 0f;
+            TeamId team = UnitTeam.GetTeam(this);
+            string tgt = (lastLosClear && player != null) ? player.name : "None";
+            int mslAmmo = 0;
+            if (slotStates != null)
+            {
+                for (int i = 0; i < slotStates.Length; i++) mslAmmo += Mathf.Max(0, slotStates[i].ammoRemaining);
+            }
             GUI.color = lastLosClear ? Color.red : Color.cyan;
-            GUI.Label(new Rect(sp.x - 110f, Screen.height - sp.y - 20f, 320f, 22f),
-                $"{name}: enemyY={transform.position.y:F0}m playerY={pY:F0}m sees={lastLosClear}");
+            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 34f, 380f, 38f),
+                $"{name} [{team}] | {lastDebugReason} | Tgt: {tgt} | MSL:{mslAmmo}\nenemyY={transform.position.y:F0}m playerY={pY:F0}m sees={lastLosClear}");
         }
     }
 }

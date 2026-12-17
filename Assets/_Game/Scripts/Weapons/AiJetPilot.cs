@@ -52,6 +52,7 @@ namespace JetCombat.Weapons
         private DamageReceiver damage;
         private AiCombatController combat;
         private FlareDispenser flares;
+        private ChaffDispenser chaff;
         private HeatSource selfHeat;
         private RadarTarget selfRadar;
 
@@ -68,6 +69,13 @@ namespace JetCombat.Weapons
         private Vector3 currentTargetPoint;
         private FlightControlInput smoothedInput;
         private float flareCooldown;
+        private int flareBurstRemaining;
+        private float flareBurstTimer;
+        private float chaffCooldown;
+        private int chaffBurstRemaining;
+        private float chaffBurstTimer;
+        private bool inboundHeatDetected;
+        private bool inboundRadarDetected;
         private float evadeBreakSign = 1f;
         private Vector3 spawnPos;
         private Quaternion spawnRot;
@@ -83,6 +91,7 @@ namespace JetCombat.Weapons
             damage = GetComponent<DamageReceiver>();
             combat = GetComponent<AiCombatController>();
             flares = GetComponentInChildren<FlareDispenser>(true);
+            chaff = GetComponentInChildren<ChaffDispenser>(true);
             selfHeat = GetComponentInChildren<HeatSource>(true);
             selfRadar = GetComponentInChildren<RadarTarget>(true);
 
@@ -203,10 +212,14 @@ namespace JetCombat.Weapons
                 combat.SetPilotWeaponsAllowed(allowWeapons);
             }
 
-            if (state == AiJetState.Evade && flares != null && flareCooldown <= 0f)
+            if (state == AiJetState.Evade)
             {
-                flares.TryDeployFlare();
-                flareCooldown = 3.5f;
+                UpdateCountermeasures(Time.deltaTime);
+            }
+            else
+            {
+                flareBurstRemaining = 0;
+                chaffBurstRemaining = 0;
             }
 
             if (DebugDrawEnabled)
@@ -251,7 +264,7 @@ namespace JetCombat.Weapons
             }
 
             // 2. Evade inbound missile
-            if (HasInboundMissile()) return AiJetState.Evade;
+            if (HasInboundMissile(out inboundHeatDetected, out inboundRadarDetected)) return AiJetState.Evade;
 
             // 3. Only engage player in Destroy / Active Mission mode
             if (MissionManager.LiveState != MissionState.Active || playerTransform == null ||
@@ -283,22 +296,75 @@ namespace JetCombat.Weapons
             return AiJetState.Patrol;
         }
 
-        private bool HasInboundMissile()
+        private void UpdateCountermeasures(float dt)
         {
+            if (chaffCooldown > 0f) chaffCooldown -= dt;
+
+            if (inboundHeatDetected && flares != null && flares.FlaresRemaining > 0)
+            {
+                if (flareBurstRemaining <= 0 && flareCooldown <= 0f)
+                {
+                    flareBurstRemaining = Random.Range(2, 5);
+                    flareBurstTimer = 0f;
+                    flareCooldown = 3.5f;
+                }
+                if (flareBurstRemaining > 0)
+                {
+                    flareBurstTimer -= dt;
+                    if (flareBurstTimer <= 0f)
+                    {
+                        flares.TryDeployFlare();
+                        flareBurstRemaining--;
+                        flareBurstTimer = 0.3f;
+                    }
+                }
+            }
+
+            if (inboundRadarDetected && chaff != null && chaff.ChaffRemaining > 0)
+            {
+                if (chaffBurstRemaining <= 0 && chaffCooldown <= 0f)
+                {
+                    chaffBurstRemaining = Random.Range(2, 5);
+                    chaffBurstTimer = 0f;
+                    chaffCooldown = 4.0f;
+                }
+                if (chaffBurstRemaining > 0)
+                {
+                    chaffBurstTimer -= dt;
+                    if (chaffBurstTimer <= 0f)
+                    {
+                        chaff.TryDeployChaff();
+                        chaffBurstRemaining--;
+                        chaffBurstTimer = 0.3f;
+                    }
+                }
+            }
+        }
+
+        private bool HasInboundMissile(out bool inboundHeat, out bool inboundRadar)
+        {
+            inboundHeat = false;
+            inboundRadar = false;
             Vector3 pos = transform.position;
             for (int i = 0; i < OrdnanceProjectile.ActiveHeatMissiles.Count; i++)
             {
                 var m = OrdnanceProjectile.ActiveHeatMissiles[i];
                 if (m != null && m.LockedHeatTarget == selfHeat && (m.transform.position - pos).sqrMagnitude < 2500f * 2500f)
-                    return true;
+                {
+                    inboundHeat = true;
+                    break;
+                }
             }
             for (int i = 0; i < OrdnanceProjectile.ActiveRadarMissiles.Count; i++)
             {
                 var m = OrdnanceProjectile.ActiveRadarMissiles[i];
                 if (m != null && m.LockedRadarTarget == selfRadar && (m.transform.position - pos).sqrMagnitude < 3500f * 3500f)
-                    return true;
+                {
+                    inboundRadar = true;
+                    break;
+                }
             }
-            return false;
+            return inboundHeat || inboundRadar;
         }
 
         private Vector3 ComputeStateTargetPoint(float dt)
@@ -453,7 +519,7 @@ namespace JetCombat.Weapons
             var jets = FindObjectsByType<FlightController>();
             for (int i = 0; i < jets.Length; i++)
             {
-                if (jets[i] != null && jets[i].GetComponent<AiJetPilot>() == null)
+                if (jets[i] != null && jets[i].GetComponent<AiJetPilot>() == null && UnitTeam.AreHostile(this, jets[i]))
                 {
                     playerTransform = jets[i].transform;
                     playerRb = jets[i].GetComponent<Rigidbody>();
@@ -471,8 +537,15 @@ namespace JetCombat.Weapons
             Vector3 sp = cam.WorldToScreenPoint(transform.position + Vector3.up * 6f);
             if (sp.z <= 0f) return;
             float dist = playerTransform != null ? Vector3.Distance(transform.position, playerTransform.position) : 0f;
+            TeamId team = UnitTeam.GetTeam(this);
+            string tgt = combat != null ? combat.LockTargetLabel : "None";
+            int msl = combat != null ? combat.RemainingMissileAmmo : 0;
+            int gun = combat != null ? combat.CannonAmmo : 0;
+            int flr = flares != null ? flares.FlaresRemaining : 0;
+            int chf = chaff != null ? chaff.ChaffRemaining : 0;
             GUI.color = Color.yellow;
-            GUI.Label(new Rect(sp.x - 80f, Screen.height - sp.y - 20f, 220f, 22f), $"{name}: {state} ({dist:F0}m)");
+            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 32f, 380f, 36f),
+                $"{name} [{team}] | {state} | Tgt: {tgt} ({dist:F0}m)\nMSL:{msl} GUN:{gun} FLR:{flr} CHF:{chf}");
         }
     }
 }

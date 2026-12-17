@@ -228,7 +228,7 @@ namespace JetCombat.Weapons
             {
                 HeatSource src = sources[i];
                 if (src == null || src.IsFlare || src.HeatValue < minHeat || !src.gameObject.activeInHierarchy) continue;
-                if (src.transform.IsChildOf(transform)) continue;
+                if (src.transform.IsChildOf(transform) || !UnitTeam.AreHostile(this, src)) continue;
 
                 Vector3 toTarget = src.WorldPosition - origin;
                 float distSq = toTarget.sqrMagnitude;
@@ -266,7 +266,7 @@ namespace JetCombat.Weapons
             {
                 HeatSource src = sources[i];
                 if (src == null || src.IsFlare || src.HeatValue < minHeat || !src.gameObject.activeInHierarchy) continue;
-                if (src.transform.IsChildOf(transform)) continue;
+                if (src.transform.IsChildOf(transform) || !UnitTeam.AreHostile(this, src)) continue;
 
                 Vector3 targetPos = src.WorldPosition;
                 Vector3 toTarget = targetPos - rayOrig;

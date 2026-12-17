@@ -229,7 +229,7 @@ namespace JetCombat.Weapons
             {
                 RadarTarget tgt = targets[i];
                 if (tgt == null || !tgt.gameObject.activeInHierarchy) continue;
-                if (tgt.transform.IsChildOf(transform)) continue;
+                if (tgt.transform.IsChildOf(transform) || !UnitTeam.AreHostile(this, tgt)) continue;
 
                 Vector3 toT = tgt.WorldPosition - origin;
                 float distSq = toT.sqrMagnitude;
@@ -266,7 +266,7 @@ namespace JetCombat.Weapons
             {
                 RadarTarget tgt = targets[i];
                 if (tgt == null || !tgt.gameObject.activeInHierarchy) continue;
-                if (tgt.transform.IsChildOf(transform)) continue;
+                if (tgt.transform.IsChildOf(transform) || !UnitTeam.AreHostile(this, tgt)) continue;
 
                 Vector3 targetPos = tgt.WorldPosition;
                 Vector3 toT = targetPos - rayOrig;
