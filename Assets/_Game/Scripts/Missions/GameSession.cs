@@ -1,4 +1,5 @@
 using JetCombat.Flight;
+using UnityEngine;
 
 namespace JetCombat.Missions
 {
@@ -28,6 +29,9 @@ namespace JetCombat.Missions
         public static JetData SelectedJet;
         public static bool IsMultiplayer;
         public static MenuReturnSection PendingMenuSection = MenuReturnSection.Home;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlayStart() => ResetAll();
 
         public static void SetSinglePlayerLaunch(SinglePlayerModeType mode, MapData map, JetData jet)
         {

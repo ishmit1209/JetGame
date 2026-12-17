@@ -67,6 +67,7 @@ namespace JetCombat.UI
         private GameObject settingsControlsTab;
         private TMP_Text settingsEffectsText;
         private TMP_Text settingsDiffText;
+        private RdrSettingsPanel rdrSettingsPanel;
 
         private TMP_Text statusToastText;
         private float toastTimer;
@@ -104,6 +105,13 @@ namespace JetCombat.UI
             if (showcaseDirector == null) showcaseDirector = FindAnyObjectByType<ShowcaseLoopDirector>();
             EnsureEventSystem();
             EnsureAudioSource();
+            MenuButtonFeedback.SharedAudioSource = uiAudioSource;
+            if (menuConfig != null)
+            {
+                MenuButtonFeedback.SharedHoverClip = menuConfig.hoverClip;
+                MenuButtonFeedback.SharedClickClip = menuConfig.clickClip;
+                MenuButtonFeedback.SharedVolume = menuConfig.uiAudioVolume;
+            }
             BuildAllPanels();
 
             MainMenuScreen initial = MainMenuScreen.Home;
@@ -151,6 +159,7 @@ namespace JetCombat.UI
             {
                 if (Keyboard.current.escapeKey.wasPressedThisFrame)
                 {
+                    if (rdrSettingsPanel != null && rdrSettingsPanel.IsOpen) return;
                     HandleBackNavigation();
                     return;
                 }
@@ -251,8 +260,17 @@ namespace JetCombat.UI
             if (mapSelectPanel != null) mapSelectPanel.SetActive(screen == MainMenuScreen.MapSelect);
             if (jetHangarPanel != null) jetHangarPanel.SetActive(screen == MainMenuScreen.JetHangar);
             if (multiplayerPanel != null) multiplayerPanel.SetActive(screen == MainMenuScreen.Multiplayer);
-            if (settingsPanel != null) settingsPanel.SetActive(screen == MainMenuScreen.Settings);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
             if (donatePanel != null) donatePanel.SetActive(screen == MainMenuScreen.Donate);
+
+            if (screen == MainMenuScreen.Settings && rdrSettingsPanel != null)
+            {
+                if (!rdrSettingsPanel.IsOpen) rdrSettingsPanel.Open(() => ShowScreen(MainMenuScreen.Home));
+            }
+            else if (rdrSettingsPanel != null && rdrSettingsPanel.IsOpen)
+            {
+                rdrSettingsPanel.Close();
+            }
 
             if (showcaseDirector != null)
             {
@@ -343,6 +361,10 @@ namespace JetCombat.UI
             BuildMultiplayerPanel();
             BuildSettingsPanel();
             BuildDonatePanel();
+
+            rdrSettingsPanel = menuCanvas.gameObject.AddComponent<RdrSettingsPanel>();
+            rdrSettingsPanel.BuildIfNeeded(menuCanvas.transform);
+            MenuButtonFeedback.AttachToAllButtons(menuCanvas.transform);
 
             var toastGo = new GameObject("StatusToast");
             toastGo.transform.SetParent(menuCanvas.transform, false);

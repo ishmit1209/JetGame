@@ -568,6 +568,7 @@ namespace JetCombat.Missions
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                if (missionHUD != null && missionHUD.IsRdrSettingsOpen) return;
                 if (currentState == MissionState.ControllerSetup)
                 {
                     CloseControllerSetup();

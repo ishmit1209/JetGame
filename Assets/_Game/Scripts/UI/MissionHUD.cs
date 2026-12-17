@@ -27,6 +27,8 @@ namespace JetCombat.UI
         private GameObject failedPanel;
         private GameObject controllerSetupPanel;
         private ControllerSetupScreen controllerSetupScreen;
+        private RdrSettingsPanel rdrSettingsPanel;
+        public bool IsRdrSettingsOpen => rdrSettingsPanel != null && rdrSettingsPanel.IsOpen;
 
         private GameObject mainFirstBtn;
         private GameObject settingsFirstBtn;
@@ -147,7 +149,12 @@ namespace JetCombat.UI
             CreateMenuButton(pauseStack, "BtnRestart", "Restart", () => manager?.RetryMission());
             CreateMenuButton(pauseStack, "BtnMainMenu", "Main Menu", () => manager?.EnterMainMenu());
             CreateMenuButton(pauseStack, "BtnControllerSetup", "Controller Setup", () => manager?.OpenControllerSetup());
+            CreateMenuButton(pauseStack, "BtnSettingsPause", "Settings", OpenSettingsFromPause);
             CreateMenuButton(pauseStack, "BtnQuitPause", "Quit", () => manager?.QuitGame());
+
+            rdrSettingsPanel = menuCanvas.gameObject.AddComponent<RdrSettingsPanel>();
+            rdrSettingsPanel.BuildIfNeeded(menuCanvas.transform);
+            MenuButtonFeedback.AttachToAllButtons(menuCanvas.transform);
 
             // Full-screen controller mapping and calibration screen.
             controllerSetupPanel = CreateFullscreenPanel(menuCanvas.transform, "ControllerSetupPanel", new Color(0.025f, 0.045f, 0.075f, 0.97f));
@@ -187,6 +194,10 @@ namespace JetCombat.UI
             if (completePanel != null) completePanel.SetActive(st == MissionState.Complete);
             if (failedPanel != null) failedPanel.SetActive(st == MissionState.Failed);
             if (controllerSetupPanel != null) controllerSetupPanel.SetActive(st == MissionState.ControllerSetup);
+            if (st != MissionState.Paused && rdrSettingsPanel != null && rdrSettingsPanel.IsOpen)
+            {
+                rdrSettingsPanel.Close();
+            }
 
             if (st == MissionState.Complete && completeSummaryText != null)
             {
@@ -225,6 +236,23 @@ namespace JetCombat.UI
             }
 
             refreshTimer = 0f;
+        }
+
+        private void OpenSettingsFromPause()
+        {
+            if (rdrSettingsPanel == null) return;
+            if (pausePanel != null) pausePanel.SetActive(false);
+            rdrSettingsPanel.Open(
+                () =>
+                {
+                    if (pausePanel != null) pausePanel.SetActive(true);
+                    if (EventSystem.current != null && pauseFirstBtn != null) EventSystem.current.SetSelectedGameObject(pauseFirstBtn);
+                },
+                () =>
+                {
+                    if (rdrSettingsPanel != null) rdrSettingsPanel.Close();
+                    manager?.OpenControllerSetup();
+                });
         }
 
         private void LateUpdate()
