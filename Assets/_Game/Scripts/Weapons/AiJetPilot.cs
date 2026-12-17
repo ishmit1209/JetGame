@@ -39,8 +39,15 @@ namespace JetCombat.Weapons
         [SerializeField, Min(80f)] private float minSafeSpeed = 140f;
         [SerializeField, Min(150f)] private float minAltitudeAgl = 500f;
         [SerializeField, Min(200f)] private float terrainLookahead = 700f;
-        [SerializeField, Range(0.2f, 1f)] private float skill = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float skill = 0.5f;
         [SerializeField, Range(0.1f, 1.5f)] private float reactionDelay = 0.45f;
+
+        public float Skill => skill;
+        public void SetSkill(float newSkill)
+        {
+            skill = Mathf.Clamp01(newSkill);
+            if (combat != null) combat.SetSkill(skill);
+        }
 
         [Header("Patrol & Formation")]
         [SerializeField] private AiJetPilot formationLeader;
@@ -57,6 +64,7 @@ namespace JetCombat.Weapons
         private RadarTarget selfRadar;
 
         private Transform playerTransform;
+        private FlightController playerFlight;
         private Rigidbody playerRb;
         private DamageReceiver playerDamage;
 
@@ -76,6 +84,17 @@ namespace JetCombat.Weapons
         private float chaffBurstTimer;
         private bool inboundHeatDetected;
         private bool inboundRadarDetected;
+        private float missileNoticeTimer;
+        private bool missileNoticed;
+        private bool missileNoticeRolled;
+        private bool allowCountermeasureThisThreat;
+        private float hesitationTimer;
+        private float nextHesitationCheck;
+        private float targetFixation;
+        private float playerAirborneTimer;
+        private bool isExtendingAfterPass;
+        private Vector3 filteredTargetDir;
+        private bool hasFilteredDir;
         private float evadeBreakSign = 1f;
         private Vector3 spawnPos;
         private Quaternion spawnRot;
@@ -100,14 +119,23 @@ namespace JetCombat.Weapons
             patrolCenter = new Vector3(spawnPos.x, Mathf.Clamp(spawnPos.y, 1500f, 2500f), spawnPos.z);
             patrolAngle = (formationSlotIndex * 0.4f) % (Mathf.PI * 2f);
 
+            var ut = GetComponent<UnitTeam>();
+            if (ut == null) ut = gameObject.AddComponent<UnitTeam>();
+            ut.SetTeam(TeamId.Enemy);
+
             if (gameObject.layer != 0)
             {
+                foreach (Transform t in GetComponentsInChildren<Transform>(true))
+                {
+                    t.gameObject.layer = gameObject.layer;
+                }
                 Physics.IgnoreLayerCollision(gameObject.layer, gameObject.layer, true);
             }
 
-            skill = Random.Range(0.68f, 0.94f);
-            reactionDelay = Random.Range(0.30f, 0.65f);
+            skill = Mathf.Clamp01(skill);
+            reactionDelay = Mathf.Lerp(1.2f, 0.25f, skill);
             evadeBreakSign = (formationSlotIndex % 2 == 0) ? 1f : -1f;
+            if (combat != null) combat.SetSkill(skill);
         }
 
         private void OnEnable()
@@ -135,12 +163,39 @@ namespace JetCombat.Weapons
             InitializeFlightState();
         }
 
+        private static float SampleTerrainY(Vector3 worldPos)
+        {
+            return Terrain.activeTerrain != null
+                ? Terrain.activeTerrain.SampleHeight(worldPos) + Terrain.activeTerrain.transform.position.y
+                : 0f;
+        }
+
         private void InitializeFlightState()
         {
             initialized = true;
             state = AiJetState.Patrol;
             pendingState = AiJetState.Patrol;
             reactionTimer = 0f;
+            playerAirborneTimer = 0f;
+            isExtendingAfterPass = false;
+            ResolvePlayer();
+
+            if (MissionManager.LiveState == MissionState.Active && playerTransform != null)
+            {
+                float d = Vector3.Distance(transform.position, playerTransform.position);
+                if (d < 8000f)
+                {
+                    float ang = (formationSlotIndex * 35f + 40f) * Mathf.Deg2Rad;
+                    Vector3 offset = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 8400f;
+                    Vector3 newPos = playerTransform.position + offset;
+                    float ty = SampleTerrainY(newPos);
+                    newPos.y = ty + Random.Range(1500f, 2500f);
+                    Vector3 tangent = Vector3.Cross(Vector3.up, offset.normalized);
+                    transform.SetPositionAndRotation(newPos, Quaternion.LookRotation(tangent, Vector3.up));
+                    patrolCenter = new Vector3(newPos.x, Mathf.Max(newPos.y, ty + 1200f), newPos.z);
+                }
+            }
+
             if (damage != null)
             {
                 damage.SetSpawnGrace(5f);
@@ -242,15 +297,32 @@ namespace JetCombat.Weapons
             if (flight == null || rb == null || rb.isKinematic) return;
 
             float dt = Time.fixedDeltaTime;
-            currentTargetPoint = ComputeStateTargetPoint(dt);
-            currentTargetPoint = ApplyAvoidance(currentTargetPoint);
+            UpdateTargetFixation(dt);
+            Vector3 desiredPoint = ComputeStateTargetPoint(dt);
+            Vector3 finalPoint = BlendAvoidance(desiredPoint);
 
             bool wantAfterburner = (state == AiJetState.Intercept || state == AiJetState.Dogfight || state == AiJetState.Evade) &&
                                    flight.Speed < combatSpeed * 1.15f;
             float targetSpeed = (state == AiJetState.Patrol) ? patrolSpeed : combatSpeed;
             if (state == AiJetState.Disengage) targetSpeed = combatSpeed * 1.05f;
 
-            DriveFlightControls(currentTargetPoint, targetSpeed, wantAfterburner, dt);
+            DriveFlightControls(finalPoint, targetSpeed, wantAfterburner, dt);
+        }
+
+        private void UpdateTargetFixation(float dt)
+        {
+            if (state == AiJetState.Dogfight && playerTransform != null)
+            {
+                Vector3 toP = playerTransform.position - transform.position;
+                float dist = toP.magnitude;
+                float ang = dist > 1f ? Vector3.Angle(transform.forward, toP) : 180f;
+                if (dist <= 1800f && ang <= 30f)
+                {
+                    targetFixation = Mathf.MoveTowards(targetFixation, 1f, dt * 0.14f);
+                    return;
+                }
+            }
+            targetFixation = Mathf.MoveTowards(targetFixation, 0f, dt * 0.35f);
         }
 
         private AiJetState EvaluateDesiredState()
@@ -263,13 +335,55 @@ namespace JetCombat.Weapons
                 if (fus < 0.45f || eng < 0.40f) return AiJetState.Disengage;
             }
 
-            // 2. Evade inbound missile
-            if (HasInboundMissile(out inboundHeatDetected, out inboundRadarDetected)) return AiJetState.Evade;
-
-            // 3. Only engage player in Destroy / Active Mission mode
-            if (MissionManager.LiveState != MissionState.Active || playerTransform == null ||
-                (playerDamage != null && playerDamage.IsDestroyed))
+            // 2. Evade inbound missile (skill-based notice chance & reaction delay, degraded at low alt/energy)
+            bool rawThreat = HasInboundMissile(out inboundHeatDetected, out inboundRadarDetected);
+            if (rawThreat)
             {
+                float effectiveSkill = GetEffectiveSkill();
+                if (!missileNoticeRolled)
+                {
+                    missileNoticeRolled = true;
+                    float noticeChance = Mathf.Lerp(0.50f, 0.95f, effectiveSkill);
+                    missileNoticed = Random.value <= noticeChance;
+                    missileNoticeTimer = Mathf.Lerp(2.5f, 0.6f, effectiveSkill);
+                    float cmChance = Mathf.Lerp(0.30f, 0.85f, effectiveSkill);
+                    allowCountermeasureThisThreat = Random.value <= cmChance;
+                }
+                if (missileNoticed)
+                {
+                    missileNoticeTimer -= Time.deltaTime;
+                    if (missileNoticeTimer <= 0f) return AiJetState.Evade;
+                }
+            }
+            else
+            {
+                missileNoticeRolled = false;
+                missileNoticed = false;
+                allowCountermeasureThisThreat = false;
+            }
+
+            if (playerTransform != null && playerFlight != null && (playerDamage == null || !playerDamage.IsDestroyed))
+            {
+                float pAgl = playerTransform.position.y - SampleTerrainY(playerTransform.position);
+                if (!playerFlight.IsGrounded && pAgl > 80f)
+                {
+                    playerAirborneTimer += Time.deltaTime;
+                }
+                else
+                {
+                    playerAirborneTimer = 0f;
+                }
+            }
+            else
+            {
+                playerAirborneTimer = 0f;
+            }
+
+            // 3. Only engage player in Destroy / Active Mission mode after airborne > 80 m AGL for 5 s
+            if (MissionManager.LiveState != MissionState.Active || playerTransform == null ||
+                (playerDamage != null && playerDamage.IsDestroyed) || playerAirborneTimer < 5.0f)
+            {
+                isExtendingAfterPass = false;
                 return AiJetState.Patrol;
             }
 
@@ -296,9 +410,21 @@ namespace JetCombat.Weapons
             return AiJetState.Patrol;
         }
 
+        private float GetEffectiveSkill()
+        {
+            float s = skill;
+            if (flight != null)
+            {
+                if (flight.Speed < 170f) s *= 0.7f;
+                if (flight.Altitude < 400f) s *= 0.8f;
+            }
+            return Mathf.Clamp01(s);
+        }
+
         private void UpdateCountermeasures(float dt)
         {
             if (chaffCooldown > 0f) chaffCooldown -= dt;
+            if (!allowCountermeasureThisThreat) return;
 
             if (inboundHeatDetected && flares != null && flares.FlaresRemaining > 0)
             {
@@ -390,7 +516,18 @@ namespace JetCombat.Weapons
                     }
 
                     patrolAngle += (patrolSpeed / Mathf.Max(patrolRadius, 200f)) * dt * 0.45f;
-                    return patrolCenter + new Vector3(Mathf.Cos(patrolAngle) * patrolRadius, 0f, Mathf.Sin(patrolAngle) * patrolRadius);
+                    Vector3 wp = patrolCenter + new Vector3(Mathf.Cos(patrolAngle) * patrolRadius, 0f, Mathf.Sin(patrolAngle) * patrolRadius);
+                    // Hold above 800m AGL and at least 3 km from airbase (0,0,0) when orbiting
+                    Vector2 horiz = new Vector2(wp.x, wp.z);
+                    if (horiz.magnitude < 3000f)
+                    {
+                        Vector2 push = horiz.sqrMagnitude > 1f ? horiz.normalized * 3200f : new Vector2(3200f, 0f);
+                        wp.x = push.x;
+                        wp.z = push.y;
+                    }
+                    float wpTerrainY = SampleTerrainY(wp);
+                    wp.y = Mathf.Max(wp.y, wpTerrainY + 900f);
+                    return wp;
                 }
 
                 case AiJetState.Intercept:
@@ -415,15 +552,59 @@ namespace JetCombat.Weapons
                         return pos + transform.forward * 350f + Vector3.up * 220f;
                     }
 
+                    // Occasional human-like straight-flight hesitation
+                    if (hesitationTimer > 0f)
+                    {
+                        hesitationTimer -= dt;
+                        return pos + transform.forward * 600f;
+                    }
+                    if (Time.time >= nextHesitationCheck)
+                    {
+                        nextHesitationCheck = Time.time + Random.Range(4f, 8f);
+                        if (Random.value < Mathf.Lerp(0.35f, 0.08f, skill))
+                        {
+                            hesitationTimer = Random.Range(0.9f, 1.6f);
+                        }
+                    }
+
+                    // Post-pass extend: no head-on collision course below 300 m AGL; re-engage after >= 1500 m
+                    float selfAgl = pos.y - SampleTerrainY(pos);
+                    if (!isExtendingAfterPass && (dist < 260f || (dist < 650f && selfAgl < 300f)))
+                    {
+                        isExtendingAfterPass = true;
+                    }
+                    if (isExtendingAfterPass)
+                    {
+                        if (dist >= 1500f)
+                        {
+                            isExtendingAfterPass = false;
+                        }
+                        else
+                        {
+                            Vector3 away = (pos - pPos);
+                            away.y = 0f;
+                            if (away.sqrMagnitude < 1f) away = transform.forward;
+                            return pos + away.normalized * 1200f + Vector3.up * 260f;
+                        }
+                    }
+
                     // Lead pursuit at > 1000 m, lag/pure pursuit closer in
                     float leadFactor = dist > closePursuitRange ? 0.45f * skill : 0.12f * skill;
-                    return pPos + pVel * leadFactor;
+                    Vector3 aimPt = pPos + pVel * leadFactor;
+                    float aimTerrainY = SampleTerrainY(aimPt);
+                    float pAgl = pPos.y - SampleTerrainY(pPos);
+                    if (pAgl < 150f)
+                    {
+                        aimPt.y = Mathf.Max(aimPt.y, aimTerrainY + 150f);
+                    }
+                    return aimPt;
                 }
 
                 case AiJetState.Evade:
                 {
-                    Vector3 breakSide = transform.right * evadeBreakSign;
-                    return pos + (breakSide * 450f + transform.forward * 220f + Vector3.up * 120f);
+                    float breakSharpness = Mathf.Lerp(0.45f, 0.95f, GetEffectiveSkill());
+                    Vector3 breakSide = transform.right * (evadeBreakSign * breakSharpness);
+                    return pos + (breakSide * 450f + transform.forward * (220f + (1f - breakSharpness) * 260f) + Vector3.up * 120f);
                 }
 
                 case AiJetState.Disengage:
@@ -436,34 +617,99 @@ namespace JetCombat.Weapons
             }
         }
 
-        private Vector3 ApplyAvoidance(Vector3 targetPoint)
+        private Vector3 BlendAvoidance(Vector3 targetPoint)
         {
             Vector3 pos = transform.position;
+            Vector3 vel = rb != null && rb.linearVelocity.sqrMagnitude > 25f ? rb.linearVelocity : transform.forward * Mathf.Max(flight.Speed, 120f);
+            float speed = vel.magnitude;
+            Vector3 velDir = vel / Mathf.Max(1f, speed);
 
-            // 1. Terrain floor & forward terrain raycast avoidance
-            float terrainY = Terrain.activeTerrain != null
-                ? Terrain.activeTerrain.SampleHeight(pos) + Terrain.activeTerrain.transform.position.y
-                : 0f;
+            float pAgl = playerTransform != null ? playerTransform.position.y - SampleTerrainY(playerTransform.position) : 0f;
+            bool canBeTricked = state == AiJetState.Dogfight && targetFixation > 0.25f && playerAirborneTimer >= 5.0f && pAgl > 80f;
+            float safeFloorAgl = canBeTricked
+                ? Mathf.Lerp(250f, 80f, targetFixation * (1f - skill * 0.35f))
+                : 250f;
+            float avoidWeightScale = canBeTricked ? Mathf.Lerp(1f, 0.55f, targetFixation) : 1f;
+
+            Vector3 avoidBias = Vector3.zero;
+            float terrainY = SampleTerrainY(pos);
             float agl = pos.y - terrainY;
-            if (agl < minAltitudeAgl)
+            if (agl < safeFloorAgl)
             {
-                targetPoint.y = Mathf.Max(targetPoint.y, terrainY + minAltitudeAgl + 220f);
+                float urgency = Mathf.Clamp01((safeFloorAgl - agl) / Mathf.Max(60f, safeFloorAgl));
+                avoidBias += Vector3.up * (urgency * 450f * avoidWeightScale);
             }
-            if (Physics.Raycast(pos, transform.forward, out RaycastHit hit, terrainLookahead, ~0, QueryTriggerInteraction.Ignore))
+
+            // Pull up below 400m AGL and limit pursuit dive angle to 25 deg below horizon near ground
+            if (!canBeTricked && agl < 400f)
             {
-                if (hit.transform.root != transform.root)
+                float pullUpUrg = Mathf.Clamp01((400f - agl) / 250f);
+                avoidBias += Vector3.up * (pullUpUrg * 260f);
+            }
+            if ((state == AiJetState.Intercept || state == AiJetState.Dogfight) && agl < 600f)
+            {
+                Vector3 toAim = targetPoint - pos;
+                float horizD = Mathf.Sqrt(toAim.x * toAim.x + toAim.z * toAim.z);
+                float maxDrop = horizD * Mathf.Tan(25f * Mathf.Deg2Rad);
+                if (toAim.y < -maxDrop)
                 {
-                    targetPoint = pos + (transform.forward + Vector3.up * 1.4f).normalized * 500f;
+                    targetPoint.y = pos.y - maxDrop;
                 }
             }
 
-            // 2. Keep clear of low-altitude airbase corridor
-            if (pos.y < 380f && Mathf.Abs(pos.x) < 1400f && Mathf.Abs(pos.z) < 600f)
+            // Minimum 80 m separation break turn from player
+            if (playerTransform != null)
             {
-                targetPoint.y = Mathf.Max(targetPoint.y, 480f);
+                Vector3 fromPlayer = pos - playerTransform.position;
+                float pDist = fromPlayer.magnitude;
+                if (pDist > 0.1f && pDist < 80f)
+                {
+                    Vector3 breakDir = Vector3.Cross(Vector3.up, transform.forward).normalized * evadeBreakSign + Vector3.up * 0.4f;
+                    avoidBias += breakDir.normalized * ((80f - pDist) * 6f);
+                }
             }
 
-            // 3. Wingman / drone separation
+            // 3.5s velocity-aligned multi-ray lookahead (centre, left, right, below)
+            float lookDist = Mathf.Clamp(speed * 3.5f, 350f, 1200f);
+            float minHitFrac = 1f;
+            Vector3 escapeAccum = Vector3.zero;
+            int hitCount = 0;
+
+            for (int r = 0; r < 4; r++)
+            {
+                Vector3 rayDir = r switch
+                {
+                    1 => Quaternion.AngleAxis(-18f, Vector3.up) * velDir,
+                    2 => Quaternion.AngleAxis(18f, Vector3.up) * velDir,
+                    3 => Quaternion.AngleAxis(15f, transform.right) * velDir,
+                    _ => velDir
+                };
+                if (Physics.Raycast(pos, rayDir, out RaycastHit hit, lookDist, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (hit.transform.root != transform.root)
+                    {
+                        float frac = hit.distance / lookDist;
+                        if (frac < minHitFrac) minHitFrac = frac;
+                        Vector3 away = Vector3.up * 1.3f + (r == 1 ? transform.right : (r == 2 ? -transform.right : Vector3.zero));
+                        escapeAccum += away.normalized * (1f - frac);
+                        hitCount++;
+                    }
+                }
+            }
+
+            if (hitCount > 0)
+            {
+                float urgency = Mathf.Clamp01(1.15f - minHitFrac);
+                avoidBias += escapeAccum.normalized * (urgency * 550f * avoidWeightScale);
+            }
+
+            // Keep clear of low-altitude airbase corridor when not fixated
+            if (!canBeTricked && pos.y < 380f && Mathf.Abs(pos.x) < 1400f && Mathf.Abs(pos.z) < 600f)
+            {
+                avoidBias += Vector3.up * 260f;
+            }
+
+            // Smooth formation/wingman separation
             for (int i = 0; i < ActivePilots.Count; i++)
             {
                 AiJetPilot other = ActivePilots[i];
@@ -472,42 +718,69 @@ namespace JetCombat.Weapons
                 float d = diff.magnitude;
                 if (d > 0.1f && d < 160f)
                 {
-                    targetPoint += diff.normalized * ((160f - d) * 2.5f);
+                    avoidBias += diff.normalized * ((160f - d) * 1.8f);
                 }
             }
 
-            return targetPoint;
+            currentTargetPoint = targetPoint + avoidBias;
+            return currentTargetPoint;
         }
 
         private void DriveFlightControls(Vector3 targetPoint, float targetSpeed, bool afterburner, float dt)
         {
-            Vector3 toTarget = (targetPoint - transform.position).normalized;
-            Vector3 localDir = transform.InverseTransformDirection(toTarget);
-
-            // Desired roll aligns lift vector (+Y) toward target, leveling wings when near target heading
-            float bankCmd = Mathf.Clamp(localDir.x * 2.4f, -1f, 1f);
-            float currentBank = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
-            float levelRoll = Mathf.Clamp(-currentBank / 45f, -1f, 1f);
-            float desiredRoll = Mathf.Abs(localDir.x) > 0.08f ? bankCmd : levelRoll * 0.6f;
-
-            // In FlightController, negative Pitch = nose UP, positive Pitch = nose DOWN
-            float desiredPitch = Mathf.Clamp(-localDir.y * 2.4f, -1f, 1f);
-            // Respect ~7 G limit
-            if (Mathf.Abs(flight.GForce) > 6.8f)
+            Vector3 rawDir = (targetPoint - transform.position).normalized;
+            if (!hasFilteredDir)
             {
-                desiredPitch *= 0.35f;
+                filteredTargetDir = rawDir;
+                hasFilteredDir = true;
             }
-            float desiredYaw = Mathf.Clamp(localDir.x * 0.6f, -0.5f, 0.5f);
+            else
+            {
+                float lpAlpha = 1f - Mathf.Exp(-dt / 0.2f);
+                filteredTargetDir = Vector3.Slerp(filteredTargetDir, rawDir, lpAlpha).normalized;
+            }
+
+            Vector3 localDir = transform.InverseTransformDirection(filteredTargetDir);
+            Vector3 localAngVel = rb != null ? transform.InverseTransformDirection(rb.angularVelocity) : Vector3.zero;
+            float headingErrDeg = Vector3.Angle(transform.forward, filteredTargetDir);
+
+            float desiredRoll = 0f;
+            float desiredPitch = 0f;
+            float desiredYaw = 0f;
+            float currentBank = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
+
+            if (headingErrDeg < 2.0f && state == AiJetState.Patrol)
+            {
+                // Deadband: level wings with zero twitch on straight flight
+                desiredRoll = Mathf.Clamp((-currentBank / 45f) - localAngVel.z * 0.35f, -0.35f, 0.35f);
+                desiredPitch = Mathf.Clamp(-localAngVel.x * 0.3f, -0.15f, 0.15f);
+                desiredYaw = 0f;
+            }
+            else
+            {
+                // Coordinated bank-to-turn PD controller
+                float targetBankDeg = Mathf.Clamp(Mathf.Atan2(localDir.x, Mathf.Max(0.15f, localDir.z)) * Mathf.Rad2Deg * 1.35f, -72f, 72f);
+                float bankErr = Mathf.DeltaAngle(currentBank, -targetBankDeg);
+                desiredRoll = Mathf.Clamp((bankErr / 50f) - localAngVel.z * 0.42f, -1f, 1f);
+
+                float pitchAlign = Mathf.Clamp(-localDir.y * 2.1f, -1f, 1f);
+                desiredPitch = Mathf.Clamp(pitchAlign - localAngVel.x * 0.45f, -1f, 1f);
+                if (Mathf.Abs(flight.GForce) > 6.8f) desiredPitch *= 0.35f;
+
+                desiredYaw = Mathf.Clamp(localDir.x * 0.35f - localAngVel.y * 0.35f, -0.4f, 0.4f);
+            }
 
             float speedErr = targetSpeed - flight.Speed;
             float desiredThrottle = Mathf.Clamp(0.65f + speedErr * 0.01f, 0.25f, 1f);
 
-            float inputRate = Mathf.Lerp(1.6f, 2.8f, skill);
-            smoothedInput.Pitch = Mathf.MoveTowards(smoothedInput.Pitch, desiredPitch, inputRate * dt);
-            smoothedInput.Roll = Mathf.MoveTowards(smoothedInput.Roll, desiredRoll, inputRate * 1.3f * dt);
-            smoothedInput.Yaw = Mathf.MoveTowards(smoothedInput.Yaw, desiredYaw, inputRate * dt);
+            // Rate-limited smooth inputs (90 deg/s roll equiv ~1.25/s, 40 deg/s pitch equiv ~0.75/s)
+            float pitchRate = Mathf.Lerp(0.65f, 1.15f, skill);
+            float rollRate = Mathf.Lerp(1.1f, 1.85f, skill);
+            smoothedInput.Pitch = Mathf.MoveTowards(smoothedInput.Pitch, desiredPitch, pitchRate * dt);
+            smoothedInput.Roll = Mathf.MoveTowards(smoothedInput.Roll, desiredRoll, rollRate * dt);
+            smoothedInput.Yaw = Mathf.MoveTowards(smoothedInput.Yaw, desiredYaw, pitchRate * dt);
             smoothedInput.HasAbsoluteThrottle = true;
-            smoothedInput.AbsoluteThrottle = Mathf.MoveTowards(smoothedInput.AbsoluteThrottle, desiredThrottle, 1.5f * dt);
+            smoothedInput.AbsoluteThrottle = Mathf.MoveTowards(smoothedInput.AbsoluteThrottle, desiredThrottle, 1.2f * dt);
             smoothedInput.Afterburner = afterburner;
 
             flight.SetControlInput(smoothedInput);
@@ -519,9 +792,19 @@ namespace JetCombat.Weapons
             var jets = FindObjectsByType<FlightController>();
             for (int i = 0; i < jets.Length; i++)
             {
-                if (jets[i] != null && jets[i].GetComponent<AiJetPilot>() == null && UnitTeam.AreHostile(this, jets[i]))
+                if (jets[i] != null && jets[i].gameObject != gameObject)
                 {
+                    if (!UnitTeam.AreHostile(this, jets[i]))
+                    {
+                        if (jets[i].GetComponent<AiJetPilot>() == null)
+                        {
+                            Debug.LogError($"TEAM VIOLATION: {name} targeted {jets[i].name} (same team)");
+                        }
+                        continue;
+                    }
+                    if (jets[i].GetComponent<AiJetPilot>() != null) continue;
                     playerTransform = jets[i].transform;
+                    playerFlight = jets[i];
                     playerRb = jets[i].GetComponent<Rigidbody>();
                     playerDamage = jets[i].GetComponent<DamageReceiver>();
                     break;
@@ -543,9 +826,11 @@ namespace JetCombat.Weapons
             int gun = combat != null ? combat.CannonAmmo : 0;
             int flr = flares != null ? flares.FlaresRemaining : 0;
             int chf = chaff != null ? chaff.ChaffRemaining : 0;
+            float eAgl = transform.position.y - SampleTerrainY(transform.position);
+            float pAgl = playerTransform != null ? playerTransform.position.y - SampleTerrainY(playerTransform.position) : 0f;
             GUI.color = Color.yellow;
-            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 32f, 380f, 36f),
-                $"{name} [{team}] | {state} | Tgt: {tgt} ({dist:F0}m)\nMSL:{msl} GUN:{gun} FLR:{flr} CHF:{chf}");
+            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 40f, 440f, 58f),
+                $"{name} [{team}] | {state} | eAGL:{eAgl:F0}m pAGL:{pAgl:F0}m | Tgt:{tgt} ({dist:F0}m)\nMSL:{msl} GUN:{gun} FLR:{flr} CHF:{chf} | P:{smoothedInput.Pitch:0.00} R:{smoothedInput.Roll:0.00} Y:{smoothedInput.Yaw:0.00}");
         }
     }
 }

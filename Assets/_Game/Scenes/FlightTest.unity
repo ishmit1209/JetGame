@@ -13049,6 +13049,7 @@ MonoBehaviour:
   radarPrefab: {fileID: 2870852143650077409, guid: c0415e2f054957841a0bfa2f41f90b0f, type: 3}
   gunPrefab: {fileID: 2138234571728188644, guid: 1e86fd5b841f44a42bf757c63367e199, type: 3}
   strykerPrefab: {fileID: 5241015449785451908, guid: b85373b45ec2a9346a3f79d6eb2de5df, type: 3}
+  radarStationPrefab: {fileID: 3792789964086714213, guid: a8d496bfac7c71d43943b6f1ec4eea15, type: 3}
   baseWorldPosition: {x: 0, y: 11.836662, z: 5700}
   spawnPoints:
   - {fileID: 1756962836}
@@ -29031,6 +29032,7 @@ MonoBehaviour:
   cannonMaxRange: 1000
   cannonConeHalfAngleDeg: 18
   missileCooldown: 10
+  maxMissileAmmo: 4
 --- !u!114 &730257892
 MonoBehaviour:
   m_ObjectHideFlags: 0

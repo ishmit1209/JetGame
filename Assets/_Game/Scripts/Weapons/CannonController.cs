@@ -293,6 +293,7 @@ namespace JetCombat.Weapons
             if (hb != null && hb.Receiver != null)
             {
                 VFXPoolManager.PlayBulletImpact(hit.point, hit.normal, true);
+                if (!UnitTeam.AreHostile(this, hb.Receiver)) return;
                 float partMult = hb.PartType == JetPartType.Engine || hb.PartType == JetPartType.Fuselage ? 1.25f : 1.0f;
                 hb.Receiver.ApplyHitDamage(hb.PartType, hit.point, energy * partMult, -1f, damageSourceReason, damageSourceObject);
                 return;
@@ -302,6 +303,7 @@ namespace JetCombat.Weapons
             if (dr != null)
             {
                 VFXPoolManager.PlayBulletImpact(hit.point, hit.normal, true);
+                if (!UnitTeam.AreHostile(this, dr)) return;
                 dr.ApplyHitDamage(JetPartType.Fuselage, hit.point, energy, -1f, damageSourceReason, damageSourceObject);
                 return;
             }
@@ -310,6 +312,7 @@ namespace JetCombat.Weapons
             if (target != null)
             {
                 VFXPoolManager.PlayBulletImpact(hit.point, hit.normal, target.IsArmored);
+                if (!UnitTeam.AreHostile(this, target)) return;
                 target.ApplyCannonDamage(energy);
                 return;
             }

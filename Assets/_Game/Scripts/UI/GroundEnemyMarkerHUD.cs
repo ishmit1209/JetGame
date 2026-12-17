@@ -65,6 +65,7 @@ namespace JetCombat.UI
 
                 bool onScreen = !behind && screen.x >= 28f && screen.x <= Screen.width - 28f && screen.y >= 28f && screen.y <= Screen.height - 28f;
                 Marker marker = markers[shown++];
+                if (marker == null || marker.root == null) continue;
                 if (onScreen)
                 {
                     marker.root.position = screen;

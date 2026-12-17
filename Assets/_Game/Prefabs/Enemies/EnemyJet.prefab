@@ -20031,6 +20031,7 @@ GameObject:
   - component: {fileID: 6584875601462252201}
   - component: {fileID: 1261493825811980234}
   - component: {fileID: 139006344137475679}
+  - component: {fileID: 7047809067170536611}
   m_Layer: 14
   m_Name: EnemyJet
   m_TagString: Untagged
@@ -20654,6 +20655,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.UnitTeam
   team: 1
+--- !u!114 &7047809067170536611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8699298009199230144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2151d5bdaa46cfa439a697b3fa81b10c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.FlareDispenser
+  flareData: {fileID: 11400000, guid: 809fa9ed8cf1a2a4a9558d8d8108403d, type: 2}
+  jetRigidbody: {fileID: 0}
+  damageReceiver: {fileID: 0}
+  flarePortLeft: {fileID: 0}
+  flarePortRight: {fileID: 0}
 --- !u!1 &8795828026835412441
 GameObject:
   m_ObjectHideFlags: 0

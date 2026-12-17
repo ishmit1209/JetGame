@@ -13,6 +13,12 @@ MonoBehaviour:
   m_Name: StrykerData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Enemies.GroundEnemyVehicleData
   role: 2
+  weaponProfile: 5
+  irSeekerConeDeg: 30
+  irLockTime: 2
+  displayName: 
+  scoreValue: 200
+  cannonArmorMultiplier: 0.65
   visualScale: 3
   hitToleranceMultiplier: 2
   maxHealth: 650
@@ -35,6 +41,9 @@ MonoBehaviour:
   restTime: 2.5
   damagePerHit: 20
   maxEffectiveRange: 1500
+  minElevation: 30
+  minElevationAngleDeg: 5
+  elevationHysteresisSeconds: 2
   missileCooldown: 10
   missileCount: 4
   enemyMissileDamageEnergy: 65

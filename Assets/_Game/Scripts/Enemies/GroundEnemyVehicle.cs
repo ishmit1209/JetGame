@@ -16,6 +16,9 @@ namespace JetCombat.Enemies
     public sealed class GroundEnemyVehicle : MonoBehaviour
     {
         public static bool RadarPlayerDetected { get; private set; }
+        public static bool HeatPlayerLocking { get; private set; }
+        private static int heatLockFrame = -1;
+        private static int heatLockCountThisFrame;
         public static bool RadarNetworkActive { get; private set; }
         public static string RadarWarning => RadarPlayerDetected ? "RADAR" : string.Empty;
         public static bool DebugLoggingEnabled { get; private set; }
@@ -219,11 +222,34 @@ namespace JetCombat.Enemies
             return null;
         }
 
+        private string iffRejectLog = string.Empty;
+
         private void ResolvePlayer()
         {
-            FlightController jet = FindAnyObjectByType<FlightController>();
-            playerFlight = jet;
-            player = jet != null ? jet.transform : null;
+            iffRejectLog = string.Empty;
+            TeamId myTeam = UnitTeam.GetTeam(this);
+            FlightController[] jets = FindObjectsByType<FlightController>();
+            FlightController chosen = null;
+            for (int i = 0; i < jets.Length; i++)
+            {
+                FlightController j = jets[i];
+                if (j == null) continue;
+                if (!UnitTeam.AreHostile(this, j))
+                {
+                    iffRejectLog = $"team {myTeam} rejected target {j.name}";
+                    continue;
+                }
+                if (j.GetComponent<AiJetPilot>() != null)
+                {
+                    iffRejectLog = $"team {myTeam} rejected target {j.name}";
+                    continue;
+                }
+                chosen = j;
+                break;
+            }
+
+            playerFlight = chosen;
+            player = chosen != null ? chosen.transform : null;
             playerRb = player != null ? player.GetComponent<Rigidbody>() : null;
             playerHeat = player != null ? player.GetComponentInChildren<HeatSource>() : null;
             playerRadar = player != null ? player.GetComponentInChildren<RadarTarget>() : null;
@@ -264,6 +290,12 @@ namespace JetCombat.Enemies
                 return;
             }
 
+            if (Time.frameCount != heatLockFrame)
+            {
+                HeatPlayerLocking = heatLockCountThisFrame > 0;
+                heatLockFrame = Time.frameCount;
+                heatLockCountThisFrame = 0;
+            }
             if (player == null) ResolvePlayer();
             UpdateElevationMasking();
 
@@ -439,13 +471,14 @@ namespace JetCombat.Enemies
             float minAngle = data.minElevationAngleDeg;
             float hysteresis = data.elevationHysteresisSeconds;
 
-            float dy = player.position.y - transform.position.y;
-            Vector3 origin = transform.position + Vector3.up * (2f * Mathf.Max(0.5f, data.visualScale));
+            Transform originTf = missilePoint != null ? missilePoint : (turret != null ? turret : transform);
+            Vector3 origin = originTf.position;
             Vector3 targetPos = player.position + Vector3.up * 1.5f;
+            float dy = targetPos.y - origin.y;
             float dx = targetPos.x - origin.x;
             float dz = targetPos.z - origin.z;
             float horizDist = Mathf.Sqrt(dx * dx + dz * dz);
-            float elevAngleDeg = Mathf.Atan2(targetPos.y - origin.y, Mathf.Max(0.01f, horizDist)) * Mathf.Rad2Deg;
+            float elevAngleDeg = Mathf.Atan2(dy, Mathf.Max(0.01f, horizDist)) * Mathf.Rad2Deg;
 
             bool rawElevOk = dy > minElev && elevAngleDeg >= minAngle;
             if (rawElevOk)
@@ -611,12 +644,22 @@ namespace JetCombat.Enemies
                 }
             }
 
-            if (slot.weaponType == GroundEnemyWeaponType.RadarMissile && !RadarPlayerDetected)
+            if (slot.weaponType == GroundEnemyWeaponType.RadarMissile)
             {
-                return;
+                if (data.weaponProfile == GroundWeaponProfile.InfraredSam || data.weaponProfile == GroundWeaponProfile.Manpads || data.weaponProfile == GroundWeaponProfile.AaGun)
+                    return;
+                if (!RadarPlayerDetected) return;
+            }
+            else if (slot.weaponType == GroundEnemyWeaponType.HeatMissile)
+            {
+                if (data.weaponProfile == GroundWeaponProfile.RadarSam || data.weaponProfile == GroundWeaponProfile.AaGun)
+                    return;
             }
 
-            float effectiveRange = slot.range + (RadarPlayerDetected ? data.radarLockRangeBonus * 0.5f : 0f);
+            float baseRange = slot.weaponType == GroundEnemyWeaponType.HeatMissile
+                ? Mathf.Clamp(slot.range > 0f ? slot.range : 4500f, 4000f, 5000f)
+                : slot.range;
+            float effectiveRange = baseRange + (slot.weaponType == GroundEnemyWeaponType.RadarMissile && RadarPlayerDetected ? data.radarLockRangeBonus * 0.5f : 0f);
             if (player == null || !IsInRangeAndVisible(effectiveRange))
             {
                 st.lockTimer = 0f;
@@ -641,36 +684,38 @@ namespace JetCombat.Enemies
                 return;
             }
 
-            // 2.5 s lock acquisition before launch
+            if (slot.weaponType == GroundEnemyWeaponType.HeatMissile)
+            {
+                Transform irRef = turret != null ? turret : (st.launchPoint != null ? st.launchPoint : transform);
+                float coneLimit = data.irSeekerConeDeg > 1f ? data.irSeekerConeDeg : 30f;
+                Vector3 toTarget = player.position - irRef.position;
+                if (Vector3.Angle(irRef.forward, Vector3.ProjectOnPlane(toTarget, Vector3.up)) > coneLimit)
+                {
+                    st.lockTimer = Mathf.Max(0f, st.lockTimer - Time.deltaTime * 0.5f);
+                    lastDebugReason = "IR searching (slewing turret)";
+                    return;
+                }
+                heatLockCountThisFrame++;
+            }
+
+            // IR (2.0s) or Radar (2.5s) lock acquisition before launch
+            float reqLockTime = slot.weaponType == GroundEnemyWeaponType.HeatMissile
+                ? Mathf.Max(1.0f, data.irLockTime)
+                : 2.5f;
             st.lockTimer += Time.deltaTime;
-            if (st.lockTimer < 2.5f)
+            if (st.lockTimer < reqLockTime)
             {
                 lastChoseToFire = false;
-                lastDebugReason = $"Locking {slot.weaponType} ({st.lockTimer:F1}s/2.5s)";
+                lastDebugReason = $"Locking {slot.weaponType} ({st.lockTimer:F1}s/{reqLockTime:F1}s)";
                 return;
             }
             st.lockTimer = 0f;
-
-            // Heat missile lock probability scales with player heat signature (afterburner boosts, flares reduce)
-            if (slot.weaponType == GroundEnemyWeaponType.HeatMissile)
-            {
-                float heatVal = playerHeat != null ? playerHeat.HeatValue : 100f;
-                float heatFactor = Mathf.Clamp(heatVal / 120f, 0.45f, 1.35f);
-                int nearbyFlares = CountActiveFlaresNear(player.position, 450f);
-                float flarePenalty = nearbyFlares > 0 ? Mathf.Max(0.25f, 1f - nearbyFlares * 0.15f) : 1f;
-                float lockChance = Mathf.Clamp01(slot.accuracy * heatFactor * flarePenalty);
-                if (Random.value > lockChance)
-                {
-                    st.cooldownTimer = 1.5f;
-                    lastDebugReason = "Heat lock disrupted";
-                    return;
-                }
-            }
 
             MissileData mData = slot.weaponType == GroundEnemyWeaponType.RadarMissile ? data.radarMissile : data.heatMissile;
             if (mData == null) mData = data.heatMissile != null ? data.heatMissile : data.radarMissile;
             Transform lp = st.launchPoint != null ? st.launchPoint : missilePoint;
             FireMissileFromPoint(leadPos, mData, lp);
+            Debug.Log($"[GroundLaunch] {name} launched {slot.weaponType} (profile={data.weaponProfile}, missile={(mData != null ? mData.name : "NULL")})");
             Vector3 launchSmokePos = lp != null ? lp.position : transform.position + Vector3.up * 2f;
             Vector3 launchSmokeDir = (leadPos - launchSmokePos).sqrMagnitude > 0.01f ? (leadPos - launchSmokePos).normalized : transform.forward;
             VFXPoolManager.PlayOneShot(VfxType.GunSmoke, launchSmokePos, Quaternion.LookRotation(-launchSmokeDir, Vector3.up), 1.5f);
@@ -989,8 +1034,9 @@ namespace JetCombat.Enemies
                 for (int i = 0; i < slotStates.Length; i++) mslAmmo += Mathf.Max(0, slotStates[i].ammoRemaining);
             }
             GUI.color = lastLosClear ? Color.red : Color.cyan;
-            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 34f, 380f, 38f),
-                $"{name} [{team}] | {lastDebugReason} | Tgt: {tgt} | MSL:{mslAmmo}\nenemyY={transform.position.y:F0}m playerY={pY:F0}m sees={lastLosClear}");
+            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 34f, 420f, 54f),
+                $"{name} [{team}] | {lastDebugReason} | Tgt: {tgt} | MSL:{mslAmmo}\nenemyY={transform.position.y:F0}m playerY={pY:F0}m sees={lastLosClear}" +
+                (string.IsNullOrEmpty(iffRejectLog) ? string.Empty : $"\n{iffRejectLog}"));
         }
     }
 }

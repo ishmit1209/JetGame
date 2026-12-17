@@ -386,6 +386,8 @@ namespace JetCombat.Damage
             if (IsDestroyed || cause == JetDestructionCause.None) return;
             if (Time.time < spawnGraceUntilTime && cause != JetDestructionCause.PilotLost) return;
             float spd = rb != null && !rb.isKinematic ? rb.linearVelocity.magnitude : lastCollisionSpeed;
+            JetCombat.Weapons.TeamId team = JetCombat.Weapons.UnitTeam.GetTeam(this);
+            Debug.LogWarning($"[DESTROY] unit={name} cause={cause} ({lastDamageReason}) source={lastCollisionObject} team={team} pos={transform.position:F1} alt={transform.position.y:0.0} spd={spd:0.0}");
             Debug.LogError(
                 $"[JetDestroyed] reason={lastDamageReason} ({cause}), obj={lastCollisionObject}, speed={spd:0.0}, " +
                 $"parts=(Fus:{conditions[0]:0.00} Eng:{conditions[1]:0.00} WL:{conditions[2]:0.00} WR:{conditions[3]:0.00} " +

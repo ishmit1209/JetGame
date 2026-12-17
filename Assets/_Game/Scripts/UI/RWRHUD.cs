@@ -150,6 +150,7 @@ namespace JetCombat.UI
                 }
             }
 
+            if (GroundEnemyVehicle.HeatPlayerLocking) return RwrThreatType.HeatMissile;
             if (GroundEnemyVehicle.RadarPlayerDetected) return RwrThreatType.RadarTrack;
 
             return RwrThreatType.None;

@@ -44,6 +44,17 @@ namespace JetCombat.Weapons
         private Collider[] ownColliders;
         private int remainingMissileAmmo;
         private float missileCooldownTimer;
+        private float skill = 0.5f;
+
+        public void SetSkill(float newSkill)
+        {
+            skill = Mathf.Clamp01(newSkill);
+            if (cannon != null)
+            {
+                float gunErr = Mathf.Lerp(3.0f, 0.5f, skill);
+                cannon.SetExternalOverrides(gunErr, -1f, 1f);
+            }
+        }
         private float aiLockProgress;
         private float aiOutOfLimitsTimer;
         private bool aiHasLock;
@@ -140,8 +151,17 @@ namespace JetCombat.Weapons
             var jets = FindObjectsByType<FlightController>();
             for (int i = 0; i < jets.Length; i++)
             {
-                if (jets[i] != null && jets[i].gameObject != gameObject && jets[i].GetComponent<AiJetPilot>() == null && UnitTeam.AreHostile(this, jets[i]))
+                if (jets[i] != null && jets[i].gameObject != gameObject)
                 {
+                    if (!UnitTeam.AreHostile(this, jets[i]))
+                    {
+                        if (jets[i].GetComponent<AiJetPilot>() == null)
+                        {
+                            Debug.LogError($"TEAM VIOLATION: {name} targeted {jets[i].name} (same team)");
+                        }
+                        continue;
+                    }
+                    if (jets[i].GetComponent<AiJetPilot>() != null) continue;
                     playerJet = jets[i];
                     playerRb = playerJet.GetComponent<Rigidbody>();
                     playerDamage = playerJet.GetComponent<DamageReceiver>();
@@ -266,8 +286,7 @@ namespace JetCombat.Weapons
                 return;
             }
 
-            float tRange = Mathf.Clamp01(dist / Mathf.Max(maxRange, 1f));
-            float lockTime = Mathf.Clamp(Mathf.Lerp(data.autoMinLockTime, data.autoMaxLockTime, tRange), 2.0f, 3.0f);
+            float lockTime = Mathf.Lerp(4.0f, 1.5f, skill);
             aiLockProgress = Mathf.Clamp01(aiLockProgress + dt / lockTime);
             if (aiLockProgress >= 1f)
             {

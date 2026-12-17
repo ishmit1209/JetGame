@@ -40,6 +40,7 @@ namespace JetCombat.Weapons
         private RadarSeeker datalinkSeeker;
         private ChaffCloud decoyChaff;
         private Transform launcherRoot;
+        private TeamId shooterTeam = TeamId.Neutral;
         private GameObject explosionVisual;
         private ParticleSystem fireTrail;
         private TrailRenderer smokeTrail;
@@ -337,7 +338,11 @@ namespace JetCombat.Weapons
             currentRadarTarget = radarTarget;
             datalinkSeeker = seekerDatalink;
             decoyChaff = null;
-            launcherRoot = seekerDatalink != null ? seekerDatalink.transform.root : null;
+            launcherRoot = seekerDatalink != null ? seekerDatalink.transform.root : transform.root;
+            shooterTeam = UnitTeam.GetTeam(launcherRoot);
+            if (currentTarget != null && !currentTarget.IsFlare && !IsHostileTeam(currentTarget)) currentTarget = null;
+            if (originalIrTarget != null && !originalIrTarget.IsFlare && !IsHostileTeam(originalIrTarget)) originalIrTarget = null;
+            if (currentRadarTarget != null && !IsHostileTeam(currentRadarTarget)) currentRadarTarget = null;
             isBomb = isBombWeapon;
             isRocket = false;
             isRadarMissile = !isBomb && missileData != null && missileData.guidanceMode == MissileGuidanceMode.Radar;
@@ -396,6 +401,10 @@ namespace JetCombat.Weapons
             datalinkSeeker = null;
             decoyChaff = null;
             launcherRoot = null;
+            shooterTeam = TeamId.Enemy;
+            if (currentTarget != null && !currentTarget.IsFlare && !IsHostileTeam(currentTarget)) currentTarget = null;
+            if (originalIrTarget != null && !originalIrTarget.IsFlare && !IsHostileTeam(originalIrTarget)) originalIrTarget = null;
+            if (currentRadarTarget != null && !IsHostileTeam(currentRadarTarget)) currentRadarTarget = null;
             isBomb = false;
             isRocket = false;
             isRadarMissile = missileData != null && missileData.guidanceMode == MissileGuidanceMode.Radar;
@@ -438,6 +447,10 @@ namespace JetCombat.Weapons
             datalinkSeeker = null;
             decoyChaff = null;
             launcherRoot = null;
+            shooterTeam = TeamId.Enemy;
+            if (currentTarget != null && !currentTarget.IsFlare && !IsHostileTeam(currentTarget)) currentTarget = null;
+            if (originalIrTarget != null && !originalIrTarget.IsFlare && !IsHostileTeam(originalIrTarget)) originalIrTarget = null;
+            if (currentRadarTarget != null && !IsHostileTeam(currentRadarTarget)) currentRadarTarget = null;
             isBomb = false;
             isRocket = true;
             isRadarMissile = false;
@@ -722,6 +735,14 @@ namespace JetCombat.Weapons
             rb.linearVelocity = newDir * speed;
         }
 
+        private bool IsHostileTeam(Component target)
+        {
+            if (target == null) return false;
+            TeamId t = UnitTeam.GetTeam(target);
+            if (shooterTeam == TeamId.Neutral || t == TeamId.Neutral) return false;
+            return shooterTeam != t;
+        }
+
         private bool HasClearTerrainLineOfSight(Vector3 origin, Vector3 targetPos, Transform targetRoot)
         {
             if (Physics.Linecast(origin, targetPos, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore))
@@ -959,7 +980,8 @@ namespace JetCombat.Weapons
                 innerKillRadius,
                 gameObject,
                 damageSourceReason,
-                damageSourceObject);
+                damageSourceObject,
+                shooterTeam);
 
             if (cameraController != null)
             {

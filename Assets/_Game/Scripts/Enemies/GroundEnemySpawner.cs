@@ -8,7 +8,7 @@ namespace JetCombat.Enemies
     [DefaultExecutionOrder(10)]
     public sealed class GroundEnemySpawner : MonoBehaviour
     {
-        [SerializeField] private GameObject radarPrefab, gunPrefab, strykerPrefab;
+        [SerializeField] private GameObject radarPrefab, gunPrefab, strykerPrefab, radarStationPrefab;
         [SerializeField] private Vector3 baseWorldPosition = new Vector3(0f, 0f, 5700f);
         [SerializeField] private Transform[] spawnPoints;
 
@@ -38,8 +38,9 @@ namespace JetCombat.Enemies
                 transform.position = snappedBase;
             }
 
-            pooledVehicles = new GroundEnemyVehicle[spawnPoints.Length];
-            assignedSpawns = new Transform[spawnPoints.Length];
+            int totalSlots = spawnPoints.Length + (radarStationPrefab != null ? 1 : 0);
+            pooledVehicles = new GroundEnemyVehicle[totalSlots];
+            assignedSpawns = new Transform[totalSlots];
             MissionManager mission = FindAnyObjectByType<MissionManager>();
 
             for (int i = 0; i < spawnPoints.Length; i++)
@@ -60,6 +61,22 @@ namespace JetCombat.Enemies
                 {
                     GroundTarget target = instance.GetComponent<GroundTarget>();
                     if (target != null) mission.RegisterGroundTarget(target);
+                }
+            }
+
+            if (radarStationPrefab != null)
+            {
+                Vector3 rsWorld = transform.position + new Vector3(45f, 0f, 35f);
+                SnapToTerrain(rsWorld, Quaternion.identity, out Vector3 rsPos, out Quaternion rsRot);
+                GameObject rsGo = Instantiate(radarStationPrefab, rsPos, rsRot);
+                rsGo.name = "RadarStation";
+                int idx = spawnPoints.Length;
+                pooledVehicles[idx] = rsGo.GetComponent<GroundEnemyVehicle>();
+                assignedSpawns[idx] = transform;
+                if (mission != null)
+                {
+                    var gt = rsGo.GetComponent<GroundTarget>();
+                    if (gt != null) mission.RegisterGroundTarget(gt);
                 }
             }
         }

@@ -116,7 +116,7 @@ namespace JetCombat.Weapons
         private bool IsTargetValid(RadarTarget tgt, float maxRange, float maxConeDeg)
         {
             if (tgt == null || !tgt.gameObject.activeInHierarchy) return false;
-            if (tgt.transform.IsChildOf(transform)) return false;
+            if (tgt.transform.IsChildOf(transform) || !UnitTeam.AreHostile(this, tgt)) return false;
             if (tgt.GetComponentInParent<FlightController>() == null) return false;
             var tgtRb = tgt.GetComponentInParent<Rigidbody>();
             if (tgtRb != null && tgtRb.isKinematic) return false;

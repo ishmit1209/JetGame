@@ -21,7 +21,8 @@ namespace JetCombat.Weapons
             float innerKillRadius,
             GameObject ignoreRoot,
             string sourceReason,
-            string sourceName)
+            string sourceName,
+            TeamId shooterTeam = TeamId.Neutral)
         {
             if (radius <= 0.1f || baseDamage <= 0f) return;
 
@@ -46,6 +47,7 @@ namespace JetCombat.Weapons
                 var target = col.GetComponentInParent<GroundTarget>();
                 if (target != null && !target.IsDestroyed && HitGroundTargets.Add(target))
                 {
+                    if (shooterTeam != TeamId.Neutral && UnitTeam.GetTeam(target) == shooterTeam) continue;
                     float applied = dist <= innerKillRadius
                         ? Mathf.Max(baseDamage, target.Health + 10f)
                         : baseDamage * Mathf.Clamp01(1f - dist / Mathf.Max(radius, 0.1f));
@@ -59,6 +61,7 @@ namespace JetCombat.Weapons
                 var hb = col.GetComponent<JetPartHitbox>();
                 if (hb != null && hb.Receiver != null && !hb.Receiver.IsDestroyed && HitReceivers.Add(hb.Receiver))
                 {
+                    if (shooterTeam != TeamId.Neutral && UnitTeam.GetTeam(hb.Receiver) == shooterTeam) continue;
                     float falloff = Mathf.Clamp01(1f - dist / Mathf.Max(radius, 0.1f));
                     if (falloff > 0.01f)
                     {

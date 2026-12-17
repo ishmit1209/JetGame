@@ -6,6 +6,7 @@ namespace JetCombat.Enemies
     public enum GroundEnemyVehicleRole { Radar, Gun, Stryker }
     public enum GroundSamMissileMode { Heat, RadarWhenDetected }
     public enum GroundEnemyWeaponType { Gun = 0, HeatMissile = 1, RadarMissile = 2 }
+    public enum GroundWeaponProfile { Auto = 0, RadarSam = 1, InfraredSam = 2, Manpads = 3, AaGun = 4, DualSam = 5 }
 
     [System.Serializable]
     public struct GroundEnemyWeaponSlot
@@ -23,6 +24,9 @@ namespace JetCombat.Enemies
     public sealed class GroundEnemyVehicleData : ScriptableObject
     {
         public GroundEnemyVehicleRole role;
+        public GroundWeaponProfile weaponProfile = GroundWeaponProfile.Auto;
+        [Range(10f, 90f)] public float irSeekerConeDeg = 30f;
+        [Min(0.5f)] public float irLockTime = 2.0f;
         public string displayName;
         [Min(0)] public int scoreValue = 200;
         [Range(0.05f, 2f)] public float cannonArmorMultiplier = 0.65f;
