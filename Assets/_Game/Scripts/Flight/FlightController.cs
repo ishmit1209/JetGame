@@ -52,6 +52,10 @@ namespace JetCombat.Flight
         public bool PostStallActive { get; private set; }
         public float PitchRateDeg { get; private set; }
         public float TurnRateDeg { get; private set; }
+        public float LastThrustN { get; private set; }
+        public float LastDragN { get; private set; }
+
+        private bool isAiJet;
 
         public float ElevatorDeflection { get; private set; }
         public float AileronDeflection { get; private set; }
@@ -67,6 +71,7 @@ namespace JetCombat.Flight
             gearController = GetComponent<LandingGearController>();
             dragChuteController = GetComponent<DragChuteController>();
             damageReceiver = GetComponent<DamageReceiver>();
+            isAiJet = GetComponent<JetCombat.Weapons.AiJetPilot>() != null;
             gearDeployed = startWithGearDeployed;
             Fuel = jetData != null ? jetData.maxFuel : 3500f;
             ApplyRigidbodySettings();
@@ -99,6 +104,11 @@ namespace JetCombat.Flight
         public void SetControlInput(in FlightControlInput input)
         {
             currentInput = input;
+        }
+
+        public void RestoreThrottle(float savedThrottle)
+        {
+            throttle = Mathf.Clamp01(savedThrottle);
         }
 
         public void ToggleGear()
@@ -277,7 +287,9 @@ namespace JetCombat.Flight
                 ? jetData.afterburnerThrust
                 : throttle * jetData.maxThrust;
 
-            rb.AddForce(transform.forward * (thrust * thrustLapse * engineMult), ForceMode.Force);
+            float appliedThrust = thrust * thrustLapse * engineMult;
+            LastThrustN = appliedThrust;
+            rb.AddForce(transform.forward * appliedThrust, ForceMode.Force);
         }
 
         private void ApplyAerodynamics(Vector3 velocity, Vector3 localVelocity, float forwardSpeed, float densityRatio, in FlapProfile flapProfile)
@@ -321,10 +333,11 @@ namespace JetCombat.Flight
                 rb.AddRelativeTorque(Vector3.forward * (wingAsym * liftMagnitude * 1.6f), ForceMode.Force);
             }
 
-            // Drag: parasitic + induced + transonic wave drag scaled by flap dragFactor + flap/systems drag
-            float machDiff = (MachNumber - 1.02f) / 0.14f;
-            float transonicWaveDrag = jetData.transonicDragFactor * Mathf.Exp(-machDiff * machDiff)
-                                      + 0.015f * Mathf.Clamp01(MachNumber - 1.0f);
+            // Drag: parasitic + induced + transonic wave drag (peaks Mach 0.85-1.10, then drops)
+            float machDiff = (MachNumber - 0.98f) / 0.11f;
+            float transonicPeak = jetData.transonicDragFactor * Mathf.Exp(-machDiff * machDiff);
+            float supersonicWave = 0.036f * Mathf.SmoothStep(1.05f, 1.8f, MachNumber);
+            float transonicWaveDrag = transonicPeak + supersonicWave;
 
             float dragCoeff = (jetData.baseDragCoefficient
                             + jetData.inducedDragFactor * liftCoeff * liftCoeff
@@ -347,6 +360,7 @@ namespace JetCombat.Flight
 
             float airbrakeMult = Mathf.Lerp(1f, jetData.airbrakeDragMultiplier, AirbrakeAmount);
             float dragMagnitude = dynamicPressure * jetData.wingArea * dragCoeff * airbrakeMult;
+            LastDragN = dragMagnitude;
             rb.AddForce(-velocity.normalized * dragMagnitude, ForceMode.Force);
 
             Vector3 sideVelocity = transform.right * localVelocity.x;
@@ -534,6 +548,14 @@ namespace JetCombat.Flight
                     }
                 }
             }
+        }
+
+        private void OnGUI()
+        {
+            if (isAiJet || !JetCombat.Weapons.AiJetPilot.DebugDrawEnabled) return;
+            GUI.color = Color.green;
+            GUI.Label(new Rect(18f, 18f, 520f, 26f),
+                $"Mach {MachNumber:0.00} | Thrust {LastThrustN:0} N | Drag {LastDragN:0} N | Alt {Altitude:0} m");
         }
     }
 }

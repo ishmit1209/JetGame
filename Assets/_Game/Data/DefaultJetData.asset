@@ -26,10 +26,10 @@ MonoBehaviour:
   linearDamping: 0.02
   angularDamping: 2.5
   maxThrust: 115000
-  afterburnerThrust: 175000
+  afterburnerThrust: 195000
   throttleResponseRate: 0.6
   afterburnerThreshold: 0.98
-  altitudeThrustLapseExponent: 0.4
+  altitudeThrustLapseExponent: 0.48
   maxFuel: 3500
   dryFuelRate: 1.2
   afterburnerFuelRate: 6.5
@@ -41,9 +41,9 @@ MonoBehaviour:
   stallLiftFactor: 0.3
   stallPitchDownTorque: 45000
   stallControlMultiplier: 0.35
-  baseDragCoefficient: 0.025
+  baseDragCoefficient: 0.018
   inducedDragFactor: 0.06
-  transonicDragFactor: 0.065
+  transonicDragFactor: 0.042
   sideSlipDragFactor: 1.2
   airbrakeDragBonus: 0.14
   airbrakeDragMultiplier: 2.6
