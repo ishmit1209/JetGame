@@ -54,8 +54,10 @@ namespace JetCombat.Flight
         public float TurnRateDeg { get; private set; }
         public float LastThrustN { get; private set; }
         public float LastDragN { get; private set; }
+        public float ExtraHighAoaAuthority { get; private set; }
 
         private bool isAiJet;
+        private float smoothedExtraAuthority;
 
         public float ElevatorDeflection { get; private set; }
         public float AileronDeflection { get; private set; }
@@ -448,6 +450,44 @@ namespace JetCombat.Flight
                 ) * tvFactor;
                 rb.AddRelativeTorque(tvTorque, ForceMode.Force);
             }
+
+            ApplyHighAoaCobraBlend();
+        }
+
+        private void ApplyHighAoaCobraBlend()
+        {
+            float absAoA = Mathf.Abs(AngleOfAttack);
+            float aoaFactor = Mathf.SmoothStep(jetData.highAoaStartDeg, jetData.highAoaFullDeg, absAoA);
+            float speedFactor = Mathf.SmoothStep(jetData.highAoaMaxSpeed, jetData.highAoaMaxSpeed * 0.68f, Speed);
+            float safetyFactor = Mathf.SmoothStep(jetData.highAoaSafetyAngVelRad, jetData.highAoaSafetyAngVelRad * 0.75f, rb.angularVelocity.magnitude);
+            float targetExtra = aoaFactor * speedFactor * safetyFactor;
+
+            smoothedExtraAuthority = Mathf.MoveTowards(smoothedExtraAuthority, targetExtra, jetData.highAoaAuthorityRateLimit * Time.fixedDeltaTime);
+            ExtraHighAoaAuthority = smoothedExtraAuthority;
+
+            Vector3 localAngVel = transform.InverseTransformDirection(rb.angularVelocity);
+
+            if (smoothedExtraAuthority > 0.001f)
+            {
+                float localPitchRateDeg = localAngVel.x * Mathf.Rad2Deg;
+                float rateHeadroom = (Mathf.Sign(ElevatorDeflection) == Mathf.Sign(localPitchRateDeg))
+                    ? Mathf.Clamp01((jetData.highAoaMaxExtraPitchRate - Mathf.Abs(localPitchRateDeg)) / Mathf.Max(jetData.highAoaMaxExtraPitchRate * 0.25f, 1f))
+                    : 1f;
+                float aoaLimitScale = (AngleOfAttack > 0f && ElevatorDeflection < 0f)
+                    ? (1f - Mathf.SmoothStep(jetData.highAoaRestoreStartDeg, jetData.highAoaLimiterDeg, absAoA))
+                    : 1f;
+
+                float extraPitchTorque = ElevatorDeflection * jetData.thrustVectoringPitchTorque * smoothedExtraAuthority * rateHeadroom * aoaLimitScale;
+                float extraPitchDamping = -localAngVel.x * jetData.highAoaPitchDamping * smoothedExtraAuthority;
+                rb.AddRelativeTorque(Vector3.right * (extraPitchTorque + extraPitchDamping), ForceMode.Force);
+            }
+
+            if (absAoA > jetData.highAoaRestoreStartDeg)
+            {
+                float restoreBlend = Mathf.SmoothStep(jetData.highAoaRestoreStartDeg, jetData.highAoaLimiterDeg, absAoA);
+                float restoreSign = Mathf.Sign(AngleOfAttack);
+                rb.AddRelativeTorque(Vector3.right * (restoreSign * jetData.highAoaRestoreTorque * restoreBlend), ForceMode.Force);
+            }
         }
 
         private void ApplyLightStabilityAssist()
@@ -554,8 +594,8 @@ namespace JetCombat.Flight
         {
             if (isAiJet || !JetCombat.Weapons.AiJetPilot.DebugDrawEnabled) return;
             GUI.color = Color.green;
-            GUI.Label(new Rect(18f, 18f, 520f, 26f),
-                $"Mach {MachNumber:0.00} | Thrust {LastThrustN:0} N | Drag {LastDragN:0} N | Alt {Altitude:0} m");
+            GUI.Label(new Rect(18f, 18f, 760f, 26f),
+                $"Mach {MachNumber:0.00} | Thrust {LastThrustN:0} N | Drag {LastDragN:0} N | AoA {AngleOfAttack:0.0}° | PitchRate {PitchRateDeg:0.0}°/s | ExtraAuth {ExtraHighAoaAuthority:0.00}");
         }
     }
 }
