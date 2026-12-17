@@ -46,6 +46,7 @@
 | `H` | Toggle Heat or Radar seeker |
 | `L` | Toggle target lock |
 | `Y` | Toggle manual lock camera |
+| `R` | Cycle radar range and size |
 | `Joystick button 2` | Toggle manual lock |
 | `X` | Deploy countermeasure flare |
 | `B` | Deploy countermeasure chaff |

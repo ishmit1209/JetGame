@@ -51,6 +51,10 @@ namespace JetCombat.UI
                 rwrIndicatorRoot.SetActive(false);
             }
             headingTapeUI = FindAnyObjectByType<HeadingTapeUI>();
+            if (FindAnyObjectByType<PlayerRadarHUD>() == null)
+            {
+                gameObject.AddComponent<PlayerRadarHUD>();
+            }
         }
 
         public void Bind(RadarTarget target)

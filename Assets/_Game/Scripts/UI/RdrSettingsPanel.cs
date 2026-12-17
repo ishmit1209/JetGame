@@ -399,7 +399,9 @@ namespace JetCombat.UI
                     AddToggleRow("HDR Output", "Enables HDR pipeline rendering if supported.", () => GameSettingsStore.HdrEnabled, v => { GameSettingsStore.HdrEnabled = v; GameSettingsStore.ApplyAll(); });
                     AddSliderRow("UI Scale", "Scales HUD and menu interface elements.", 0.8f, 1.25f, () => GameSettingsStore.UiScale, v => { GameSettingsStore.UiScale = v; GameSettingsStore.ApplyAll(); }, "{0:P0}");
                     AddSliderRow("Field of View", "Camera vertical field of view in flight.", 50f, 90f, () => GameSettingsStore.FieldOfView, v => { GameSettingsStore.FieldOfView = v; GameSettingsStore.ApplyAll(); }, "{0:0}°");
-                    AddSliderRow("Camera Shake", "Intensity of G-load and explosion camera shake.", 0f, 1f, () => GameSettingsStore.CameraShake, v => { GameSettingsStore.CameraShake = v; GameSettingsStore.ApplyAll(); }, "{0:P0}");
+                    AddCycleRow("Camera Shake", "Intensity of G-load and explosion camera shake.",
+                        () => GameSettingsStore.CameraShake <= 0.05f ? "Off" : (GameSettingsStore.CameraShake < 0.7f ? "Low" : "Normal"),
+                        d => { int idx = GameSettingsStore.CameraShake <= 0.05f ? 0 : (GameSettingsStore.CameraShake < 0.7f ? 1 : 2); idx = (idx + d + 3) % 3; GameSettingsStore.CameraShake = idx == 0 ? 0f : (idx == 1 ? 0.45f : 1f); GameSettingsStore.ApplyAll(); });
                     AddToggleRow("Show FPS", "Displays frame time and FPS counter in flight.", () => GameSettingsStore.ShowFps, v => { GameSettingsStore.ShowFps = v; GameSettingsStore.ApplyAll(); });
                     break;
 

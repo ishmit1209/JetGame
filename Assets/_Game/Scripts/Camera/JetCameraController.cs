@@ -1,6 +1,7 @@
 using JetCombat.Diagnostics;
 using JetCombat.Flight;
 using JetCombat.Input;
+using JetCombat.Settings;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -172,9 +173,26 @@ namespace JetCombat.Camera
         public void TriggerShake(float intensity, float duration)
         {
             if (currentMode == CameraMode.Cockpit) return;
-            shakeIntensity = Mathf.Max(shakeIntensity, intensity);
+            float strength = Mathf.Clamp01(GameSettingsStore.CameraShake);
+            if (strength <= 0.001f) return;
+            shakeIntensity = Mathf.Max(shakeIntensity, intensity * strength);
             shakeDuration = Mathf.Max(duration, 0.05f);
             shakeTimer = shakeDuration;
+        }
+
+        public static void TriggerExplosionShake(Vector3 explosionPos, float baseIntensity, float duration, bool isBomb)
+        {
+            float strength = Mathf.Clamp01(GameSettingsStore.CameraShake);
+            if (strength <= 0.001f || baseIntensity <= 0.001f) return;
+            JetCameraController camCtrl = FindAnyObjectByType<JetCameraController>();
+            if (camCtrl == null) return;
+            UnityEngine.Camera cam = UnityEngine.Camera.main;
+            Vector3 camPos = cam != null ? cam.transform.position : camCtrl.transform.position;
+            float dist = Vector3.Distance(explosionPos, camPos);
+            float zeroRadius = isBomb ? 250f : 150f;
+            if (dist >= zeroRadius) return;
+            float falloff = dist <= 40f ? 1f : 1f - Mathf.InverseLerp(40f, zeroRadius, dist);
+            camCtrl.TriggerShake(baseIntensity * falloff, duration);
         }
 
         private Vector3 GetShakeOffset()

@@ -8,7 +8,7 @@ namespace JetCombat.Enemies
     [DefaultExecutionOrder(10)]
     public sealed class GroundEnemySpawner : MonoBehaviour
     {
-        [SerializeField] private GameObject radarPrefab, gunPrefab, strykerPrefab, radarStationPrefab;
+        [SerializeField] private GameObject radarPrefab, gunPrefab, strykerPrefab, radarStationPrefab, samRadarPrefab, samIrPrefab;
         [SerializeField] private Vector3 baseWorldPosition = new Vector3(0f, 0f, 5700f);
         [SerializeField] private Transform[] spawnPoints;
 
@@ -38,7 +38,8 @@ namespace JetCombat.Enemies
                 transform.position = snappedBase;
             }
 
-            int totalSlots = spawnPoints.Length + (radarStationPrefab != null ? 1 : 0);
+            int extraCount = (radarStationPrefab != null ? 1 : 0) + (samRadarPrefab != null ? 1 : 0) + (samIrPrefab != null ? 1 : 0);
+            int totalSlots = spawnPoints.Length + extraCount;
             pooledVehicles = new GroundEnemyVehicle[totalSlots];
             assignedSpawns = new Transform[totalSlots];
             MissionManager mission = FindAnyObjectByType<MissionManager>();
@@ -64,20 +65,32 @@ namespace JetCombat.Enemies
                 }
             }
 
+            int nextIdx = spawnPoints.Length;
             if (radarStationPrefab != null)
             {
-                Vector3 rsWorld = transform.position + new Vector3(45f, 0f, 35f);
-                SnapToTerrain(rsWorld, Quaternion.identity, out Vector3 rsPos, out Quaternion rsRot);
-                GameObject rsGo = Instantiate(radarStationPrefab, rsPos, rsRot);
-                rsGo.name = "RadarStation";
-                int idx = spawnPoints.Length;
-                pooledVehicles[idx] = rsGo.GetComponent<GroundEnemyVehicle>();
-                assignedSpawns[idx] = transform;
-                if (mission != null)
-                {
-                    var gt = rsGo.GetComponent<GroundTarget>();
-                    if (gt != null) mission.RegisterGroundTarget(gt);
-                }
+                SpawnExtraAt(radarStationPrefab, "RadarStation", transform.position + new Vector3(45f, 0f, 35f), nextIdx++, mission);
+            }
+            if (samRadarPrefab != null)
+            {
+                SpawnExtraAt(samRadarPrefab, "SAM_Radar_Launcher", transform.position + new Vector3(-140f, 0f, 140f), nextIdx++, mission);
+            }
+            if (samIrPrefab != null)
+            {
+                SpawnExtraAt(samIrPrefab, "SAM_IR_Launcher", transform.position + new Vector3(140f, 0f, 140f), nextIdx++, mission);
+            }
+        }
+
+        private void SpawnExtraAt(GameObject prefab, string objName, Vector3 worldPos, int slotIdx, MissionManager mission)
+        {
+            SnapToTerrain(worldPos, Quaternion.identity, out Vector3 pos, out Quaternion rot);
+            GameObject go = Instantiate(prefab, pos, rot);
+            go.name = objName;
+            pooledVehicles[slotIdx] = go.GetComponent<GroundEnemyVehicle>();
+            assignedSpawns[slotIdx] = transform;
+            if (mission != null)
+            {
+                var gt = go.GetComponent<GroundTarget>();
+                if (gt != null) mission.RegisterGroundTarget(gt);
             }
         }
 

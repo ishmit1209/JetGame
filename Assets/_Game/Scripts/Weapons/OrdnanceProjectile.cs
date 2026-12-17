@@ -856,14 +856,9 @@ namespace JetCombat.Weapons
 
             if (cameraController != null)
             {
-                float distToCam = Vector3.Distance(transform.position, cameraController.transform.position);
-                if (distToCam <= 150f)
-                {
-                    float distFactor = Mathf.Clamp01(1f - distToCam / 150f);
-                    float baseShake = missileData != null ? missileData.cameraShakeIntensity : 0.85f;
-                    float shakeDuration = missileData != null ? missileData.cameraShakeDuration : 0.35f;
-                    cameraController.TriggerShake(baseShake * distFactor, shakeDuration * 0.85f);
-                }
+                float baseShake = missileData != null ? missileData.cameraShakeIntensity : 0.85f;
+                float shakeDuration = missileData != null ? missileData.cameraShakeDuration : 0.35f;
+                JetCameraController.TriggerExplosionShake(transform.position, baseShake, shakeDuration * 0.85f, false);
             }
 
             if (missileData != null && missileData.flarePopClip != null)
@@ -983,25 +978,19 @@ namespace JetCombat.Weapons
                 damageSourceObject,
                 shooterTeam);
 
-            if (cameraController != null)
+            if (isBomb)
             {
-                float distToCam = Vector3.Distance(transform.position, cameraController.transform.position);
-                float maxShakeDist = isBomb ? Mathf.Max(radius * 12f, 1500f) : Mathf.Max(radius * 8f, 600f);
-                float distFactor = Mathf.Clamp01(1f - distToCam / maxShakeDist);
-                if (isBomb)
-                {
-                    float visScale = loadoutData != null ? loadoutData.optionalBombVisualMultiplier : 1f;
-                    float shakeIntensity = (loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.5f) * visScale * Mathf.Max(0.25f, distFactor);
-                    float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.85f;
-                    cameraController.TriggerShake(shakeIntensity, shakeDuration);
-                }
-                else if (distFactor > 0.01f)
-                {
-                    float visScale = missileData != null ? missileData.optionalVisualMultiplier : 1f;
-                    float shakeIntensity = (missileData != null ? missileData.cameraShakeIntensity : 0.85f) * visScale * distFactor;
-                    float shakeDuration = missileData != null ? missileData.cameraShakeDuration : 0.35f;
-                    cameraController.TriggerShake(shakeIntensity, shakeDuration);
-                }
+                float visScale = loadoutData != null ? loadoutData.optionalBombVisualMultiplier : 1f;
+                float shakeIntensity = (loadoutData != null ? loadoutData.bombCameraShakeIntensity : 3.5f) * visScale;
+                float shakeDuration = loadoutData != null ? loadoutData.bombCameraShakeDuration : 0.85f;
+                JetCameraController.TriggerExplosionShake(transform.position, shakeIntensity, shakeDuration, true);
+            }
+            else
+            {
+                float visScale = missileData != null ? missileData.optionalVisualMultiplier : 1f;
+                float shakeIntensity = (missileData != null ? missileData.cameraShakeIntensity : 0.85f) * visScale;
+                float shakeDuration = missileData != null ? missileData.cameraShakeDuration : 0.35f;
+                JetCameraController.TriggerExplosionShake(transform.position, shakeIntensity, shakeDuration, false);
             }
 
             if (rb != null)

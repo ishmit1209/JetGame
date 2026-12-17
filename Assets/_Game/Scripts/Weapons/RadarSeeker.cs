@@ -228,17 +228,11 @@ namespace JetCombat.Weapons
             for (int i = 0; i < targets.Count; i++)
             {
                 RadarTarget tgt = targets[i];
-                if (tgt == null || !tgt.gameObject.activeInHierarchy) continue;
-                if (tgt.transform.IsChildOf(transform) || !UnitTeam.AreHostile(this, tgt)) continue;
+                if (!RadarDetectionUtility.EvaluateVisibility(this, fwd, radarMissileData.seekerMaxRange, autoConeDeg, tgt, out _, out _)) continue;
 
                 Vector3 toT = tgt.WorldPosition - origin;
                 float distSq = toT.sqrMagnitude;
-                if (distSq > maxRangeSq || distSq < 4f) continue;
-
                 float angle = Vector3.Angle(fwd, toT);
-                if (angle > autoConeDeg) continue;
-
-                if (!HasClearTerrainHorizon(origin, tgt.WorldPosition, tgt.transform.root)) continue;
 
                 float score = tgt.RadarCrossSection / (1f + angle * 0.25f + Mathf.Sqrt(distSq) * 0.0005f);
                 if (score > bestScore)

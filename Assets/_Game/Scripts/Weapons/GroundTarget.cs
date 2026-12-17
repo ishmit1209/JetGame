@@ -108,6 +108,7 @@ namespace JetCombat.Weapons
                 {
                     VFXPoolManager.PlayExplosionForRadius(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, explosionRadius, true, Vector3.up);
                     VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.5f, 1.4f, 50f, 30f);
+                    JetCombat.Camera.JetCameraController.TriggerExplosionShake(transform.position, 1.2f, 0.45f, false);
                 }
             }
             UpdateVisual();

@@ -28,8 +28,9 @@ namespace JetCombat.Weapons
         public static bool DebugDrawEnabled { get; private set; }
 
         [Header("Detection & Engagement")]
-        [SerializeField, Min(1000f)] private float detectRange = 6000f;
+        [SerializeField, Min(1000f)] private float detectRange = 12000f;
         [SerializeField, Range(15f, 90f)] private float detectHalfAngleDeg = 60f;
+        [SerializeField, Min(1f)] private float lostContactMemorySeconds = 8f;
         [SerializeField, Min(500f)] private float dogfightRange = 2800f;
         [SerializeField, Min(200f)] private float closePursuitRange = 1000f;
 
@@ -67,6 +68,11 @@ namespace JetCombat.Weapons
         private FlightController playerFlight;
         private Rigidbody playerRb;
         private DamageReceiver playerDamage;
+        private RadarTarget playerRadar;
+        private Vector3 lastKnownPlayerPos;
+        private float lostContactTimer;
+        private string lastRadarReason = "Idle";
+        private bool seesPlayerRadar;
 
         private AiJetState state = AiJetState.Patrol;
         private AiJetState pendingState = AiJetState.Patrol;
@@ -392,19 +398,48 @@ namespace JetCombat.Weapons
 
             if (state == AiJetState.Dogfight || state == AiJetState.Intercept)
             {
-                if (dist <= dogfightRange) return AiJetState.Dogfight;
-                if (dist <= detectRange * 1.25f) return AiJetState.Intercept;
+                bool directSee = playerRadar != null && RadarDetectionUtility.EvaluateVisibility(
+                    this, transform.forward, detectRange, detectHalfAngleDeg, playerRadar, out _, out lastRadarReason);
+                bool netSee = JetCombat.Enemies.GroundEnemyVehicle.RadarPlayerDetected && dist <= detectRange * 1.35f;
+                seesPlayerRadar = directSee || netSee;
+
+                if (DebugDrawEnabled)
+                {
+                    Debug.DrawLine(transform.position, playerTransform.position, seesPlayerRadar ? Color.green : Color.red);
+                }
+
+                if (seesPlayerRadar)
+                {
+                    lastKnownPlayerPos = playerTransform.position;
+                    lostContactTimer = lostContactMemorySeconds;
+                    if (dist <= dogfightRange) return AiJetState.Dogfight;
+                    return AiJetState.Intercept;
+                }
+
+                if (lostContactTimer > 0f)
+                {
+                    lostContactTimer -= Time.deltaTime;
+                    lastRadarReason = $"Searching ({lostContactTimer:F1}s)";
+                    return AiJetState.Intercept;
+                }
+
                 return AiJetState.Patrol;
             }
 
-            // Patrol -> Intercept if within 6 km radar cone + LOS
-            if (dist <= detectRange && Vector3.Angle(transform.forward, toPlayer) <= detectHalfAngleDeg)
+            // Patrol -> Intercept if onboard radar (12km head-on) or radar network detects player
+            bool patrolSee = playerRadar != null && RadarDetectionUtility.EvaluateVisibility(
+                this, transform.forward, detectRange, detectHalfAngleDeg, playerRadar, out _, out lastRadarReason);
+            bool patrolNet = JetCombat.Enemies.GroundEnemyVehicle.RadarPlayerDetected && dist <= detectRange * 1.35f;
+            seesPlayerRadar = patrolSee || patrolNet;
+            if (DebugDrawEnabled && playerTransform != null)
             {
-                if (!Physics.Linecast(transform.position, playerTransform.position, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore) ||
-                    hit.transform.root == playerTransform.root || hit.transform.root == transform.root)
-                {
-                    return dist <= dogfightRange ? AiJetState.Dogfight : AiJetState.Intercept;
-                }
+                Debug.DrawLine(transform.position, playerTransform.position, seesPlayerRadar ? Color.green : Color.red);
+            }
+            if (seesPlayerRadar)
+            {
+                lastKnownPlayerPos = playerTransform.position;
+                lostContactTimer = lostContactMemorySeconds;
+                return dist <= dogfightRange ? AiJetState.Dogfight : AiJetState.Intercept;
             }
 
             return AiJetState.Patrol;
@@ -533,6 +568,13 @@ namespace JetCombat.Weapons
                 case AiJetState.Intercept:
                 {
                     if (playerTransform == null) return pos + transform.forward * 500f;
+                    if (!seesPlayerRadar && lostContactTimer > 0f)
+                    {
+                        float searchTy = SampleTerrainY(lastKnownPlayerPos);
+                        Vector3 searchPt = lastKnownPlayerPos;
+                        searchPt.y = Mathf.Max(searchPt.y, searchTy + 300f);
+                        return searchPt;
+                    }
                     Vector3 pVel = playerRb != null ? playerRb.linearVelocity : Vector3.zero;
                     float dist = Vector3.Distance(pos, playerTransform.position);
                     float leadT = Mathf.Clamp(dist / Mathf.Max(combatSpeed, 120f), 0.2f, 2.5f) * skill;
@@ -807,6 +849,7 @@ namespace JetCombat.Weapons
                     playerFlight = jets[i];
                     playerRb = jets[i].GetComponent<Rigidbody>();
                     playerDamage = jets[i].GetComponent<DamageReceiver>();
+                    playerRadar = jets[i].GetComponentInChildren<RadarTarget>(true);
                     break;
                 }
             }
@@ -829,8 +872,8 @@ namespace JetCombat.Weapons
             float eAgl = transform.position.y - SampleTerrainY(transform.position);
             float pAgl = playerTransform != null ? playerTransform.position.y - SampleTerrainY(playerTransform.position) : 0f;
             GUI.color = Color.yellow;
-            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 40f, 440f, 58f),
-                $"{name} [{team}] | {state} | eAGL:{eAgl:F0}m pAGL:{pAgl:F0}m | Tgt:{tgt} ({dist:F0}m)\nMSL:{msl} GUN:{gun} FLR:{flr} CHF:{chf} | P:{smoothedInput.Pitch:0.00} R:{smoothedInput.Roll:0.00} Y:{smoothedInput.Yaw:0.00}");
+            GUI.Label(new Rect(sp.x - 140f, Screen.height - sp.y - 44f, 460f, 64f),
+                $"{name} [{team}] | {state} | Radar:{(seesPlayerRadar ? "SEES" : lastRadarReason)} | eAGL:{eAgl:F0}m pAGL:{pAgl:F0}m ({dist:F0}m)\nMSL:{msl} GUN:{gun} FLR:{flr} CHF:{chf} | P:{smoothedInput.Pitch:0.00} R:{smoothedInput.Roll:0.00} Y:{smoothedInput.Yaw:0.00}");
         }
     }
 }

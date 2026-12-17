@@ -19,7 +19,7 @@ MonoBehaviour:
   displayName: Radar station
   scoreValue: 400
   cannonArmorMultiplier: 0.45
-  visualScale: 1.75
+  visualScale: 1
   hitToleranceMultiplier: 2
   maxHealth: 1200
   vehicleExplosionRadius: 45

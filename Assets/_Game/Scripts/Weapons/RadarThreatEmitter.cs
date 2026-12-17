@@ -116,24 +116,11 @@ namespace JetCombat.Weapons
         private bool IsTargetValid(RadarTarget tgt, float maxRange, float maxConeDeg)
         {
             if (tgt == null || !tgt.gameObject.activeInHierarchy) return false;
-            if (tgt.transform.IsChildOf(transform) || !UnitTeam.AreHostile(this, tgt)) return false;
             if (tgt.GetComponentInParent<FlightController>() == null) return false;
             var tgtRb = tgt.GetComponentInParent<Rigidbody>();
             if (tgtRb != null && tgtRb.isKinematic) return false;
 
-            Vector3 origin = transform.position;
-            Vector3 toT = tgt.WorldPosition - origin;
-            float distSq = toT.sqrMagnitude;
-            if (distSq > maxRange * maxRange || distSq < 4f) return false;
-
-            if (maxConeDeg < 179f && Vector3.Angle(transform.forward, toT) > maxConeDeg) return false;
-
-            if (Physics.Linecast(origin, tgt.WorldPosition, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore))
-            {
-                Transform hitRoot = hit.transform != null ? hit.transform.root : null;
-                if (hitRoot != transform.root && hitRoot != tgt.transform.root) return false;
-            }
-            return true;
+            return RadarDetectionUtility.EvaluateVisibility(this, transform.forward, maxRange, maxConeDeg, tgt, out _, out _);
         }
 
         private RadarTarget FindBestTarget(float maxRange, float maxConeDeg)

@@ -355,9 +355,27 @@ namespace JetCombat.Enemies
             if (antenna != null) antenna.Rotate(0f, 0f, data.antennaDegreesPerSecond * Time.deltaTime, Space.Self);
             RadarNetworkActive = true;
             lastChoseToFire = false;
-            bool inRange = IsInRangeAndVisible(data.detectionRange);
-            RadarPlayerDetected = player != null && inRange;
-            lastDebugReason = RadarPlayerDetected ? "Detecting player" : (player == null ? "No player" : "Out of range/LOS");
+            if (player == null || playerRadar == null)
+            {
+                RadarPlayerDetected = false;
+                lastDebugReason = "No player";
+                return;
+            }
+            if (!lastElevationAllowed)
+            {
+                RadarPlayerDetected = false;
+                lastDebugReason = "Below elev mask";
+                return;
+            }
+            bool vis = RadarDetectionUtility.EvaluateVisibility(this, transform.forward, data.detectionRange, 180f, playerRadar, out _, out string reason);
+            RadarPlayerDetected = vis;
+            lastLosClear = vis;
+            lastLosBlocker = reason;
+            lastDebugReason = vis ? "Radar sees player" : $"Radar blocked ({reason})";
+            if (AiJetPilot.DebugDrawEnabled)
+            {
+                Debug.DrawLine(transform.position + Vector3.up * 4f, player.position, vis ? Color.green : Color.red);
+            }
         }
 
         private void UpdateGun(float rangeOverride = -1f)
