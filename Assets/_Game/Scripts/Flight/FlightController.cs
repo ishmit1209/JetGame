@@ -113,6 +113,33 @@ namespace JetCombat.Flight
             throttle = Mathf.Clamp01(savedThrottle);
         }
 
+        public void ResetFlightState()
+        {
+            if (rb != null)
+            {
+                if (rb.isKinematic) rb.isKinematic = false;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            throttle = 0f;
+            AfterburnerActive = false;
+            CurrentFlapSetting = FlapSetting.Up;
+            gearDeployed = startWithGearDeployed;
+            AirbrakeAmount = 0f;
+            PitchTrim = 0f;
+            previousVelocity = Vector3.zero;
+            prevFixedSpeed = 0f;
+            currentInput = default;
+            smoothedExtraAuthority = 0f;
+            ExtraHighAoaAuthority = 0f;
+            LastThrustN = 0f;
+            LastDragN = 0f;
+            Speed = 0f;
+            MachNumber = 0f;
+            Fuel = jetData != null ? jetData.maxFuel : 3500f;
+            OnGearChanged?.Invoke(gearDeployed);
+        }
+
         public void ToggleGear()
         {
             SetGear(!gearDeployed);
@@ -191,7 +218,11 @@ namespace JetCombat.Flight
             bool engineAlive = damageReceiver == null || damageReceiver.GetCondition(JetPartType.Engine) > 0f;
             bool abRequested = currentInput.Afterburner ||
                                (throttle >= jetData.afterburnerThreshold && currentInput.ThrottleDelta > 0.05f);
-            AfterburnerActive = hasFuel && engineAlive && throttle >= jetData.afterburnerThreshold && abRequested;
+            if (currentInput.Afterburner && hasFuel && engineAlive)
+            {
+                throttle = Mathf.MoveTowards(throttle, 1f, jetData.throttleResponseRate * dt);
+            }
+            AfterburnerActive = hasFuel && engineAlive && abRequested;
 
             if (hasFuel)
             {

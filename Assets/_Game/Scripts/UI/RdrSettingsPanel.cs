@@ -44,6 +44,8 @@ namespace JetCombat.UI
         private Image[] vramSegments;
         private TMP_Text ramText;
         private TMP_Text descriptionText;
+        private ScrollRect scrollRect;
+        private RectTransform viewportRect;
         private RectTransform rowsContent;
         private readonly List<RowEntry> activeRows = new List<RowEntry>(24);
         private readonly Button[] tabButtons = new Button[7];
@@ -201,14 +203,24 @@ namespace JetCombat.UI
             srt.offsetMax = new Vector2(-72f, -110f);
             scrollGo.AddComponent<Image>().color = new Color(0.03f, 0.035f, 0.045f, 0.72f);
 
-            var mask = scrollGo.AddComponent<RectMask2D>();
-            var scroll = scrollGo.AddComponent<ScrollRect>();
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.scrollSensitivity = 32f;
+            scrollRect = scrollGo.AddComponent<ScrollRect>();
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            scrollRect.scrollSensitivity = 38f;
+
+            var vpGo = new GameObject("Viewport");
+            vpGo.transform.SetParent(scrollGo.transform, false);
+            viewportRect = vpGo.AddComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            viewportRect.offsetMin = Vector2.zero;
+            viewportRect.offsetMax = new Vector2(-18f, 0f);
+            vpGo.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f);
+            vpGo.AddComponent<RectMask2D>();
 
             var contentGo = new GameObject("Content");
-            contentGo.transform.SetParent(scrollGo.transform, false);
+            contentGo.transform.SetParent(vpGo.transform, false);
             rowsContent = contentGo.AddComponent<RectTransform>();
             rowsContent.anchorMin = new Vector2(0f, 1f);
             rowsContent.anchorMax = new Vector2(1f, 1f);
@@ -225,8 +237,35 @@ namespace JetCombat.UI
             var fitter = contentGo.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            scroll.viewport = srt;
-            scroll.content = rowsContent;
+            // Vertical Scrollbar on right edge
+            var sbGo = new GameObject("ScrollbarVertical");
+            sbGo.transform.SetParent(scrollGo.transform, false);
+            var sbRt = sbGo.AddComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.anchoredPosition = new Vector2(-2f, 0f);
+            sbRt.sizeDelta = new Vector2(12f, -12f);
+            sbGo.AddComponent<Image>().color = new Color(0.14f, 0.16f, 0.20f, 0.85f);
+
+            var slideArea = CreateRect("SlidingArea", sbRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            slideArea.offsetMin = Vector2.zero;
+            slideArea.offsetMax = Vector2.zero;
+            var handle = CreateRect("Handle", slideArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            handle.offsetMin = Vector2.zero;
+            handle.offsetMax = Vector2.zero;
+            var handleImg = handle.gameObject.AddComponent<Image>();
+            handleImg.color = new Color(0.82f, 0.84f, 0.88f, 0.92f);
+
+            var scrollbar = sbGo.AddComponent<Scrollbar>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollbar.targetGraphic = handleImg;
+            scrollbar.handleRect = handle;
+
+            scrollRect.viewport = viewportRect;
+            scrollRect.content = rowsContent;
+            scrollRect.verticalScrollbar = scrollbar;
+            scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
         }
 
         private void BuildBottomActionBar()
@@ -465,6 +504,18 @@ namespace JetCombat.UI
             if (idx >= 0 && idx < activeRows.Count && descriptionText != null)
             {
                 descriptionText.text = activeRows[idx].description;
+            }
+
+            if (scrollRect != null && activeRows.Count > 1 && idx >= 0)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rowsContent);
+                float contentH = rowsContent.rect.height;
+                float viewH = viewportRect != null ? viewportRect.rect.height : 0f;
+                if (contentH > viewH + 1f)
+                {
+                    float norm = 1f - Mathf.Clamp01(idx / (float)(activeRows.Count - 1));
+                    scrollRect.verticalNormalizedPosition = norm;
+                }
             }
         }
 

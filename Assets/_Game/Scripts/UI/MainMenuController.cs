@@ -254,6 +254,9 @@ namespace JetCombat.UI
 
         private void ShowScreen(MainMenuScreen screen)
         {
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
             currentScreen = screen;
             if (homePanel != null) homePanel.SetActive(screen == MainMenuScreen.Home);
             if (modeSelectPanel != null) modeSelectPanel.SetActive(screen == MainMenuScreen.ModeSelect);
@@ -295,7 +298,12 @@ namespace JetCombat.UI
             };
             activeCanvasGroup = activeObj != null ? activeObj.GetComponent<CanvasGroup>() : null;
             fadeTimer = 0f;
-            if (activeCanvasGroup != null) activeCanvasGroup.alpha = 0f;
+            if (activeCanvasGroup != null)
+            {
+                activeCanvasGroup.alpha = 0f;
+                activeCanvasGroup.interactable = true;
+                activeCanvasGroup.blocksRaycasts = true;
+            }
 
             if (screen == MainMenuScreen.JetHangar) RefreshHangarUI();
             if (screen == MainMenuScreen.Settings) RefreshSettingsSummary();
@@ -328,7 +336,14 @@ namespace JetCombat.UI
 
         private static void EnsureEventSystem()
         {
-            EventSystem es = EventSystem.current != null ? EventSystem.current : FindAnyObjectByType<EventSystem>();
+            var all = FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+            EventSystem es = null;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null) continue;
+                if (es == null) es = all[i];
+                else Destroy(all[i].gameObject);
+            }
             if (es == null)
             {
                 var go = new GameObject("EventSystem");
@@ -336,7 +351,9 @@ namespace JetCombat.UI
             }
             var old = es.GetComponent<StandaloneInputModule>();
             if (old != null) Destroy(old);
-            if (es.GetComponent<InputSystemUIInputModule>() == null) es.gameObject.AddComponent<InputSystemUIInputModule>();
+            var uiMod = es.GetComponent<InputSystemUIInputModule>();
+            if (uiMod == null) uiMod = es.gameObject.AddComponent<InputSystemUIInputModule>();
+            if (uiMod.actionsAsset == null) uiMod.AssignDefaultActions();
         }
 
         private void BuildAllPanels()

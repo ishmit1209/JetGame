@@ -330,6 +330,7 @@ namespace JetCombat.Missions
 
         public void EnterMainMenu()
         {
+            hasPausedFlightSnapshot = false;
             if (Application.CanStreamedLevelBeLoaded("MenuShowcase"))
             {
                 Time.timeScale = 1f;
@@ -468,6 +469,7 @@ namespace JetCombat.Missions
 
         public void RetryMission()
         {
+            hasPausedFlightSnapshot = false;
             if (stateBeforePause == MissionState.FreeFly && activeMission == null)
             {
                 StartFreeFly();
@@ -488,19 +490,20 @@ namespace JetCombat.Missions
 
         private void ResetPlayerJet()
         {
+            hasPausedFlightSnapshot = false;
             if (playerJet == null) return;
+            playerJet.ResetFlightState();
             playerJet.transform.SetPositionAndRotation(playerSpawnPos, playerSpawnRot);
             if (playerRb != null)
             {
+                if (playerRb.isKinematic) playerRb.isKinematic = false;
                 playerRb.position = playerSpawnPos;
                 playerRb.rotation = playerSpawnRot;
-                if (!playerRb.isKinematic)
-                {
-                    playerRb.linearVelocity = Vector3.zero;
-                    playerRb.angularVelocity = Vector3.zero;
-                }
+                playerRb.linearVelocity = Vector3.zero;
+                playerRb.angularVelocity = Vector3.zero;
             }
             if (playerDamage != null) playerDamage.ResetAllParts();
+            if (playerCannon != null) playerCannon.ResetAmmo();
         }
 
         private void ResetMissionEntities(MissionData data)
