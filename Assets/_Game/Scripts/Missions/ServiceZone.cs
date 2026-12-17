@@ -24,6 +24,8 @@ namespace JetCombat.Missions
         private HardpointController[] jetHardpoints;
         private FlareDispenser jetFlares;
         private ChaffDispenser jetChaff;
+        private BoxCollider[] zoneColliders;
+        private int colliderOverlapCount;
         private LineRenderer boundaryMarker;
 
         private bool isServicing;
@@ -55,21 +57,26 @@ namespace JetCombat.Missions
 
         private void Awake()
         {
-            if (triggerCollider == null) triggerCollider = GetComponent<BoxCollider>();
-            if (triggerCollider != null)
+            zoneColliders = GetComponents<BoxCollider>();
+            if (triggerCollider == null && zoneColliders.Length > 0) triggerCollider = zoneColliders[0];
+            for (int i = 0; i < zoneColliders.Length; i++)
             {
-                triggerCollider.isTrigger = true;
-                if (data != null) triggerCollider.size = data.zoneSize;
+                if (zoneColliders[i] != null) zoneColliders[i].isTrigger = true;
+            }
+            if (zoneColliders.Length == 1 && triggerCollider != null && data != null && triggerCollider.size.sqrMagnitude < 10f)
+            {
+                triggerCollider.size = data.zoneSize;
             }
             BuildPerimeterMarker();
         }
 
         private void BuildPerimeterMarker()
         {
-            Vector3 size = data != null ? data.zoneSize : (triggerCollider != null ? triggerCollider.size : new Vector3(1800f, 150f, 450f));
+            Vector3 center = triggerCollider != null ? triggerCollider.center : Vector3.zero;
+            Vector3 size = triggerCollider != null ? triggerCollider.size : (data != null ? data.zoneSize : new Vector3(1360f, 100f, 80f));
             float hx = size.x * 0.5f;
             float hz = size.z * 0.5f;
-            float y = -size.y * 0.5f + 0.35f;
+            float y = center.y - size.y * 0.5f + 0.35f;
 
             var markerGo = new GameObject("RepairZoneBoundary");
             markerGo.transform.SetParent(transform, false);
@@ -77,10 +84,10 @@ namespace JetCombat.Missions
             boundaryMarker.useWorldSpace = false;
             boundaryMarker.loop = true;
             boundaryMarker.positionCount = 4;
-            boundaryMarker.SetPosition(0, new Vector3(-hx, y, -hz));
-            boundaryMarker.SetPosition(1, new Vector3(hx, y, -hz));
-            boundaryMarker.SetPosition(2, new Vector3(hx, y, hz));
-            boundaryMarker.SetPosition(3, new Vector3(-hx, y, hz));
+            boundaryMarker.SetPosition(0, new Vector3(center.x - hx, y, center.z - hz));
+            boundaryMarker.SetPosition(1, new Vector3(center.x + hx, y, center.z - hz));
+            boundaryMarker.SetPosition(2, new Vector3(center.x + hx, y, center.z + hz));
+            boundaryMarker.SetPosition(3, new Vector3(center.x - hx, y, center.z + hz));
             boundaryMarker.startWidth = 1.8f;
             boundaryMarker.endWidth = 1.8f;
             boundaryMarker.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -105,9 +112,16 @@ namespace JetCombat.Missions
         private void OnTriggerEnter(Collider other)
         {
             FlightController fc = other.GetComponentInParent<FlightController>();
-            if (fc == null || fc == jetInZone) return;
+            if (fc == null) return;
+
+            if (fc == jetInZone)
+            {
+                colliderOverlapCount++;
+                return;
+            }
 
             jetInZone = fc;
+            colliderOverlapCount = 1;
             jetDamage = fc.GetComponent<DamageReceiver>();
             jetGear = fc.GetComponent<LandingGearController>();
             jetChute = fc.GetComponent<DragChuteController>();
@@ -121,22 +135,20 @@ namespace JetCombat.Missions
         {
             if (jetInZone == null) return;
             FlightController fc = other.GetComponentInParent<FlightController>();
-            if (fc == jetInZone && !other.transform.IsChildOf(jetInZone.transform))
-            {
-                return;
-            }
-            if (fc == jetInZone)
-            {
-                CancelService();
-                jetInZone = null;
-                jetDamage = null;
-                jetGear = null;
-                jetChute = null;
-                jetCannon = null;
-                jetHardpoints = null;
-                jetFlares = null;
-                jetChaff = null;
-            }
+            if (fc != jetInZone) return;
+
+            colliderOverlapCount = Mathf.Max(0, colliderOverlapCount - 1);
+            if (colliderOverlapCount > 0) return;
+
+            CancelService();
+            jetInZone = null;
+            jetDamage = null;
+            jetGear = null;
+            jetChute = null;
+            jetCannon = null;
+            jetHardpoints = null;
+            jetFlares = null;
+            jetChaff = null;
         }
 
         private void Update()
@@ -247,9 +259,20 @@ namespace JetCombat.Missions
         private void OnDrawGizmos()
         {
             Gizmos.color = new Color(0.2f, 0.95f, 0.4f, 0.75f);
-            Vector3 size = data != null ? data.zoneSize : (triggerCollider != null ? triggerCollider.size : new Vector3(45f, 10f, 55f));
             Gizmos.matrix = transform.localToWorldMatrix;
-            Gizmos.DrawWireCube(Vector3.zero, size);
+            var boxes = GetComponents<BoxCollider>();
+            if (boxes != null && boxes.Length > 0)
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    if (boxes[i] != null) Gizmos.DrawWireCube(boxes[i].center, boxes[i].size);
+                }
+            }
+            else
+            {
+                Vector3 size = data != null ? data.zoneSize : new Vector3(1360f, 100f, 80f);
+                Gizmos.DrawWireCube(Vector3.zero, size);
+            }
         }
     }
 }

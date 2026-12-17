@@ -19,6 +19,7 @@ namespace JetCombat.UI
 
         private Canvas overlayCanvas;
         private GameObject servicePanel;
+        private CanvasGroup serviceCanvasGroup;
         private TMP_Text promptText;
         private Image progressFill;
         private Image fuelFill;
@@ -68,6 +69,12 @@ namespace JetCombat.UI
             bool show = serviceZone.IsPlayerInZone || serviceZone.IsServicing;
             if (servicePanel.activeSelf != show) servicePanel.SetActive(show);
             if (!show) return;
+
+            if (serviceCanvasGroup != null)
+            {
+                bool pausedOrMenu = Time.timeScale <= 0.01f || MissionManager.LiveState == MissionState.Paused || MissionManager.LiveState == MissionState.ControllerSetup;
+                serviceCanvasGroup.alpha = pausedOrMenu ? 0.2f : 1f;
+            }
 
             bool servicing = serviceZone.IsServicing;
             if (promptText != null)
@@ -142,7 +149,7 @@ namespace JetCombat.UI
             canvasGo.transform.SetParent(transform, false);
             overlayCanvas = canvasGo.AddComponent<Canvas>();
             overlayCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            overlayCanvas.sortingOrder = 150;
+            overlayCanvas.sortingOrder = 5;
             CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -152,6 +159,9 @@ namespace JetCombat.UI
             // Service Panel (bottom center)
             servicePanel = new GameObject("ServicePanel");
             servicePanel.transform.SetParent(canvasGo.transform, false);
+            serviceCanvasGroup = servicePanel.AddComponent<CanvasGroup>();
+            serviceCanvasGroup.interactable = false;
+            serviceCanvasGroup.blocksRaycasts = false;
             RectTransform spRect = servicePanel.AddComponent<RectTransform>();
             spRect.anchorMin = spRect.anchorMax = new Vector2(0.5f, 0f);
             spRect.pivot = new Vector2(0.5f, 0f);

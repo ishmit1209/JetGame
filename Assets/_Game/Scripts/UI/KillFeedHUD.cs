@@ -23,6 +23,7 @@ namespace JetCombat.UI
 
         private KillEntry[] rows;
         private int totalScore;
+        private CanvasGroup feedCanvasGroup;
 
         public int TotalScore => totalScore;
 
@@ -62,6 +63,10 @@ namespace JetCombat.UI
                 return;
             }
             instance = this;
+            feedCanvasGroup = GetComponent<CanvasGroup>();
+            if (feedCanvasGroup == null) feedCanvasGroup = gameObject.AddComponent<CanvasGroup>();
+            feedCanvasGroup.interactable = false;
+            feedCanvasGroup.blocksRaycasts = false;
             BuildRows();
         }
 
@@ -128,6 +133,11 @@ namespace JetCombat.UI
 
         private void Update()
         {
+            if (feedCanvasGroup != null)
+            {
+                bool paused = Time.timeScale <= 0.01f || JetCombat.Missions.MissionManager.LiveState == JetCombat.Missions.MissionState.Paused;
+                feedCanvasGroup.alpha = paused ? 0.2f : 1f;
+            }
             if (rows == null) return;
             float dt = Time.deltaTime;
             for (int i = 0; i < MaxRows; i++)

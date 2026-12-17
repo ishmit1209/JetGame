@@ -23,7 +23,10 @@ namespace JetCombat.UI
         [SerializeField] private Vector3 hangarLookAtOffset = new Vector3(0f, 1.35f, 0f);
         [SerializeField] private Vector3 fixedTurntableEuler = Vector3.zero;
 
-        [Header("Cinematic Orbit & Zoom")]
+        [Header("Ground Contact & Bounds")]
+        [SerializeField] private float apronY = 0f;
+        [SerializeField] private float suspensionCompression = 0.04f;
+        [SerializeField] private float minCameraHeight = 1.2f;
         [SerializeField] private float defaultYaw = -36f;
         [SerializeField] private float defaultPitch = 6.5f;
         [SerializeField] private float defaultDistance = 13.5f;
@@ -106,6 +109,7 @@ namespace JetCombat.UI
                 if (hangarTurntable != null)
                 {
                     hangarTurntable.localRotation = Quaternion.Euler(fixedTurntableEuler);
+                    SnapJetToGround();
                 }
                 ApplyCameraPose(0f);
             }
@@ -120,7 +124,39 @@ namespace JetCombat.UI
             if (hangarJetVisual != null)
             {
                 hangarJetVisual.SetActive(visible);
+                if (visible) SnapJetToGround();
             }
+        }
+
+        public void SnapJetToGround()
+        {
+            if (hangarTurntable == null) return;
+            GameObject target = hangarJetVisual != null ? hangarJetVisual : hangarTurntable.gameObject;
+            Renderer[] renderers = target.GetComponentsInChildren<Renderer>(false);
+            if (renderers == null || renderers.Length == 0) return;
+
+            float minWheelY = float.MaxValue;
+            float minAnyY = float.MaxValue;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null || !r.enabled) continue;
+                float y = r.bounds.min.y;
+                if (y < minAnyY) minAnyY = y;
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("wheel") || n.Contains("tire") || n.Contains("gear"))
+                {
+                    if (y < minWheelY) minWheelY = y;
+                }
+            }
+
+            float lowestY = minWheelY < float.MaxValue ? minWheelY : minAnyY;
+            if (lowestY >= float.MaxValue * 0.5f) return;
+
+            float deltaY = (apronY - suspensionCompression) - lowestY;
+            Vector3 p = hangarTurntable.position;
+            p.y += deltaY;
+            hangarTurntable.position = p;
         }
 
         public void StartDollyTransition(int direction, Action onMidpointSwap, Action onComplete)
@@ -247,8 +283,10 @@ namespace JetCombat.UI
             Vector3 lookAt = hangarTurntable.position + hangarLookAtOffset + Vector3.up * swayY;
             Quaternion orbitRot = Quaternion.Euler(currentPitch, hangarTurntable.eulerAngles.y + currentYaw + swayYaw, 0f);
             Vector3 basePos = lookAt - (orbitRot * Vector3.forward) * currentDistance;
+            basePos.y = Mathf.Max(basePos.y, apronY + minCameraHeight);
             Quaternion baseRot = Quaternion.LookRotation((lookAt - basePos).normalized, Vector3.up);
             Vector3 camPos = basePos + (baseRot * Vector3.right) * sideOffset;
+            camPos.y = Mathf.Max(camPos.y, apronY + minCameraHeight);
             showcaseCamera.transform.SetPositionAndRotation(camPos, baseRot);
         }
 
