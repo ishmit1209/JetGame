@@ -81,6 +81,8 @@ namespace JetCombat.VFX
         private int[] cursors;
         private ScorchDecal[] scorchPool;
         private int scorchCursor;
+        private ScorchDecal[] bulletDecalPool;
+        private int bulletDecalCursor;
         private PersistentFireSlot[] persistentFirePool;
         private DebugWireSphere[] debugSpherePool;
         private int debugSphereCursor;
@@ -197,6 +199,7 @@ namespace JetCombat.VFX
             pools[(int)VfxType.GunSmoke] = CreatePool(settings.gunSmokePrefab, settings.gunSmokePoolSize, false);
 
             BuildScorchPool();
+            BuildBulletDecalPool();
             BuildPersistentFirePool();
             BuildDebugSpherePool();
             ApplyTierToAllPools();
@@ -282,6 +285,34 @@ namespace JetCombat.VFX
                     pointLight = lt,
                     baseLightIntensity = baseInt,
                     baseScale = go.transform.localScale
+                };
+            }
+        }
+
+        private void BuildBulletDecalPool()
+        {
+            const int count = 100;
+            bulletDecalPool = new ScorchDecal[count];
+            Material mat = settings != null ? settings.scorchDecalMaterial : null;
+            if (mat == null) return;
+
+            for (int i = 0; i < count; i++)
+            {
+                GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = $"BulletDecal_{i}";
+                Destroy(quad.GetComponent<Collider>());
+                quad.transform.SetParent(transform, false);
+                var mr = quad.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                quad.SetActive(false);
+                bulletDecalPool[i] = new ScorchDecal
+                {
+                    root = quad,
+                    renderer = mr,
+                    mpb = new MaterialPropertyBlock(),
+                    maxDuration = 8f
                 };
             }
         }
@@ -473,21 +504,11 @@ namespace JetCombat.VFX
 
             if (scorchPool != null)
             {
-                for (int i = 0; i < scorchPool.Length; i++)
-                {
-                    ScorchDecal sd = scorchPool[i];
-                    if (sd == null || !sd.root.activeSelf) continue;
-                    sd.timer -= dt;
-                    if (sd.timer <= 0f)
-                    {
-                        sd.root.SetActive(false);
-                    }
-                    else if (sd.timer < 3f && sd.renderer != null && sd.mpb != null)
-                    {
-                        sd.mpb.SetColor(BaseColorId, new Color(0.12f, 0.10f, 0.08f, (sd.timer / 3f) * 0.85f));
-                        sd.renderer.SetPropertyBlock(sd.mpb);
-                    }
-                }
+                StepDecalPool(scorchPool, dt);
+            }
+            if (bulletDecalPool != null)
+            {
+                StepDecalPool(bulletDecalPool, dt);
             }
 
             if (persistentFirePool != null)
@@ -675,6 +696,55 @@ namespace JetCombat.VFX
             slot.target = null;
             slot.root.transform.SetParent(transform, false);
             slot.root.SetActive(false);
+        }
+
+        private static void StepDecalPool(ScorchDecal[] pool, float dt)
+        {
+            for (int i = 0; i < pool.Length; i++)
+            {
+                ScorchDecal sd = pool[i];
+                if (sd == null || !sd.root.activeSelf) continue;
+                sd.timer -= dt;
+                if (sd.timer <= 0f)
+                {
+                    sd.root.SetActive(false);
+                }
+                else if (sd.timer < 2.5f && sd.renderer != null && sd.mpb != null)
+                {
+                    sd.mpb.SetColor(BaseColorId, new Color(0.12f, 0.10f, 0.08f, (sd.timer / 2.5f) * 0.85f));
+                    sd.renderer.SetPropertyBlock(sd.mpb);
+                }
+            }
+        }
+
+        public static void PlayBulletImpact(Vector3 point, Vector3 normal, bool isHardSurface)
+        {
+            if (Instance == null) return;
+            Vector3 n = normal.sqrMagnitude > 0.001f ? normal.normalized : Vector3.up;
+            Quaternion rot = Quaternion.LookRotation(n);
+            Instance.SpawnInternal(isHardSurface ? VfxType.HitSparks : VfxType.HitDust, point, rot, isHardSurface ? 1.15f : 1.45f, true, n);
+            Instance.SpawnInternal(VfxType.MuzzleFlash, point + n * 0.05f, rot, 0.35f, false, n);
+            Instance.SpawnBulletDecal(point, n, 0.45f, 8f);
+        }
+
+        private void SpawnBulletDecal(Vector3 pos, Vector3 normal, float diameter, float duration)
+        {
+            if (bulletDecalPool == null || bulletDecalPool.Length == 0) return;
+            ScorchDecal sd = bulletDecalPool[bulletDecalCursor];
+            bulletDecalCursor = (bulletDecalCursor + 1) % bulletDecalPool.Length;
+            if (sd == null || sd.root == null) return;
+
+            Quaternion align = Quaternion.LookRotation(-normal, Vector3.forward) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            sd.root.transform.SetPositionAndRotation(pos + normal * 0.03f, align);
+            sd.root.transform.localScale = Vector3.one * Mathf.Clamp(diameter, 0.25f, 2f);
+            sd.timer = duration;
+            sd.maxDuration = duration;
+            if (sd.renderer != null && sd.mpb != null)
+            {
+                sd.mpb.SetColor(BaseColorId, new Color(0.08f, 0.07f, 0.06f, 0.85f));
+                sd.renderer.SetPropertyBlock(sd.mpb);
+            }
+            sd.root.SetActive(true);
         }
 
         public static void PlayOneShot(VfxType type, Vector3 position, Quaternion rotation, float scale = 1f, bool isGroundHit = false, Vector3 groundNormal = default)

@@ -1,5 +1,6 @@
 using JetCombat.Camera;
 using JetCombat.Damage;
+using JetCombat.VFX;
 using UnityEngine;
 
 namespace JetCombat.Weapons
@@ -23,6 +24,7 @@ namespace JetCombat.Weapons
         private OrdnanceProjectile[] rocketPool;
         private int rocketPoolCursor;
         private GameObject rocketPodVisual;
+        private GameObject pylonVisual;
         private GameObject explosionVisual;
         private Collider[] jetColliders;
         private Rigidbody jetRigidbody;
@@ -156,6 +158,7 @@ namespace JetCombat.Weapons
             salvoPending = 0;
             if (mountedProjectile != null) mountedProjectile.SetMeshVisible(false);
             if (rocketPodVisual != null) rocketPodVisual.SetActive(false);
+            if (pylonVisual != null) pylonVisual.SetActive(false);
         }
 
         private void OnEnable()
@@ -266,7 +269,37 @@ namespace JetCombat.Weapons
 
             mountedProjectile = proj;
             remainingOrdnance = 1;
+            EnsurePylonVisual(slot.weaponType == HardpointWeaponType.Bomb);
             SetMountedVisualVisible(remainingOrdnance > 0);
+        }
+
+        private void EnsurePylonVisual(bool isBomb)
+        {
+            if (pylonVisual != null) return;
+            pylonVisual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pylonVisual.name = $"Pylon_{hardpointIndex + 1:00}";
+            Collider c = pylonVisual.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+            pylonVisual.transform.SetParent(transform, false);
+
+            Vector3 pylonScale = isBomb ? new Vector3(0.11f, 0.24f, 0.95f) : new Vector3(0.07f, 0.18f, 1.35f);
+            Vector3 pylonOffset = new Vector3(0f, 0.08f, 0f);
+            if (visualWeaponChild != null)
+            {
+                Vector3 localWeaponPos = transform.InverseTransformPoint(visualWeaponChild.position);
+                pylonOffset = new Vector3(localWeaponPos.x, localWeaponPos.y + pylonScale.y * 0.65f, localWeaponPos.z);
+            }
+            pylonVisual.transform.localPosition = pylonOffset;
+            pylonVisual.transform.localRotation = Quaternion.identity;
+            pylonVisual.transform.localScale = pylonScale;
+
+            MeshRenderer mr = pylonVisual.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                mr.sharedMaterial = runtimeMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
         }
 
         private void BuildRocketPod(HardpointSlotConfig slot, float scaleMult)
@@ -357,7 +390,24 @@ namespace JetCombat.Weapons
             RadarSeeker datalink = IsRadarGuidedMissile ? radarSeeker : null;
             mountedProjectile.SetLoadoutContext(loadoutData, cameraController);
             mountedProjectile.Launch(inheritedVelocity, jetColliders, SlotMissileData, irTarget, isBomb, radTarget, datalink);
+            ApplyLaunchFeedback(isBomb ? 1.35f : 1f);
             return true;
+        }
+
+        private void ApplyLaunchFeedback(float multiplier)
+        {
+            float impulse = loadoutData != null ? loadoutData.launchImpulse * multiplier : 450f * multiplier;
+            if (jetRigidbody != null && !jetRigidbody.isKinematic && impulse > 0.01f)
+            {
+                Vector3 kick = (-transform.up * 0.35f - transform.forward) * impulse;
+                jetRigidbody.AddForceAtPosition(kick, transform.position, ForceMode.Impulse);
+            }
+            if (cameraController != null && loadoutData != null && loadoutData.launchShakeIntensity > 0.001f)
+            {
+                cameraController.TriggerShake(loadoutData.launchShakeIntensity * multiplier, loadoutData.launchShakeDuration);
+            }
+            Vector3 railPos = pylonVisual != null ? pylonVisual.transform.position : transform.position;
+            VFXPoolManager.PlayOneShot(VfxType.GunSmoke, railPos, Quaternion.LookRotation(-transform.forward, Vector3.up), 0.85f);
         }
 
         private void FireSingleRocketFromPod()
@@ -401,6 +451,7 @@ namespace JetCombat.Weapons
             }
 
             if (mountedProjectile == null) return;
+            if (pylonVisual != null) pylonVisual.SetActive(true);
             mountedProjectile.MountOnPylon(transform, mountedLocalPos, Quaternion.identity, mountedLocalScale);
             remainingOrdnance = IsSecondaryWeapon ? 1 : 0;
             if (visualWeaponChild != null)

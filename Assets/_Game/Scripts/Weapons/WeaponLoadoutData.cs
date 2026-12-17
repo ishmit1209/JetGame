@@ -56,6 +56,11 @@ namespace JetCombat.Weapons
         [Min(0f)] public float bombCameraShakeIntensity = 3.0f;
         [Min(0.05f)] public float bombCameraShakeDuration = 0.65f;
 
+        [Header("Launch Recoil")]
+        [Min(0f)] public float launchImpulse = 450f;
+        [Min(0f)] public float launchShakeIntensity = 0.25f;
+        [Min(0.03f)] public float launchShakeDuration = 0.14f;
+
         [Header("Hardpoints (01-08, Odd=Right, Even=Left)")]
         public HardpointSlotConfig[] hardpoints = new HardpointSlotConfig[]
         {

@@ -102,7 +102,13 @@ namespace JetCombat.Enemies
             groundTarget = groundTarget != null ? groundTarget : GetComponent<GroundTarget>();
             if (groundTarget == null) groundTarget = gameObject.AddComponent<GroundTarget>();
             groundTarget.SetSuppressDestroyExplosion(true);
-            groundTarget.ConfigureTarget(true, 85f, 1.4f, data.maxHealth);
+            string dName = !string.IsNullOrEmpty(data.displayName)
+                ? data.displayName
+                : (data.role == GroundEnemyVehicleRole.Stryker ? "SAM Launcher" : (data.role == GroundEnemyVehicleRole.Gun ? "AA Gun Jeep" : "Radar Vehicle"));
+            float armorMult = data.cannonArmorMultiplier > 0f
+                ? data.cannonArmorMultiplier
+                : (data.role == GroundEnemyVehicleRole.Stryker ? 0.25f : 0.85f);
+            groundTarget.ConfigureTarget(true, 85f, 1.4f, data.maxHealth, null, dName, data.scoreValue, armorMult);
 
             body = GetComponent<Rigidbody>();
             if (body == null) body = gameObject.AddComponent<Rigidbody>();

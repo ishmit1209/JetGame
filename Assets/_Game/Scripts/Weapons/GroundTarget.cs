@@ -1,3 +1,4 @@
+using JetCombat.UI;
 using JetCombat.VFX;
 using UnityEngine;
 
@@ -11,6 +12,10 @@ namespace JetCombat.Weapons
     {
         [SerializeField, Min(1f)] private float maxHealth = 100f;
         [SerializeField, Min(2f)] private float explosionRadius = 35f;
+        [Header("Identity, Armour & Score")]
+        [SerializeField] private string displayName = "Ground Target";
+        [SerializeField, Min(0)] private int scoreValue = 150;
+        [SerializeField, Range(0.05f, 2f)] private float cannonArmorMultiplier = 0.75f;
         [SerializeField] private bool lockable = true;
         [SerializeField, Min(0f)] private float heatSignature = 85f;
         [SerializeField, Min(0f)] private float radarCrossSection = 1.4f;
@@ -26,6 +31,9 @@ namespace JetCombat.Weapons
 
         public void SetSuppressDestroyExplosion(bool suppress) => suppressDestroyExplosion = suppress;
 
+        public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
+        public int ScoreValue => scoreValue;
+        public bool IsArmored => cannonArmorMultiplier < 0.5f;
         public float Health => currentHealth;
         public bool IsDestroyed => currentHealth <= 0f;
         public bool Lockable => lockable && !IsDestroyed;
@@ -39,13 +47,16 @@ namespace JetCombat.Weapons
             UpdateVisual();
         }
 
-        public void ConfigureTarget(bool canLock, float heat, float rcs, float hp, Color? intact = null)
+        public void ConfigureTarget(bool canLock, float heat, float rcs, float hp, Color? intact = null, string targetDisplayName = null, int targetScore = -1, float armorMult = -1f)
         {
             lockable = canLock;
             heatSignature = Mathf.Max(0f, heat);
             radarCrossSection = Mathf.Max(0f, rcs);
             maxHealth = Mathf.Max(1f, hp);
             currentHealth = maxHealth;
+            if (!string.IsNullOrEmpty(targetDisplayName)) displayName = targetDisplayName;
+            if (targetScore >= 0) scoreValue = targetScore;
+            if (armorMult > 0f) cannonArmorMultiplier = Mathf.Clamp(armorMult, 0.05f, 2f);
             if (intact.HasValue) intactColor = intact.Value;
             EnsureSignatures();
             UpdateVisual();
@@ -78,6 +89,11 @@ namespace JetCombat.Weapons
             }
         }
 
+        public void ApplyCannonDamage(float energy)
+        {
+            ApplyDamage(energy * cannonArmorMultiplier);
+        }
+
         public void ApplyDamage(float energy)
         {
             if (IsDestroyed || energy <= 0f) return;
@@ -87,6 +103,7 @@ namespace JetCombat.Weapons
             {
                 if (heatSource != null) heatSource.enabled = false;
                 if (radarTarget != null) radarTarget.enabled = false;
+                KillFeedHUD.ReportKill(DisplayName, scoreValue, "destroyed");
                 if (!suppressDestroyExplosion && VFXPoolManager.Instance != null)
                 {
                     VFXPoolManager.PlayExplosionForRadius(VfxType.VehicleExplosion, transform.position + Vector3.up, Quaternion.identity, explosionRadius, true, Vector3.up);

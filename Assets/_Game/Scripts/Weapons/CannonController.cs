@@ -1,3 +1,4 @@
+using JetCombat.Camera;
 using JetCombat.Damage;
 using JetCombat.VFX;
 using UnityEngine;
@@ -26,6 +27,7 @@ namespace JetCombat.Weapons
         [SerializeField] private Transform muzzleTransform;
         [SerializeField] private Rigidbody jetRigidbody;
         [SerializeField] private DamageReceiver damageReceiver;
+        [SerializeField] private JetCameraController cameraController;
 
         private ProjectileSlot[] pool;
         private int poolCursor;
@@ -66,6 +68,7 @@ namespace JetCombat.Weapons
         {
             if (jetRigidbody == null) jetRigidbody = GetComponent<Rigidbody>();
             if (damageReceiver == null) damageReceiver = GetComponent<DamageReceiver>();
+            if (cameraController == null) cameraController = FindAnyObjectByType<JetCameraController>();
             if (muzzleTransform == null) ResolveMuzzle();
 
             Ammo = MaxAmmo;
@@ -199,6 +202,14 @@ namespace JetCombat.Weapons
                 Quaternion smokeRot = Quaternion.LookRotation(-muzzle.forward, Vector3.up);
                 VFXPoolManager.PlayOneShot(VfxType.GunSmoke, muzzle.position, smokeRot, 1f);
             }
+            if (jetRigidbody != null && !jetRigidbody.isKinematic && cannonData.recoilPitchImpulse > 0.01f)
+            {
+                jetRigidbody.AddRelativeTorque(new Vector3(-cannonData.recoilPitchImpulse, Random.Range(-4f, 4f), 0f), ForceMode.Impulse);
+            }
+            if (cameraController != null && cannonData.recoilShakeIntensity > 0.001f)
+            {
+                cameraController.TriggerShake(cannonData.recoilShakeIntensity, cannonData.recoilShakeDuration);
+            }
 
             ref ProjectileSlot slot = ref pool[poolCursor];
             poolCursor = (poolCursor + 1) % pool.Length;
@@ -243,6 +254,11 @@ namespace JetCombat.Weapons
                     continue;
                 }
 
+                if (cannonData.gravityScale > 0.001f)
+                {
+                    slot.velocity += Physics.gravity * (cannonData.gravityScale * dt);
+                }
+
                 Vector3 step = slot.velocity * dt;
                 float stepLen = step.magnitude;
                 if (stepLen <= 0.0001f) continue;
@@ -276,15 +292,16 @@ namespace JetCombat.Weapons
             var hb = hit.collider.GetComponent<JetPartHitbox>();
             if (hb != null && hb.Receiver != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.HitSparks, hit.point, Quaternion.LookRotation(hit.normal), 1.2f);
-                hb.Receiver.ApplyHitDamage(hb.PartType, hit.point, energy, -1f, damageSourceReason, damageSourceObject);
+                VFXPoolManager.PlayBulletImpact(hit.point, hit.normal, true);
+                float partMult = hb.PartType == JetPartType.Engine || hb.PartType == JetPartType.Fuselage ? 1.25f : 1.0f;
+                hb.Receiver.ApplyHitDamage(hb.PartType, hit.point, energy * partMult, -1f, damageSourceReason, damageSourceObject);
                 return;
             }
 
             var dr = hit.collider.GetComponentInParent<DamageReceiver>();
             if (dr != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.HitSparks, hit.point, Quaternion.LookRotation(hit.normal), 1.2f);
+                VFXPoolManager.PlayBulletImpact(hit.point, hit.normal, true);
                 dr.ApplyHitDamage(JetPartType.Fuselage, hit.point, energy, -1f, damageSourceReason, damageSourceObject);
                 return;
             }
@@ -292,12 +309,13 @@ namespace JetCombat.Weapons
             var target = hit.collider.GetComponentInParent<GroundTarget>();
             if (target != null)
             {
-                VFXPoolManager.PlayOneShot(VfxType.HitSparks, hit.point, Quaternion.LookRotation(hit.normal), 1.5f);
-                target.ApplyDamage(energy);
+                VFXPoolManager.PlayBulletImpact(hit.point, hit.normal, target.IsArmored);
+                target.ApplyCannonDamage(energy);
                 return;
             }
 
-            VFXPoolManager.PlayOneShot(VfxType.HitDust, hit.point, Quaternion.LookRotation(hit.normal), 1.6f);
+            bool isHardSurface = hit.collider.GetComponent<Terrain>() == null;
+            VFXPoolManager.PlayBulletImpact(hit.point, hit.normal, isHardSurface);
         }
 
         private static void DeactivateSlot(ref ProjectileSlot slot)

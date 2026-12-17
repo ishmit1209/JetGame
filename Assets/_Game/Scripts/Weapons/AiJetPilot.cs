@@ -162,6 +162,7 @@ namespace JetCombat.Weapons
             if (combat != null) combat.SetPilotWeaponsAllowed(false);
             smoothedInput = default;
             if (flight != null) flight.SetControlInput(smoothedInput);
+            JetCombat.UI.KillFeedHUD.ReportKill("Enemy F-16", 250, "shot down");
         }
 
         private void Update()

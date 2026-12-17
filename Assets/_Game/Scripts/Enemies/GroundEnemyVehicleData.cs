@@ -23,6 +23,9 @@ namespace JetCombat.Enemies
     public sealed class GroundEnemyVehicleData : ScriptableObject
     {
         public GroundEnemyVehicleRole role;
+        public string displayName;
+        [Min(0)] public int scoreValue = 200;
+        [Range(0.05f, 2f)] public float cannonArmorMultiplier = 0.65f;
         [Min(0.5f)] public float visualScale = 3f;
         [Min(1f)] public float hitToleranceMultiplier = 2f;
         [Min(1f)] public float maxHealth = 500f;

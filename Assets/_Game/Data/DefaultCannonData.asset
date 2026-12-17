@@ -13,12 +13,16 @@ MonoBehaviour:
   m_Name: DefaultCannonData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.CannonData
   roundsPerMinute: 1200
-  muzzleSpeed: 1050
+  muzzleSpeed: 1000
+  gravityScale: 1
   bulletMassKg: 0.102
   damageEnergyScale: 0.0012
   spreadDegrees: 0.65
-  maxRange: 1800
-  bulletLifetime: 2
+  maxRange: 2000
+  bulletLifetime: 2.2
   maxAmmo: 600
-  tracerInterval: 5
+  tracerInterval: 4
   poolSize: 40
+  recoilShakeIntensity: 0.08
+  recoilShakeDuration: 0.06
+  recoilPitchImpulse: 35

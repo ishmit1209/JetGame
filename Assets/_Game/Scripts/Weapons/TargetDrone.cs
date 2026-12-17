@@ -89,6 +89,7 @@ namespace JetCombat.Weapons
         {
             destroyed = true;
             if (heatSource != null) heatSource.gameObject.SetActive(false);
+            JetCombat.UI.KillFeedHUD.ReportKill("Target Drone", 200, "shot down");
         }
 
         public void HandleReset()
