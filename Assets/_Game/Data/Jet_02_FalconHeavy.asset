@@ -23,13 +23,13 @@ MonoBehaviour:
   mass: 10000
   centerOfMass: {x: 0, y: 0, z: 0.25}
   inertiaTensor: {x: 48000, y: 58000, z: 16000}
-  linearDamping: 0
+  linearDamping: 0.015
   angularDamping: 0.6
   maxThrust: 115000
-  afterburnerThrust: 195000
+  afterburnerThrust: 175000
   throttleResponseRate: 0.6
   afterburnerThreshold: 0.98
-  altitudeThrustLapseExponent: 0.48
+  altitudeThrustLapseExponent: 0.4
   maxFuel: 3500
   dryFuelRate: 1.2
   afterburnerFuelRate: 6.5
@@ -41,9 +41,9 @@ MonoBehaviour:
   stallLiftFactor: 0.25
   stallPitchDownTorque: 52000
   stallControlMultiplier: 0.35
-  baseDragCoefficient: 0.018
+  baseDragCoefficient: 0.025
   inducedDragFactor: 0.06
-  transonicDragFactor: 0.042
+  transonicDragFactor: 0.065
   sideSlipDragFactor: 1.2
   airbrakeDragBonus: 0.14
   airbrakeDragMultiplier: 2.6
@@ -133,13 +133,3 @@ MonoBehaviour:
   thrustVectoringPitchTorque: 78000
   thrustVectoringRollTorque: 52000
   thrustVectoringYawTorque: 38000
-  highAoaStartDeg: 25
-  highAoaFullDeg: 55
-  highAoaMaxSpeed: 220
-  highAoaMaxExtraPitchRate: 40
-  highAoaAuthorityRateLimit: 2.5
-  highAoaSafetyAngVelRad: 4
-  highAoaRestoreStartDeg: 80
-  highAoaLimiterDeg: 100
-  highAoaPitchDamping: 65000
-  highAoaRestoreTorque: 95000

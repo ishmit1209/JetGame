@@ -173,18 +173,6 @@ namespace JetCombat.Flight
         [Min(0f)] public float thrustVectoringRollTorque = 52000f;
         [Min(0f)] public float thrustVectoringYawTorque = 38000f;
 
-        [Header("High-AoA Cobra Blend (> 25 deg)")]
-        [Range(15f, 40f)] public float highAoaStartDeg = 25f;
-        [Range(35f, 75f)] public float highAoaFullDeg = 55f;
-        [Min(80f)] public float highAoaMaxSpeed = 220f;
-        [Min(10f)] public float highAoaMaxExtraPitchRate = 40f;
-        [Min(0.5f)] public float highAoaAuthorityRateLimit = 2.5f;
-        [Min(1f)] public float highAoaSafetyAngVelRad = 4.0f;
-        [Range(60f, 95f)] public float highAoaRestoreStartDeg = 80f;
-        [Range(85f, 120f)] public float highAoaLimiterDeg = 100f;
-        [Min(0f)] public float highAoaPitchDamping = 65000f;
-        [Min(0f)] public float highAoaRestoreTorque = 95000f;
-
         public FlapProfile GetFlapProfile(FlapSetting setting)
         {
             return setting switch

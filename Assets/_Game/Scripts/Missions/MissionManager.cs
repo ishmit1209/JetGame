@@ -46,10 +46,6 @@ namespace JetCombat.Missions
         private CannonController playerCannon;
         private Vector3 playerSpawnPos;
         private Quaternion playerSpawnRot = Quaternion.identity;
-        private Vector3 pausedLinearVel;
-        private Vector3 pausedAngularVel;
-        private float pausedThrottle;
-        private bool hasPausedFlightSnapshot;
         private Transform landingThreshold;
         public Transform LandingThreshold => landingThreshold;
         public bool IsNearLandingThreshold(float maxDistanceMeters = 250f) =>
@@ -281,28 +277,17 @@ namespace JetCombat.Missions
         private void ApplyMenuOpenState(bool menuOpen)
         {
             bool isPaused = currentState == MissionState.Paused ||
-                            (currentState == MissionState.ControllerSetup &&
-                             (stateBeforeControllerSetup == MissionState.Paused ||
-                              stateBeforeControllerSetup == MissionState.Active ||
-                              stateBeforeControllerSetup == MissionState.FreeFly));
+                            (currentState == MissionState.ControllerSetup && stateBeforeControllerSetup == MissionState.Paused);
             Time.timeScale = (menuOpen && isPaused) ? 0f : 1f;
 
             if (menuOpen)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
-                if (isPaused && !hasPausedFlightSnapshot && playerRb != null && playerJet != null)
-                {
-                    pausedLinearVel = playerRb.isKinematic ? Vector3.zero : playerRb.linearVelocity;
-                    pausedAngularVel = playerRb.isKinematic ? Vector3.zero : playerRb.angularVelocity;
-                    pausedThrottle = playerJet.Throttle;
-                    hasPausedFlightSnapshot = true;
-                }
                 if (playerInput != null) playerInput.SetInputBlocked(true);
                 if (cameraController != null) cameraController.enabled = false;
                 if (!isPaused && playerRb != null)
                 {
-                    hasPausedFlightSnapshot = false;
                     if (!playerRb.isKinematic)
                     {
                         playerRb.linearVelocity = Vector3.zero;
@@ -316,13 +301,6 @@ namespace JetCombat.Missions
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
                 if (playerRb != null && playerRb.isKinematic) playerRb.isKinematic = false;
-                if (hasPausedFlightSnapshot && playerRb != null && playerJet != null)
-                {
-                    playerRb.linearVelocity = pausedLinearVel;
-                    playerRb.angularVelocity = pausedAngularVel;
-                    playerJet.RestoreThrottle(pausedThrottle);
-                    hasPausedFlightSnapshot = false;
-                }
                 if (cameraController != null) cameraController.enabled = true;
                 if (playerInput != null) playerInput.SetInputBlocked(false);
             }
@@ -330,7 +308,6 @@ namespace JetCombat.Missions
 
         public void EnterMainMenu()
         {
-            hasPausedFlightSnapshot = false;
             if (Application.CanStreamedLevelBeLoaded("MenuShowcase"))
             {
                 Time.timeScale = 1f;
@@ -469,7 +446,6 @@ namespace JetCombat.Missions
 
         public void RetryMission()
         {
-            hasPausedFlightSnapshot = false;
             if (stateBeforePause == MissionState.FreeFly && activeMission == null)
             {
                 StartFreeFly();
@@ -490,20 +466,19 @@ namespace JetCombat.Missions
 
         private void ResetPlayerJet()
         {
-            hasPausedFlightSnapshot = false;
             if (playerJet == null) return;
-            playerJet.ResetFlightState();
             playerJet.transform.SetPositionAndRotation(playerSpawnPos, playerSpawnRot);
             if (playerRb != null)
             {
-                if (playerRb.isKinematic) playerRb.isKinematic = false;
                 playerRb.position = playerSpawnPos;
                 playerRb.rotation = playerSpawnRot;
-                playerRb.linearVelocity = Vector3.zero;
-                playerRb.angularVelocity = Vector3.zero;
+                if (!playerRb.isKinematic)
+                {
+                    playerRb.linearVelocity = Vector3.zero;
+                    playerRb.angularVelocity = Vector3.zero;
+                }
             }
             if (playerDamage != null) playerDamage.ResetAllParts();
-            if (playerCannon != null) playerCannon.ResetAmmo();
         }
 
         private void ResetMissionEntities(MissionData data)
