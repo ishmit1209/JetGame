@@ -184,7 +184,7 @@ namespace JetCombat.VFX
         private void BuildPools()
         {
             if (settings == null) return;
-            int typeCount = 6;
+            int typeCount = 7;
             pools = new PooledEffect[typeCount][];
             cursors = new int[typeCount];
 
@@ -194,6 +194,7 @@ namespace JetCombat.VFX
             pools[(int)VfxType.HitSparks] = CreatePool(settings.hitSparksPrefab, settings.impactPoolSize, false);
             pools[(int)VfxType.HitDust] = CreatePool(settings.hitDustPrefab, settings.impactPoolSize, false);
             pools[(int)VfxType.MuzzleFlash] = CreatePool(settings.muzzleFlashPrefab, settings.muzzlePoolSize, false, true);
+            pools[(int)VfxType.GunSmoke] = CreatePool(settings.gunSmokePrefab, settings.gunSmokePoolSize, false);
 
             BuildScorchPool();
             BuildPersistentFirePool();
@@ -339,7 +340,7 @@ namespace JetCombat.VFX
                 bool[] isSmoke = new bool[pss.Length];
                 bool[] isDebris = new bool[pss.Length];
                 bool[] isGroundOnly = new bool[pss.Length];
-                float maxDur = isExplosion ? 13f : (isMuzzleFlash ? 0.35f : 1.5f);
+                float maxDur = isExplosion ? 13f : (isMuzzleFlash ? 0.35f : 2.5f);
                 for (int p = 0; p < pss.Length; p++)
                 {
                     var main = pss[p].main;
@@ -740,9 +741,9 @@ namespace JetCombat.VFX
                 }
             }
 
-            bool enableLight = currentTier.lightFlashEnabled && fx.lights != null && fx.lights.Length > 0;
+            bool enableLight = (currentTier.lightFlashEnabled || fx.isMuzzleFlash) && fx.lights != null && fx.lights.Length > 0;
             float distLightScale = cachedCamera != null ? Mathf.Clamp01(1f - distToCam / 2500f) : 1f;
-            fx.lightTimer = enableLight ? (fx.isMuzzleFlash ? 0.001f : 0.14f) : 0f;
+            fx.lightTimer = enableLight ? (fx.isMuzzleFlash ? 0.05f : 0.14f) : 0f;
             for (int l = 0; l < fx.lights.Length; l++)
             {
                 Light lt = fx.lights[l];

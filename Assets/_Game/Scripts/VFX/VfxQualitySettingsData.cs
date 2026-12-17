@@ -11,7 +11,8 @@ namespace JetCombat.VFX
         VehicleExplosion = 2,
         HitSparks = 3,
         HitDust = 4,
-        MuzzleFlash = 5
+        MuzzleFlash = 5,
+        GunSmoke = 6
     }
 
     [Serializable]
@@ -37,6 +38,7 @@ namespace JetCombat.VFX
         public GameObject hitSparksPrefab;
         public GameObject hitDustPrefab;
         public GameObject muzzleFlashPrefab;
+        public GameObject gunSmokePrefab;
 
         [Header("Looping Fire & Smoke Prefabs")]
         public GameObject fireBlackSmokePrefab;
@@ -57,6 +59,7 @@ namespace JetCombat.VFX
         [Min(1)] public int explosionPoolSize = 8;
         [Min(1)] public int impactPoolSize = 16;
         [Min(1)] public int muzzlePoolSize = 10;
+        [Min(1)] public int gunSmokePoolSize = 24;
         [Range(1, 8)] public int maxPersistentFires = 4;
 
         [Header("Environment & Audio Hooks")]

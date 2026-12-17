@@ -39,6 +39,9 @@ namespace JetCombat.Weapons
         private float spreadOverrideDeg = -1f;
         private float energyOverride = -1f;
         private float fireRateMultiplier = 1f;
+        private float gunSmokeEmissionRate;
+
+        public float GunSmokeEmissionRate => gunSmokeEmissionRate;
 
         public void SetExternalOverrides(float spreadDeg, float dmgEnergy, float rateMult)
         {
@@ -159,10 +162,13 @@ namespace JetCombat.Weapons
             fireCooldown = Mathf.Max(0f, fireCooldown - dt);
 
             bool canFire = isFiring && Ammo > 0 && (damageReceiver == null || !damageReceiver.IsDestroyed);
+            float rpm = Mathf.Max(cannonData.roundsPerMinute * fireRateMultiplier, 60f);
+            float targetSmokeRate = canFire ? (rpm / 60f) / 3f : 0f;
+            gunSmokeEmissionRate = Mathf.MoveTowards(gunSmokeEmissionRate, targetSmokeRate, dt * 30f);
+
             if (canFire && fireCooldown <= 0f)
             {
                 FireOneRound();
-                float rpm = Mathf.Max(cannonData.roundsPerMinute * fireRateMultiplier, 60f);
                 fireCooldown = 60f / rpm;
             }
 
@@ -187,7 +193,12 @@ namespace JetCombat.Weapons
             Ammo--;
             shotsFiredCount++;
             bool isTracer = (shotsFiredCount % Mathf.Max(1, cannonData.tracerInterval)) == 0;
-            VFXPoolManager.PlayOneShot(VfxType.MuzzleFlash, muzzle.position, muzzle.rotation, 1.2f);
+            VFXPoolManager.PlayOneShot(VfxType.MuzzleFlash, muzzle.position, muzzle.rotation, 1f);
+            if ((shotsFiredCount % 3) == 0)
+            {
+                Quaternion smokeRot = Quaternion.LookRotation(-muzzle.forward, Vector3.up);
+                VFXPoolManager.PlayOneShot(VfxType.GunSmoke, muzzle.position, smokeRot, 1f);
+            }
 
             ref ProjectileSlot slot = ref pool[poolCursor];
             poolCursor = (poolCursor + 1) % pool.Length;

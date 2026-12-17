@@ -6,27 +6,28 @@ using UnityEngine;
 namespace JetCombat.VFX
 {
     /// <summary>
-    /// Drives local-space upper-wing/root vapour (extreme turns only with hysteresis)
-    /// and world-space white wingtip trails (real turns >= 2.5 G or >= 30 deg bank with pitch input).
-    /// Zero per-frame allocations.
+    /// Drives Local-space upper-wing condensation clouds (attached to each wing, no trail)
+    /// and a short, faint high-G wingtip vortex trail (max 0.5s). Zero per-frame allocations.
     /// </summary>
     public class WingVapourController : MonoBehaviour
     {
         [SerializeField] private FlightController flightController;
         [SerializeField] private JetEffectsData effectsData;
-        [SerializeField] private TrailRenderer[] wingtipTrails;
         [SerializeField] private ParticleSystem[] upperWingParticles;
-        [SerializeField] private ParticleSystem[] wingRootParticles;
+        [SerializeField] private TrailRenderer[] wingtipTrails;
 
         private GraphicsSettingsManager graphicsSettings;
-        private float currentIntensity;
-        private float lastAppliedIntensity = -1f;
-        private float qualityEmissionScale = 0.75f;
+        private float leftIntensity;
+        private float rightIntensity;
+        private float lastAppliedLeft = -1f;
+        private float lastAppliedRight = -1f;
+        private float qualityEmissionScale = 1f;
         private bool vapourEnabledByQuality = true;
-        private bool vapourHysteresisActive;
 
-        public bool IsVapourActive => vapourHysteresisActive && currentIntensity > 0.01f;
-        public bool IsWingtipTrailEmitting => wingtipTrails != null && wingtipTrails.Length > 0 && wingtipTrails[0] != null && wingtipTrails[0].emitting;
+        public float LeftCondensationIntensity => leftIntensity;
+        public float RightCondensationIntensity => rightIntensity;
+        public float CurrentIntensity => 0.5f * (leftIntensity + rightIntensity);
+        public bool IsVapourActive => CurrentIntensity > 0.01f;
 
         private void Awake()
         {
@@ -40,9 +41,23 @@ namespace JetCombat.VFX
 
         private void ApplyStaticParticleSettings()
         {
-            if (effectsData == null) return;
-            SetLifetime(upperWingParticles, effectsData.vapourLifetime);
-            SetLifetime(wingRootParticles, effectsData.vapourLifetime);
+            if (effectsData == null || upperWingParticles == null) return;
+            float minLife = Mathf.Clamp(effectsData.vapourLifetime * 0.75f, 0.35f, 0.65f);
+            float maxLife = Mathf.Clamp(effectsData.vapourLifetime * 1.25f, 0.45f, 0.75f);
+
+            for (int i = 0; i < upperWingParticles.Length; i++)
+            {
+                ParticleSystem ps = upperWingParticles[i];
+                if (ps == null) continue;
+                var main = ps.main;
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(minLife, maxLife);
+                var emission = ps.emission;
+                emission.enabled = true;
+                emission.rateOverDistanceMultiplier = 0f;
+                emission.rateOverTimeMultiplier = 0f;
+                if (!ps.isPlaying) ps.Play();
+            }
         }
 
         private void ApplyStaticTrailSettings()
@@ -51,43 +66,19 @@ namespace JetCombat.VFX
 
             var curve = new AnimationCurve(
                 new Keyframe(0f, 1f),
-                new Keyframe(0.7f, 0.45f),
-                new Keyframe(1f, 0.05f));
-
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            Material trailMat = new Material(unlit) { name = "Runtime_WingtipTrail_URP" };
-            trailMat.SetColor("_BaseColor", Color.white);
-            if (trailMat.HasProperty("_Surface")) trailMat.SetFloat("_Surface", 1f);
-            if (trailMat.HasProperty("_SrcBlend")) trailMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            if (trailMat.HasProperty("_DstBlend")) trailMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            if (trailMat.HasProperty("_ZWrite")) trailMat.SetFloat("_ZWrite", 0f);
-            trailMat.renderQueue = 3000;
+                new Keyframe(1f, 0f));
 
             for (int i = 0; i < wingtipTrails.Length; i++)
             {
                 TrailRenderer tr = wingtipTrails[i];
                 if (tr == null) continue;
-                tr.time = effectsData.wingtipTrailTime;
-                tr.minVertexDistance = 1.5f;
+                tr.time = Mathf.Min(0.5f, effectsData.wingtipTrailTime);
                 tr.widthCurve = curve;
-                tr.sharedMaterial = trailMat;
+                tr.widthMultiplier = effectsData.wingtipTrailWidth;
+                tr.minVertexDistance = 1.0f;
                 tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 tr.receiveShadows = false;
                 tr.emitting = false;
-            }
-        }
-
-        private static void SetLifetime(ParticleSystem[] systems, float lifetime)
-        {
-            if (systems == null) return;
-            float clamped = Mathf.Clamp(lifetime, 0.15f, 0.4f);
-            for (int i = 0; i < systems.Length; i++)
-            {
-                if (systems[i] == null) continue;
-                var main = systems[i].main;
-                main.simulationSpace = ParticleSystemSimulationSpace.Local;
-                main.startLifetime = clamped;
-                main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.8f);
             }
         }
 
@@ -125,89 +116,91 @@ namespace JetCombat.VFX
             if (flightController == null || effectsData == null) return;
             long tVap = FrameSpikeLogger.Begin();
 
-            Vector3 projUp = Vector3.ProjectOnPlane(flightController.transform.up, flightController.transform.forward);
-            float bankDeg = projUp.sqrMagnitude > 0.0001f ? Vector3.Angle(Vector3.up, projUp) : 0f;
-
             EvaluateEffects(
                 flightController.Speed,
                 Mathf.Abs(flightController.GForce),
                 Mathf.Abs(flightController.AngleOfAttack),
-                bankDeg,
-                Mathf.Abs(flightController.ElevatorDeflection),
+                flightController.MachNumber,
+                flightController.AileronDeflection,
                 Time.deltaTime);
 
             FrameSpikeLogger.End(SpikeSystemId.Vapour, tVap);
         }
 
-        public void EvaluateEffects(float speed, float absG, float absAoA, float bankDeg, float absPitchInput, float dt)
+        public void EvaluateEffects(float speed, float absG, float absAoA, float mach, float aileron, float dt)
         {
             if (effectsData == null) return;
 
-            if (!vapourEnabledByQuality)
-            {
-                vapourHysteresisActive = false;
-                currentIntensity = 0f;
-                ApplyVapourParticles(0f);
-                UpdateWingtipTrails(false, 0f);
-                return;
-            }
+            float targetBase = 0f;
+            bool meetsSpeed = speed >= effectsData.vapourMinSpeed;
+            bool meetsCondensation = meetsSpeed &&
+                (absG >= effectsData.vapourMinG ||
+                 absAoA >= effectsData.vapourMinAoA ||
+                 (mach >= effectsData.transonicVapourMinMach && mach <= effectsData.transonicVapourMaxMach));
 
-            // 1. Wing vapour (extreme turns only + hysteresis)
-            bool hasSpeed = speed >= effectsData.vapourMinSpeed;
-            if (!vapourHysteresisActive)
-            {
-                if (hasSpeed && (absG >= effectsData.vapourMinG || absAoA >= effectsData.vapourMinAoA))
-                {
-                    vapourHysteresisActive = true;
-                }
-            }
-            else
-            {
-                if (!hasSpeed || (absG < effectsData.vapourOffG && absAoA < effectsData.vapourOffAoA))
-                {
-                    vapourHysteresisActive = false;
-                }
-            }
-
-            float targetIntensity = 0f;
-            if (vapourHysteresisActive)
+            if (vapourEnabledByQuality && meetsCondensation)
             {
                 float speedFactor = Mathf.InverseLerp(effectsData.vapourMinSpeed, effectsData.vapourMinSpeed + 60f, speed);
-                float gFactor = Mathf.InverseLerp(effectsData.vapourOffG, effectsData.vapourFullG, absG);
-                float aoaFactor = Mathf.InverseLerp(effectsData.vapourOffAoA, effectsData.vapourFullAoA, absAoA);
-                targetIntensity = Mathf.Clamp01(speedFactor * Mathf.Max(gFactor, aoaFactor) * effectsData.humidity);
+                float gFactor = absG >= effectsData.vapourMinG
+                    ? Mathf.InverseLerp(effectsData.vapourMinG, effectsData.vapourFullG, absG)
+                    : 0f;
+                float aoaFactor = absAoA >= effectsData.vapourMinAoA
+                    ? Mathf.InverseLerp(effectsData.vapourMinAoA, effectsData.vapourFullAoA, absAoA)
+                    : 0f;
+
+                float machBandCenter = 0.5f * (effectsData.transonicVapourMinMach + effectsData.transonicVapourMaxMach);
+                float machBandHalf = Mathf.Max(0.01f, 0.5f * (effectsData.transonicVapourMaxMach - effectsData.transonicVapourMinMach));
+                float transonicFactor = (mach >= effectsData.transonicVapourMinMach && mach <= effectsData.transonicVapourMaxMach)
+                    ? Mathf.Clamp01(1f - Mathf.Abs(mach - machBandCenter) / machBandHalf) * 0.65f
+                    : 0f;
+
+                targetBase = Mathf.Clamp01(speedFactor * Mathf.Max(Mathf.Max(gFactor, aoaFactor), transonicFactor) * effectsData.humidity);
             }
 
-            float fadeRate = vapourHysteresisActive ? effectsData.vapourFadeRate : effectsData.vapourFadeRate * 1.5f;
-            currentIntensity = Mathf.MoveTowards(currentIntensity, targetIntensity, dt * fadeRate);
-            if (Mathf.Abs(currentIntensity - lastAppliedIntensity) > 0.01f)
+            // Subtle roll-load bias per wing while keeping both smooth
+            float targetLeft = Mathf.Clamp01(targetBase * (1f - aileron * 0.12f));
+            float targetRight = Mathf.Clamp01(targetBase * (1f + aileron * 0.12f));
+
+            float fadeRate = effectsData.vapourFadeRate; // ~3.33/s => 0.3s fade in/out
+            leftIntensity = Mathf.MoveTowards(leftIntensity, targetLeft, dt * fadeRate);
+            rightIntensity = Mathf.MoveTowards(rightIntensity, targetRight, dt * fadeRate);
+
+            if (Mathf.Abs(leftIntensity - lastAppliedLeft) > 0.005f || Mathf.Abs(rightIntensity - lastAppliedRight) > 0.005f)
             {
-                lastAppliedIntensity = currentIntensity;
-                ApplyVapourParticles(currentIntensity);
+                lastAppliedLeft = leftIntensity;
+                lastAppliedRight = rightIntensity;
+                ApplyWingCondensation(0, leftIntensity);
+                ApplyWingCondensation(1, rightIntensity);
             }
 
-            // 2. Wingtip trails (world space, real turns >= 2.5 G or >= 30 deg bank with pitch input)
-            bool trailCondition = speed >= effectsData.wingtipTrailMinSpeed &&
-                (absG >= effectsData.wingtipTrailMinG ||
-                 (bankDeg >= effectsData.wingtipTrailMinBankDeg && absPitchInput >= effectsData.wingtipTrailMinPitchInput));
-            float gNorm = Mathf.InverseLerp(effectsData.wingtipTrailMinG, effectsData.wingtipTrailFullG, absG);
-            UpdateWingtipTrails(trailCondition, gNorm);
+            // Short high-G wingtip vortex only (not visible in normal flight)
+            bool vortexActive = vapourEnabledByQuality && meetsSpeed && absG >= effectsData.wingtipTrailMinG;
+            float gNorm = vortexActive ? Mathf.InverseLerp(effectsData.wingtipTrailMinG, effectsData.wingtipTrailFullG, absG) : 0f;
+            UpdateWingtipVortex(vortexActive, gNorm);
         }
 
-        private void ApplyVapourParticles(float intensity)
+        private void ApplyWingCondensation(int index, float intensity)
         {
-            UpdateParticleGroup(upperWingParticles, intensity * effectsData.maxUpperWingEmission * qualityEmissionScale);
-            UpdateParticleGroup(wingRootParticles, intensity * effectsData.maxWingRootEmission * qualityEmissionScale);
+            if (upperWingParticles == null || index < 0 || index >= upperWingParticles.Length) return;
+            ParticleSystem ps = upperWingParticles[index];
+            if (ps == null) return;
+
+            float rate = intensity > 0.001f ? intensity * effectsData.maxUpperWingEmission * qualityEmissionScale : 0f;
+            float alpha = intensity > 0.001f ? Mathf.Lerp(0.35f, 0.60f, intensity) * intensity : 0f;
+
+            var emission = ps.emission;
+            emission.rateOverTimeMultiplier = rate;
+            var main = ps.main;
+            main.startColor = new Color(0.95f, 0.97f, 1f, alpha);
         }
 
-        private void UpdateWingtipTrails(bool active, float gNorm)
+        private void UpdateWingtipVortex(bool active, float gNorm)
         {
             if (wingtipTrails == null || effectsData == null) return;
 
-            float width = Mathf.Lerp(effectsData.wingtipTrailMinWidth, effectsData.wingtipTrailMaxWidth, gNorm);
-            float alpha = Mathf.Lerp(effectsData.wingtipTrailMinAlpha, effectsData.wingtipTrailMaxAlpha, gNorm);
-            Color startCol = new Color(0.96f, 0.98f, 1f, alpha);
-            Color endCol = new Color(0.96f, 0.98f, 1f, 0f);
+            float alpha = active ? effectsData.wingtipTrailMaxAlpha * Mathf.Clamp01(0.35f + 0.65f * gNorm) : 0f;
+            Color startCol = new Color(0.95f, 0.97f, 1f, alpha);
+            Color endCol = new Color(0.95f, 0.97f, 1f, 0f);
 
             for (int i = 0; i < wingtipTrails.Length; i++)
             {
@@ -216,23 +209,10 @@ namespace JetCombat.VFX
                 tr.emitting = active;
                 if (active)
                 {
-                    tr.widthMultiplier = width;
+                    tr.widthMultiplier = effectsData.wingtipTrailWidth * Mathf.Lerp(0.6f, 1f, gNorm);
                     tr.startColor = startCol;
                     tr.endColor = endCol;
                 }
-            }
-        }
-
-        private void UpdateParticleGroup(ParticleSystem[] systems, float rate)
-        {
-            if (systems == null) return;
-
-            for (int i = 0; i < systems.Length; i++)
-            {
-                ParticleSystem ps = systems[i];
-                if (ps == null) continue;
-                var emission = ps.emission;
-                emission.rateOverTimeMultiplier = rate;
             }
         }
     }

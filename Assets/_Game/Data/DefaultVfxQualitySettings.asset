@@ -18,6 +18,7 @@ MonoBehaviour:
   hitSparksPrefab: {fileID: 2537369201070489562, guid: 1660001058942ee4d98ed1be5be95db4, type: 3}
   hitDustPrefab: {fileID: 488733030347886897, guid: e9ba78e4e8d3f1049af17c29cf63a3a8, type: 3}
   muzzleFlashPrefab: {fileID: 3126233371358297449, guid: 8cdbd30d0a9143546882f457e39c6a8e, type: 3}
+  gunSmokePrefab: {fileID: 4818945303340649006, guid: bfd4e1185825bdb4e9d1c44fb68f68b5, type: 3}
   fireBlackSmokePrefab: {fileID: 5533598042757831751, guid: 34f18ea9d310fe440897aaa9c333d91c, type: 3}
   jetDamageFirePrefab: {fileID: 6019964428536909040, guid: 087ecd602ea2d5b4fb44c003b7a14bca, type: 3}
   damageSmokePrefab: {fileID: 47250428345670901, guid: 34ffeff120ba16c45a015a5f135fd5c4, type: 3}
@@ -31,7 +32,8 @@ MonoBehaviour:
   scorchDecalMaterial: {fileID: 2100000, guid: df42f13fa05e48d4696a3fc9919ea35c, type: 2}
   explosionPoolSize: 8
   impactPoolSize: 16
-  muzzlePoolSize: 10
+  muzzlePoolSize: 24
+  gunSmokePoolSize: 24
   maxPersistentFires: 4
   windDirection: {x: 1, y: 0, z: 0.35}
   explosionBoomClip: {fileID: 0}

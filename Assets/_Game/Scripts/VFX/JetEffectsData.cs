@@ -25,30 +25,26 @@ namespace JetCombat.VFX
         [Min(0.1f)] public float shockRingDuration = 0.65f;
         [Min(2f)] public float shockRingMaxScale = 22f;
 
-        [Header("Wing Vapour (Extreme Turns Only + Hysteresis)")]
-        [Min(5f)] public float vapourMinG = 9.0f;
-        [Min(4f)] public float vapourOffG = 8.4f;
-        [Min(6f)] public float vapourFullG = 11.5f;
-        [Range(15f, 40f)] public float vapourMinAoA = 25f;
-        [Range(10f, 38f)] public float vapourOffAoA = 23f;
-        [Range(25f, 55f)] public float vapourFullAoA = 36f;
+        [Header("Wing-Surface Condensation (Local Space)")]
+        [Min(1f)] public float vapourMinG = 4.0f;
+        [Min(1f)] public float vapourOffG = 3.5f;
+        [Min(4f)] public float vapourFullG = 9.0f;
+        [Range(5f, 40f)] public float vapourMinAoA = 12f;
+        [Range(5f, 38f)] public float vapourOffAoA = 10f;
+        [Range(15f, 55f)] public float vapourFullAoA = 26f;
+        [Range(0.8f, 1.05f)] public float transonicVapourMinMach = 0.90f;
+        [Range(0.95f, 1.2f)] public float transonicVapourMaxMach = 1.10f;
         [Min(10f)] public float vapourMinSpeed = 40f;
-        [Range(0.15f, 0.6f)] public float vapourLifetime = 0.28f;
-        [Min(2f)] public float vapourFadeRate = 6f;
-        [Min(0f)] public float maxUpperWingEmission = 35f;
-        [Min(0f)] public float maxWingRootEmission = 25f;
+        [Range(0.3f, 1.0f)] public float vapourLifetime = 0.55f;
+        [Min(1f)] public float vapourFadeRate = 3.33f;
+        [Min(0f)] public float maxUpperWingEmission = 45f;
 
-        [Header("Wingtip Trails (World Space)")]
-        [Min(1f)] public float wingtipTrailMinG = 2.5f;
-        [Min(3f)] public float wingtipTrailFullG = 8.0f;
-        [Range(10f, 60f)] public float wingtipTrailMinBankDeg = 30f;
-        [Range(0.02f, 0.5f)] public float wingtipTrailMinPitchInput = 0.15f;
-        [Min(10f)] public float wingtipTrailMinSpeed = 35f;
-        [Range(1.5f, 2.5f)] public float wingtipTrailTime = 2.0f;
-        [Min(0.02f)] public float wingtipTrailMinWidth = 0.08f;
-        [Min(0.05f)] public float wingtipTrailMaxWidth = 0.24f;
-        [Range(0f, 1f)] public float wingtipTrailMinAlpha = 0.15f;
-        [Range(0f, 1f)] public float wingtipTrailMaxAlpha = 0.55f;
+        [Header("Short Wingtip Vortex (High G Only)")]
+        [Min(2f)] public float wingtipTrailMinG = 4.0f;
+        [Min(4f)] public float wingtipTrailFullG = 9.0f;
+        [Range(0.1f, 0.5f)] public float wingtipTrailTime = 0.5f;
+        [Min(0.02f)] public float wingtipTrailWidth = 0.15f;
+        [Range(0f, 0.25f)] public float wingtipTrailMaxAlpha = 0.25f;
 
         [Header("Engine Contrails")]
         [Min(0f)] public float contrailMinAltitude = 5000f;
