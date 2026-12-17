@@ -65,14 +65,16 @@ namespace JetCombat.UI
         {
             if (servicePanel == null || serviceZone == null) return;
 
-            bool show = serviceZone.IsPlayerReadyInZone || serviceZone.IsServicing;
+            bool show = serviceZone.IsPlayerInZone || serviceZone.IsServicing;
             if (servicePanel.activeSelf != show) servicePanel.SetActive(show);
             if (!show) return;
 
             bool servicing = serviceZone.IsServicing;
             if (promptText != null)
             {
-                promptText.text = servicing ? "REPAIRING AND REARMING..." : "Press P to repair and rearm";
+                promptText.text = servicing
+                    ? "REPAIRING..."
+                    : (serviceZone.IsPlayerReadyInZone ? "REPAIR ZONE - READY" : "REPAIR ZONE (SLOW < 40 m/s)");
             }
 
             if (progressFill != null) progressFill.fillAmount = servicing ? serviceZone.ServiceProgress : 0f;

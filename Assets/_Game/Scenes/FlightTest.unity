@@ -20389,6 +20389,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 100
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 85
   radarCrossSection: 1.4
@@ -28904,6 +28907,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 120
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 95
   radarCrossSection: 1.6
@@ -29207,6 +29213,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 260
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 5
   radarCrossSection: 0.5
@@ -37809,6 +37818,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 100
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 85
   radarCrossSection: 1.4
@@ -38671,6 +38683,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 100
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 70
   radarCrossSection: 2.4
@@ -39190,6 +39205,7 @@ MonoBehaviour:
   muzzleTransform: {fileID: 52376262}
   jetRigidbody: {fileID: 964157447}
   damageReceiver: {fileID: 964157439}
+  cameraController: {fileID: 0}
 --- !u!114 &964157459
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -46465,7 +46481,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 45, y: 10, z: 55}
+  m_Size: {x: 1800, y: 150, z: 450}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!4 &1108342447
 Transform:
@@ -46476,7 +46492,7 @@ Transform:
   m_GameObject: {fileID: 1108342444}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -850.5, y: 0, z: -287.875}
+  m_LocalPosition: {x: -150, y: 75, z: -160}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -55262,8 +55278,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.UI.WeaponHUD
   ammoText: {fileID: 1706240072}
   crosshair: {fileID: 80525528}
+  leadPipper: {fileID: 0}
   canvasRect: {fileID: 1256172164}
   aimDistance: 500
+  pipperMaxRange: 2000
+  pipperConeDeg: 25
 --- !u!114 &1256172168
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -84287,6 +84306,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 80
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 35
   radarCrossSection: 0.8
@@ -84505,6 +84527,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 100
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 85
   radarCrossSection: 1.4
@@ -86123,6 +86148,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.GroundTarget
   maxHealth: 100
   explosionRadius: 20
+  displayName: Ground Target
+  scoreValue: 150
+  cannonArmorMultiplier: 0.75
   lockable: 1
   heatSignature: 85
   radarCrossSection: 1.4

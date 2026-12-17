@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27504147ec6eed74481fae2208a53be7, type: 3}
   m_Name: DefaultServiceZoneData
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Missions.ServiceZoneData
-  zoneSize: {x: 45, y: 10, z: 55}
-  maxSpeedForService: 5
+  zoneSize: {x: 1800, y: 150, z: 450}
+  maxSpeedForService: 40
+  maxHoverHeight: 25
   baseServiceDuration: 8
   minServiceDuration: 3
   aircraftLostScreenSeconds: 3

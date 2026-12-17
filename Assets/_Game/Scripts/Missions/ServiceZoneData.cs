@@ -9,8 +9,9 @@ namespace JetCombat.Missions
     public class ServiceZoneData : ScriptableObject
     {
         [Header("Zone & Entry Conditions")]
-        public Vector3 zoneSize = new Vector3(45f, 10f, 55f);
-        [Min(0.5f)] public float maxSpeedForService = 5f;
+        public Vector3 zoneSize = new Vector3(1800f, 150f, 450f);
+        [Min(0.5f)] public float maxSpeedForService = 40f;
+        [Min(1f)] public float maxHoverHeight = 25f;
 
         [Header("Service Timing (Seconds)")]
         [Min(1f)] public float baseServiceDuration = 8f;

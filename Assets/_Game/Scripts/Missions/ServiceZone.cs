@@ -22,6 +22,9 @@ namespace JetCombat.Missions
         private DragChuteController jetChute;
         private CannonController jetCannon;
         private HardpointController[] jetHardpoints;
+        private FlareDispenser jetFlares;
+        private ChaffDispenser jetChaff;
+        private LineRenderer boundaryMarker;
 
         private bool isServicing;
         private float serviceDuration;
@@ -31,13 +34,15 @@ namespace JetCombat.Missions
         private float startAmmoNorm;
 
         public ServiceZoneData Data => data;
-        public bool IsPlayerReadyInZone =>
+        public bool IsPlayerInZone =>
             jetInZone != null &&
             jetDamage != null &&
-            !jetDamage.IsDestroyed &&
-            jetInZone.GearDeployed &&
-            jetInZone.IsGrounded &&
-            jetInZone.Speed <= MaxSpeed;
+            !jetDamage.IsDestroyed;
+
+        public bool IsPlayerReadyInZone =>
+            IsPlayerInZone &&
+            jetInZone.Speed <= MaxSpeed &&
+            (jetInZone.IsGrounded || IsNearGround());
 
         public bool IsServicing => isServicing;
         public float ServiceProgress => serviceDuration > 0.01f ? Mathf.Clamp01(serviceElapsed / serviceDuration) : 0f;
@@ -45,7 +50,8 @@ namespace JetCombat.Missions
         public float DisplayHealthNorm => isServicing ? Mathf.Lerp(startHealthNorm, 1f, ServiceProgress) : GetAverageHealth();
         public float DisplayAmmoNorm => isServicing ? Mathf.Lerp(startAmmoNorm, 1f, ServiceProgress) : GetAverageAmmo();
 
-        private float MaxSpeed => data != null ? data.maxSpeedForService : 5f;
+        private float MaxSpeed => data != null ? data.maxSpeedForService : 40f;
+        private float MaxHoverHeight => data != null ? data.maxHoverHeight : 25f;
 
         private void Awake()
         {
@@ -55,6 +61,45 @@ namespace JetCombat.Missions
                 triggerCollider.isTrigger = true;
                 if (data != null) triggerCollider.size = data.zoneSize;
             }
+            BuildPerimeterMarker();
+        }
+
+        private void BuildPerimeterMarker()
+        {
+            Vector3 size = data != null ? data.zoneSize : (triggerCollider != null ? triggerCollider.size : new Vector3(1800f, 150f, 450f));
+            float hx = size.x * 0.5f;
+            float hz = size.z * 0.5f;
+            float y = -size.y * 0.5f + 0.35f;
+
+            var markerGo = new GameObject("RepairZoneBoundary");
+            markerGo.transform.SetParent(transform, false);
+            boundaryMarker = markerGo.AddComponent<LineRenderer>();
+            boundaryMarker.useWorldSpace = false;
+            boundaryMarker.loop = true;
+            boundaryMarker.positionCount = 4;
+            boundaryMarker.SetPosition(0, new Vector3(-hx, y, -hz));
+            boundaryMarker.SetPosition(1, new Vector3(hx, y, -hz));
+            boundaryMarker.SetPosition(2, new Vector3(hx, y, hz));
+            boundaryMarker.SetPosition(3, new Vector3(-hx, y, hz));
+            boundaryMarker.startWidth = 1.8f;
+            boundaryMarker.endWidth = 1.8f;
+            boundaryMarker.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            boundaryMarker.receiveShadows = false;
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            var mat = new Material(unlit) { name = "Runtime_RepairZoneBorder_URP" };
+            mat.SetColor("_BaseColor", new Color(0.25f, 0.95f, 0.45f, 0.28f));
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            mat.renderQueue = 3000;
+            boundaryMarker.sharedMaterial = mat;
+        }
+
+        private bool IsNearGround()
+        {
+            if (jetInZone == null) return false;
+            return Physics.Raycast(jetInZone.transform.position, Vector3.down, MaxHoverHeight, ~0, QueryTriggerInteraction.Ignore);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -68,6 +113,8 @@ namespace JetCombat.Missions
             jetChute = fc.GetComponent<DragChuteController>();
             jetCannon = fc.GetComponentInChildren<CannonController>(true);
             jetHardpoints = fc.GetComponentsInChildren<HardpointController>(true);
+            jetFlares = fc.GetComponentInChildren<FlareDispenser>(true);
+            jetChaff = fc.GetComponentInChildren<ChaffDispenser>(true);
         }
 
         private void OnTriggerExit(Collider other)
@@ -87,6 +134,8 @@ namespace JetCombat.Missions
                 jetChute = null;
                 jetCannon = null;
                 jetHardpoints = null;
+                jetFlares = null;
+                jetChaff = null;
             }
         }
 
@@ -102,7 +151,9 @@ namespace JetCombat.Missions
 
             if (!isServicing)
             {
-                if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
+                bool needsService = jetInZone.FuelNormalized < 0.999f || GetAverageHealth() < 0.999f || GetAverageAmmo() < 0.999f;
+                bool manualPress = Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame;
+                if (needsService || manualPress)
                 {
                     BeginService();
                 }
@@ -145,6 +196,16 @@ namespace JetCombat.Missions
             if (jetDamage != null) jetDamage.ResetAllParts();
             if (jetChute != null) jetChute.Jettison();
             if (jetGear != null) jetGear.ResetWheelSpin();
+            if (jetCannon != null) jetCannon.ResetAmmo();
+            if (jetFlares != null) jetFlares.ResetFlares();
+            if (jetChaff != null) jetChaff.ResetChaff();
+            if (jetHardpoints != null)
+            {
+                for (int i = 0; i < jetHardpoints.Length; i++)
+                {
+                    if (jetHardpoints[i] != null) jetHardpoints[i].ResetOrdnance();
+                }
+            }
         }
 
         private float GetAverageHealth()

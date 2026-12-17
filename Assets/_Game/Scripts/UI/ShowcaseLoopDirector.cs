@@ -1,13 +1,15 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace JetCombat.UI
 {
     /// <summary>
-    /// Controls the Hangar stage, fixed three-quarter jet pose, and sideways dolly + URP MotionBlur
-    /// transitions between aircraft in MenuShowcase. Zero per-frame allocations.
+    /// Controls the Airbase Hangar Showcase camera (cinematic low-angle pose, 360 RMB orbit,
+    /// scroll zoom, 5s idle auto-orbit, and sideways dolly + URP MotionBlur transitions).
+    /// Zero per-frame allocations.
     /// </summary>
     public class ShowcaseLoopDirector : MonoBehaviour
     {
@@ -15,12 +17,22 @@ namespace JetCombat.UI
         [SerializeField] private UnityEngine.Camera showcaseCamera;
         [SerializeField] private Volume postProcessVolume;
 
-        [Header("Hangar Rig (Fixed Three-Quarter Pose)")]
+        [Header("Hangar Rig")]
         [SerializeField] private Transform hangarTurntable;
         [SerializeField] private GameObject hangarJetVisual;
-        [SerializeField] private Vector3 hangarCameraOffset = new Vector3(-7.8f, 2.6f, 9.4f);
-        [SerializeField] private Vector3 hangarLookAtOffset = new Vector3(0f, 1.4f, 0f);
-        [SerializeField] private Vector3 fixedTurntableEuler = new Vector3(0f, 32f, 0f);
+        [SerializeField] private Vector3 hangarLookAtOffset = new Vector3(0f, 1.35f, 0f);
+        [SerializeField] private Vector3 fixedTurntableEuler = Vector3.zero;
+
+        [Header("Cinematic Orbit & Zoom")]
+        [SerializeField] private float defaultYaw = -36f;
+        [SerializeField] private float defaultPitch = 6.5f;
+        [SerializeField] private float defaultDistance = 13.5f;
+        [SerializeField, Min(4f)] private float minDistance = 8.5f;
+        [SerializeField, Min(10f)] private float maxDistance = 24f;
+        [SerializeField] private float orbitSensitivity = 0.25f;
+        [SerializeField] private float zoomSensitivity = 1.6f;
+        [SerializeField] private float autoOrbitDelay = 5.0f;
+        [SerializeField] private float autoOrbitSpeed = 8.0f;
 
         [Header("Jet Switch Dolly Transition")]
         [SerializeField, Min(0.1f)] private float dollyHalfDuration = 0.5f;
@@ -28,8 +40,13 @@ namespace JetCombat.UI
         [SerializeField, Range(0f, 1f)] private float peakMotionBlur = 0.75f;
 
         private bool hangarActive;
-        private bool savedFogState;
         private MotionBlur motionBlur;
+
+        private float currentYaw;
+        private float currentPitch;
+        private float currentDistance;
+        private float targetDistance;
+        private float idleTimer;
 
         // Dolly state (zero-allocation state machine)
         private bool isTransitioning;
@@ -59,6 +76,11 @@ namespace JetCombat.UI
                 }
             }
 
+            currentYaw = defaultYaw;
+            currentPitch = defaultPitch;
+            currentDistance = defaultDistance;
+            targetDistance = defaultDistance;
+
             if (hangarTurntable != null)
             {
                 hangarTurntable.localRotation = Quaternion.Euler(fixedTurntableEuler);
@@ -67,11 +89,6 @@ namespace JetCombat.UI
 
         public void SetHangarMode(bool active)
         {
-            if (hangarActive != active)
-            {
-                if (active) savedFogState = RenderSettings.fog;
-                RenderSettings.fog = active ? false : savedFogState;
-            }
             hangarActive = active;
 
             if (hangarTurntable != null && hangarTurntable.parent != null)
@@ -81,6 +98,11 @@ namespace JetCombat.UI
 
             if (active)
             {
+                currentYaw = defaultYaw;
+                currentPitch = defaultPitch;
+                currentDistance = defaultDistance;
+                targetDistance = defaultDistance;
+                idleTimer = 0f;
                 if (hangarTurntable != null)
                 {
                     hangarTurntable.localRotation = Quaternion.Euler(fixedTurntableEuler);
@@ -101,10 +123,6 @@ namespace JetCombat.UI
             }
         }
 
-        /// <summary>
-        /// Sweeps camera sideways out (0.5 s), swaps jet out of view, then sweeps in from opposite side (0.5 s).
-        /// direction = +1 (Next: out right, in from left), -1 (Prev: out left, in from right).
-        /// </summary>
         public void StartDollyTransition(int direction, Action onMidpointSwap, Action onComplete)
         {
             if (isTransitioning) return;
@@ -130,13 +148,16 @@ namespace JetCombat.UI
         {
             if (!hangarActive) return;
 
+            float dt = Time.unscaledDeltaTime;
+
             if (!isTransitioning)
             {
+                UpdateOrbitInput(dt);
                 ApplyCameraPose(0f);
                 return;
             }
 
-            transitionTimer += Time.unscaledDeltaTime;
+            transitionTimer += dt;
             float half = Mathf.Max(0.1f, dollyHalfDuration);
             float total = half * 2f;
 
@@ -160,7 +181,6 @@ namespace JetCombat.UI
                 float t = Mathf.Clamp01((transitionTimer - half) / half);
                 float inv = 1f - t;
                 float easeOut = 1f - (inv * inv * inv);
-                // Enter from opposite side (-transitionDirection) and settle at 0
                 float sideOffset = -transitionDirection * dollyDistance * (1f - easeOut);
                 ApplyCameraPose(sideOffset);
                 SetMotionBlur(Mathf.Lerp(peakMotionBlur, 0f, t));
@@ -177,11 +197,56 @@ namespace JetCombat.UI
             }
         }
 
+        private void UpdateOrbitInput(float dt)
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse != null)
+            {
+                if (mouse.rightButton.isPressed)
+                {
+                    Vector2 delta = mouse.delta.ReadValue();
+                    if (delta.sqrMagnitude > 0.001f)
+                    {
+                        currentYaw += delta.x * orbitSensitivity;
+                        currentPitch = Mathf.Clamp(currentPitch - delta.y * orbitSensitivity, 2f, 42f);
+                        idleTimer = 0f;
+                    }
+                }
+                else
+                {
+                    idleTimer += dt;
+                }
+
+                float scrollY = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(scrollY) > 0.01f)
+                {
+                    targetDistance = Mathf.Clamp(targetDistance - Mathf.Sign(scrollY) * zoomSensitivity, minDistance, maxDistance);
+                    idleTimer = 0f;
+                }
+            }
+            else
+            {
+                idleTimer += dt;
+            }
+
+            if (idleTimer >= autoOrbitDelay)
+            {
+                currentYaw += autoOrbitSpeed * dt;
+            }
+
+            currentDistance = Mathf.Lerp(currentDistance, targetDistance, Mathf.Clamp01(dt * 10f));
+        }
+
         private void ApplyCameraPose(float sideOffset)
         {
             if (showcaseCamera == null || hangarTurntable == null) return;
-            Vector3 basePos = hangarTurntable.position + hangarCameraOffset;
-            Vector3 lookAt = hangarTurntable.position + hangarLookAtOffset;
+
+            float swayYaw = Mathf.Sin(Time.unscaledTime * 0.45f) * 1.2f;
+            float swayY = Mathf.Sin(Time.unscaledTime * 0.7f) * 0.12f;
+
+            Vector3 lookAt = hangarTurntable.position + hangarLookAtOffset + Vector3.up * swayY;
+            Quaternion orbitRot = Quaternion.Euler(currentPitch, hangarTurntable.eulerAngles.y + currentYaw + swayYaw, 0f);
+            Vector3 basePos = lookAt - (orbitRot * Vector3.forward) * currentDistance;
             Quaternion baseRot = Quaternion.LookRotation((lookAt - basePos).normalized, Vector3.up);
             Vector3 camPos = basePos + (baseRot * Vector3.right) * sideOffset;
             showcaseCamera.transform.SetPositionAndRotation(camPos, baseRot);

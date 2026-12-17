@@ -20326,15 +20326,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.VFX.WingVapourController
   flightController: {fileID: 7444019424134957464}
   effectsData: {fileID: 11400000, guid: 333d035a197b84648924cc2fd4aaf194, type: 2}
-  wingtipTrails:
-  - {fileID: 5111901045087013135}
-  - {fileID: 6712973386979048687}
   upperWingParticles:
   - {fileID: 4018883182815674404}
   - {fileID: 3236766307575630876}
-  wingRootParticles:
-  - {fileID: 3038692264442117443}
-  - {fileID: 8232570920341045314}
+  wingtipTrails:
+  - {fileID: 5111901045087013135}
+  - {fileID: 6712973386979048687}
 --- !u!114 &8327192972515345122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20594,6 +20591,7 @@ MonoBehaviour:
   muzzleTransform: {fileID: 2067127520611496904}
   jetRigidbody: {fileID: 3925576998641023560}
   damageReceiver: {fileID: 8327192972515345122}
+  cameraController: {fileID: 0}
 --- !u!114 &1827329312378860300
 MonoBehaviour:
   m_ObjectHideFlags: 0
