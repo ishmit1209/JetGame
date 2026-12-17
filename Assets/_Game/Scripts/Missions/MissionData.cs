@@ -24,6 +24,7 @@ namespace JetCombat.Missions
         [Min(0)] public int requiredGroundTargets = 3;
 
         [Header("Timed Path Mission")]
+        public TimeTrialCourseData courseData;
         [Min(10f)] public float timeLimitSeconds = 120f;
         [Min(10f)] public float gateRadius = 38f;
         public Vector3[] gatePositions = new Vector3[]

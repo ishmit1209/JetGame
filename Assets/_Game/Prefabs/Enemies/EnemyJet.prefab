@@ -20566,6 +20566,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.AiJetPilot
   detectRange: 6000
   detectHalfAngleDeg: 60
+  lostContactMemorySeconds: 8
   dogfightRange: 2800
   closePursuitRange: 1000
   patrolSpeed: 165

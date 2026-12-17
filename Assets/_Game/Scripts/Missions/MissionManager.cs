@@ -56,7 +56,7 @@ namespace JetCombat.Missions
         private DamageReceiver[] droneDamage = System.Array.Empty<DamageReceiver>();
         private GroundTarget[] sceneGroundTargets = System.Array.Empty<GroundTarget>();
         private float[] lastGroundHealth = System.Array.Empty<float>();
-        private MissionGate[] gatePool = new MissionGate[8];
+        private MissionGate[] gatePool = new MissionGate[16];
 
         private MissionState currentState = MissionState.Select;
         private MissionState stateBeforePause = MissionState.FreeFly;
@@ -65,7 +65,21 @@ namespace JetCombat.Missions
         private int activeMissionIndex;
         private float elapsedTime;
         private float remainingTime;
+        private float runElapsedTime;
+        private bool runTimerStarted;
+        private float bestRunTime = -1f;
+        private float lastSplitTime;
         private int currentGateIndex;
+        private float lastResetPressTime = -10f;
+        private bool hasCheckpoint;
+        private Vector3 cpPos;
+        private Quaternion cpRot;
+        private Vector3 cpVel;
+        private Vector3 cpAngVel;
+        private float cpThrottle;
+        private FlapSetting cpFlap;
+        private bool cpGear;
+        [SerializeField] private Key checkpointResetKey = Key.R;
         private int shotsFired;
         private int hitsLanded;
         private int lastCannonAmmo = -1;
@@ -95,8 +109,14 @@ namespace JetCombat.Missions
         public int MissionCount => missions != null ? missions.Length : 0;
         public float ElapsedTime => elapsedTime;
         public float RemainingTime => remainingTime;
+        public float RunElapsedTime => runElapsedTime;
+        public bool RunTimerStarted => runTimerStarted;
+        public float BestRunTime => bestRunTime;
+        public float LastSplitTime => lastSplitTime;
         public int CurrentGateIndex => currentGateIndex;
-        public int TotalGates => activeMission != null && activeMission.gatePositions != null ? activeMission.gatePositions.Length : 0;
+        public int TotalGates => activeMission != null && activeMission.courseData != null && activeMission.courseData.gates != null && activeMission.courseData.gates.Length > 0
+            ? activeMission.courseData.gates.Length
+            : (activeMission != null && activeMission.gatePositions != null ? activeMission.gatePositions.Length : 0);
         public string FailReason { get; private set; } = string.Empty;
 
         public int TargetsDestroyed
@@ -355,7 +375,12 @@ namespace JetCombat.Missions
             activeMission = data;
             currentState = MissionState.Active;
             elapsedTime = 0f;
-            remainingTime = data.timeLimitSeconds;
+            remainingTime = data.courseData != null ? data.courseData.timeLimitSeconds : data.timeLimitSeconds;
+            runElapsedTime = 0f;
+            runTimerStarted = false;
+            lastSplitTime = 0f;
+            hasCheckpoint = false;
+            bestRunTime = data.courseData != null ? PlayerPrefs.GetFloat(data.courseData.BestTimePrefKey, -1f) : -1f;
             currentGateIndex = 0;
             shotsFired = 0;
             hitsLanded = 0;
@@ -528,6 +553,28 @@ namespace JetCombat.Missions
                 {
                     if (sceneGroundTargets[i] != null) sceneGroundTargets[i].gameObject.SetActive(false);
                 }
+                SetupTimedPathGates(data);
+            }
+        }
+
+        private void SetupTimedPathGates(MissionData data)
+        {
+            if (data.courseData != null && data.courseData.gates != null && data.courseData.gates.Length > 0)
+            {
+                var nodes = data.courseData.gates;
+                int count = Mathf.Min(nodes.Length, gatePool.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 pos = nodes[i].position;
+                    Vector3 dir = nodes[i].forward.sqrMagnitude > 0.01f ? nodes[i].forward.normalized
+                        : (i + 1 < count ? (nodes[i + 1].position - pos).normalized : Vector3.forward);
+                    float r = nodes[i].radius > 1f ? nodes[i].radius : data.courseData.defaultGateRadius;
+                    gatePool[i].Configure(pos, Quaternion.LookRotation(dir), r, i + 1);
+                    gatePool[i].SetState(i == 0 ? MissionGateState.Active : MissionGateState.Upcoming);
+                }
+            }
+            else
+            {
                 Vector3[] gates = data.gatePositions;
                 int count = gates != null ? Mathf.Min(gates.Length, gatePool.Length) : 0;
                 for (int i = 0; i < count; i++)
@@ -535,7 +582,7 @@ namespace JetCombat.Missions
                     Vector3 pos = gates[i];
                     Vector3 lookTarget = i + 1 < count ? gates[i + 1] : pos + playerSpawnRot * Vector3.forward;
                     Vector3 dir = (lookTarget - pos).sqrMagnitude > 1f ? (lookTarget - pos).normalized : Vector3.forward;
-                    gatePool[i].Configure(pos, Quaternion.LookRotation(dir), data.gateRadius);
+                    gatePool[i].Configure(pos, Quaternion.LookRotation(dir), data.gateRadius, i + 1);
                     gatePool[i].SetState(i == 0 ? MissionGateState.Active : MissionGateState.Upcoming);
                 }
             }
@@ -642,11 +689,17 @@ namespace JetCombat.Missions
 
         private void UpdateTimedPathMission()
         {
-            remainingTime = Mathf.Max(0f, remainingTime - Time.deltaTime);
-            if (remainingTime <= 0f)
+            HandleTimeTrialResetInput();
+
+            if (runTimerStarted)
             {
-                FailMission("Time Expired");
-                return;
+                runElapsedTime += Time.deltaTime;
+                remainingTime = Mathf.Max(0f, remainingTime - Time.deltaTime);
+                if (remainingTime <= 0f)
+                {
+                    FailMission("Time Expired");
+                    return;
+                }
             }
 
             int total = TotalGates;
@@ -656,20 +709,139 @@ namespace JetCombat.Missions
                 return;
             }
 
-            Vector3 gatePos = activeMission.gatePositions[currentGateIndex];
+            GetGateInfo(currentGateIndex, out Vector3 gatePos, out float gateRadius);
             if (headingTapeUI != null) headingTapeUI.SetTargetMarker(true, gatePos);
 
-            if (playerJet != null && Vector3.Distance(playerJet.transform.position, gatePos) <= activeMission.gateRadius)
+            if (playerJet != null && Vector3.Distance(playerJet.transform.position, gatePos) <= gateRadius)
             {
+                if (currentGateIndex == 0 && !runTimerStarted)
+                {
+                    runTimerStarted = true;
+                }
+
+                lastSplitTime = runElapsedTime;
+                RecordCheckpointSnapshot();
+
                 gatePool[currentGateIndex].SetState(MissionGateState.Passed);
                 currentGateIndex++;
                 if (currentGateIndex >= total)
                 {
+                    if (activeMission.courseData != null && (bestRunTime < 0f || runElapsedTime < bestRunTime))
+                    {
+                        bestRunTime = runElapsedTime;
+                        PlayerPrefs.SetFloat(activeMission.courseData.BestTimePrefKey, bestRunTime);
+                        PlayerPrefs.Save();
+                    }
                     CompleteMission();
                 }
                 else
                 {
                     gatePool[currentGateIndex].SetState(MissionGateState.Active);
+                }
+            }
+        }
+
+        private void GetGateInfo(int idx, out Vector3 pos, out float radius)
+        {
+            if (activeMission != null && activeMission.courseData != null && activeMission.courseData.gates != null && idx < activeMission.courseData.gates.Length)
+            {
+                pos = activeMission.courseData.gates[idx].position;
+                radius = activeMission.courseData.gates[idx].radius > 1f ? activeMission.courseData.gates[idx].radius : activeMission.courseData.defaultGateRadius;
+                return;
+            }
+            pos = activeMission != null && activeMission.gatePositions != null && idx < activeMission.gatePositions.Length ? activeMission.gatePositions[idx] : Vector3.zero;
+            radius = activeMission != null ? activeMission.gateRadius : 40f;
+        }
+
+        private void RecordCheckpointSnapshot()
+        {
+            if (playerJet == null) return;
+            hasCheckpoint = true;
+            cpPos = playerJet.transform.position;
+            cpRot = playerJet.transform.rotation;
+            cpVel = playerRb != null ? playerRb.linearVelocity : Vector3.zero;
+            cpAngVel = playerRb != null ? playerRb.angularVelocity : Vector3.zero;
+            cpThrottle = playerJet.Throttle;
+            cpFlap = playerJet.CurrentFlapSetting;
+            cpGear = playerJet.GearDeployed;
+        }
+
+        private void HandleTimeTrialResetInput()
+        {
+            bool pressed = (Keyboard.current != null && Keyboard.current[checkpointResetKey].wasPressedThisFrame) ||
+                           (Joystick.current != null && Joystick.current.trigger.wasPressedThisFrame && Keyboard.current == null);
+            if (!pressed && Joystick.current != null)
+            {
+                var btn = Joystick.current.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("button3");
+                if (btn != null && btn.wasPressedThisFrame) pressed = true;
+            }
+            if (!pressed) return;
+
+            float now = Time.unscaledTime;
+            if (now - lastResetPressTime <= 1.0f)
+            {
+                lastResetPressTime = -10f;
+                RestartWholeTimeTrialRun();
+            }
+            else
+            {
+                lastResetPressTime = now;
+                ResetToLastCheckpoint();
+            }
+        }
+
+        private void ResetToLastCheckpoint()
+        {
+            if (!hasCheckpoint)
+            {
+                ResetPlayerJet();
+            }
+            else if (playerJet != null)
+            {
+                playerJet.transform.SetPositionAndRotation(cpPos, cpRot);
+                if (playerRb != null)
+                {
+                    playerRb.position = cpPos;
+                    playerRb.rotation = cpRot;
+                    if (!playerRb.isKinematic)
+                    {
+                        playerRb.linearVelocity = cpVel;
+                        playerRb.angularVelocity = cpAngVel;
+                    }
+                }
+                playerJet.ApplyCheckpointState(cpThrottle, cpFlap, cpGear);
+            }
+            MissionHUD.ShowTransientBanner("CHECKPOINT RESET");
+        }
+
+        private void RestartWholeTimeTrialRun()
+        {
+            if (activeMission == null) return;
+            ResetPlayerJet();
+            remainingTime = activeMission.courseData != null ? activeMission.courseData.timeLimitSeconds : activeMission.timeLimitSeconds;
+            runElapsedTime = 0f;
+            runTimerStarted = false;
+            lastSplitTime = 0f;
+            hasCheckpoint = false;
+            currentGateIndex = 0;
+            HideAllGates();
+            SetupTimedPathGates(activeMission);
+            MissionHUD.ShowTransientBanner("RUN RESTARTED");
+        }
+
+        private void OnDrawGizmos()
+        {
+            MissionData d = activeMission;
+            if (d == null || d.missionType != MissionType.TimedPath) return;
+            if (d.courseData != null && d.courseData.gates != null && d.courseData.gates.Length > 0)
+            {
+                Gizmos.color = new Color(0.2f, 0.9f, 1f, 0.85f);
+                var nodes = d.courseData.gates;
+                for (int i = 0; i < nodes.Length; i++)
+                {
+                    float s = nodes[i].radius > 1f ? nodes[i].radius : d.courseData.defaultGateRadius;
+                    Gizmos.DrawWireCube(nodes[i].position, new Vector3(s * 2f, s * 2f, 4f));
+                    if (i + 1 < nodes.Length) Gizmos.DrawLine(nodes[i].position, nodes[i + 1].position);
                 }
             }
         }

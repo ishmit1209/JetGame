@@ -44,6 +44,19 @@ namespace JetCombat.UI
 
         private PlayerJetInput playerInput;
 
+        private static MissionHUD instance;
+        private TMP_Text transientBannerText;
+        private float transientBannerTimer;
+
+        public static void ShowTransientBanner(string msg)
+        {
+            if (instance == null) instance = FindAnyObjectByType<MissionHUD>();
+            if (instance == null || instance.transientBannerText == null) return;
+            instance.transientBannerText.text = msg;
+            instance.transientBannerText.gameObject.SetActive(true);
+            instance.transientBannerTimer = 2.0f;
+        }
+
         private readonly StringBuilder sb = new StringBuilder(256);
         private float refreshTimer;
 
@@ -116,6 +129,12 @@ namespace JetCombat.UI
                 new Vector2(-20f, -150f), new Vector2(280f, 190f), new Color(0.05f, 0.08f, 0.12f, 0.58f), false);
             objectivesText = CreateLabel(objectivesPanel.transform, "ObjectivesText", 15f, TextAlignmentOptions.TopLeft,
                 new Vector2(12f, 10f), new Vector2(-12f, -10f));
+
+            transientBannerText = CreateLabel(hudCanvas.transform, "TransientBannerText", 26f, TextAlignmentOptions.Center,
+                new Vector2(200f, 300f), new Vector2(-200f, -200f));
+            transientBannerText.color = new Color(0.35f, 0.95f, 1f, 1f);
+            transientBannerText.fontStyle = FontStyles.Bold;
+            transientBannerText.gameObject.SetActive(false);
 
             // 1. Full-screen Main Menu (MACH ZERO)
             mainMenuPanel = CreateFullscreenPanel(menuCanvas.transform, "MainMenuPanel", new Color(0.04f, 0.06f, 0.09f, 0.96f));
@@ -270,10 +289,13 @@ namespace JetCombat.UI
             sb.AppendLine(m.missionTitle);
             if (m.missionType == MissionType.TimedPath)
             {
-                int mins = Mathf.FloorToInt(manager.RemainingTime / 60f);
-                float secs = manager.RemainingTime - mins * 60f;
-                sb.AppendFormat("TIME: {0:00}:{1:00.0}\n", mins, secs);
+                float tShow = manager.RunTimerStarted ? manager.RunElapsedTime : 0f;
+                int mins = Mathf.FloorToInt(tShow / 60f);
+                float secs = tShow - mins * 60f;
+                sb.AppendFormat(manager.RunTimerStarted ? "TIME: {0:00}:{1:00.0}\n" : "GATE 1 TO START\n", mins, secs);
                 sb.AppendFormat("GATES: {0} / {1}", manager.CurrentGateIndex, manager.TotalGates);
+                if (manager.LastSplitTime > 0.01f) sb.AppendFormat("  SPLIT: {0:0.0}s", manager.LastSplitTime);
+                if (manager.BestRunTime > 0.01f) sb.AppendFormat("  BEST: {0:0.0}s", manager.BestRunTime);
             }
             else
             {

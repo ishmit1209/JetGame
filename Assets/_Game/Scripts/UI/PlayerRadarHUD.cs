@@ -34,7 +34,7 @@ namespace JetCombat.UI
         private const float ScopeRadiusPx = 110f; // 220x220 px
         private const float MemoryFadeSeconds = 2.0f;
 
-        [SerializeField] private Key cycleRangeKey = Key.R;
+        [SerializeField] private Key cycleRangeKey = Key.U;
 
         private CanvasGroup canvasGroup;
         private RectTransform scopeRoot;

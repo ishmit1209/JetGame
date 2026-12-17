@@ -17,6 +17,7 @@ MonoBehaviour:
   missionSubtitle: Fly through all 8 sky gates before time expires.
   requiredAiJets: 2
   requiredGroundTargets: 3
+  courseData: {fileID: 11400000, guid: 2774a7890bf589e4daf7bfe8e20394e4, type: 2}
   timeLimitSeconds: 120
   gateRadius: 38
   gatePositions:

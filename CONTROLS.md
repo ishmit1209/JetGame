@@ -46,7 +46,7 @@
 | `H` | Toggle Heat or Radar seeker |
 | `L` | Toggle target lock |
 | `Y` | Toggle manual lock camera |
-| `R` | Cycle radar range and size |
+| `U` | Cycle radar range and size |
 | `Joystick button 2` | Toggle manual lock |
 | `X` | Deploy countermeasure flare |
 | `B` | Deploy countermeasure chaff |
@@ -68,4 +68,4 @@
 | `F11` | Toggle explosion damage spheres |
 | `F12` | Toggle impact VFX debug log |
 | `K` | Damage jet part |
-| `R` | Respawn and reset jet |
+| `R` | Reset checkpoint, 2x restart |

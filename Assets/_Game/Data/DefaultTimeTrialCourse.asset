@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77ad9851e36ba0c4a8959aeae09e9260, type: 3}
+  m_Name: DefaultTimeTrialCourse
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Missions.TimeTrialCourseData
+  courseName: Airbase Circuit
+  timeLimitSeconds: 180
+  defaultGateRadius: 42
+  gates:
+  - position: {x: -400, y: 55, z: 0}
+    forward: {x: 1, y: 0, z: 0}
+    radius: 42
+  - position: {x: 450, y: 65, z: 0}
+    forward: {x: 1, y: 0, z: 0}
+    radius: 42
+  - position: {x: 900, y: 145, z: -520}
+    forward: {x: -0.5970223, y: 0.09950372, z: -0.79602975}
+    radius: 44
+  - position: {x: 150, y: 125, z: -780}
+    forward: {x: -1, y: 0, z: 0}
+    radius: 44
+  - position: {x: -650, y: 265, z: -1250}
+    forward: {x: -0.82956135, y: 0.20739034, z: -0.51847583}
+    radius: 46
+  - position: {x: -1450, y: 350, z: -1550}
+    forward: {x: -0.5970223, y: -0.09950372, z: 0.79602975}
+    radius: 46
+  - position: {x: -1950, y: 215, z: -850}
+    forward: {x: 0.29962572, y: -0.09987524, z: 0.94881475}
+    radius: 44
+  - position: {x: -1950, y: 145, z: -120}
+    forward: {x: 0.85753655, y: -0.10088665, z: 0.5044333}
+    radius: 44
+  - position: {x: -1100, y: 60, z: 0}
+    forward: {x: 1, y: 0, z: 0}
+    radius: 42

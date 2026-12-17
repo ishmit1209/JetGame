@@ -113,6 +113,13 @@ namespace JetCombat.Flight
             OnGearChanged?.Invoke(gearDeployed);
         }
 
+        public void ApplyCheckpointState(float newThrottle, FlapSetting flapSetting, bool gearDown)
+        {
+            throttle = Mathf.Clamp01(newThrottle);
+            CurrentFlapSetting = flapSetting;
+            SetGear(gearDown);
+        }
+
         public void ToggleDragChute()
         {
             if (dragChuteController != null)
