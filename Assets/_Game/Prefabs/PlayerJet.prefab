@@ -7840,6 +7840,7 @@ GameObject:
   - component: {fileID: 5593258553126433625}
   - component: {fileID: 5666758591295192407}
   - component: {fileID: 8208689494354585286}
+  - component: {fileID: 7133476091887961609}
   m_Layer: 0
   m_Name: PlayerJet
   m_TagString: Untagged
@@ -8438,6 +8439,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Weapons.UnitTeam
   team: 0
+--- !u!114 &7133476091887961609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8386150015491439827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e51f51dd0cea07c40b5f624422fe28ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Damage.EjectionController
+  pilotParachutePrefab: {fileID: 8264504124588031658, guid: 066d50e2f09904a4c8ee2d53fee971ef, type: 3}
 --- !u!1001 &1906797698282083217
 PrefabInstance:
   m_ObjectHideFlags: 0

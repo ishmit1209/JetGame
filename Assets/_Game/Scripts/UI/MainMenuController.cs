@@ -125,7 +125,18 @@ namespace JetCombat.UI
             BuildAllPanels();
 
             MainMenuScreen initial = MainMenuScreen.Home;
-            if (GameSession.PendingMenuSection == MenuReturnSection.SinglePlayer)
+            if (GameSession.IsReplacementJetSelect)
+            {
+                initial = MainMenuScreen.JetHangar;
+                var backBtn = jetHangarPanel != null ? jetHangarPanel.transform.Find("BtnBack") : null;
+                if (backBtn != null) backBtn.gameObject.SetActive(false);
+                if (hangarStartButton != null)
+                {
+                    var lbl = hangarStartButton.GetComponentInChildren<TMP_Text>(true);
+                    if (lbl != null) lbl.text = "CONFIRM";
+                }
+            }
+            else if (GameSession.PendingMenuSection == MenuReturnSection.SinglePlayer)
             {
                 initial = MainMenuScreen.ModeSelect;
                 GameSession.PendingMenuSection = MenuReturnSection.Home;
@@ -251,6 +262,7 @@ namespace JetCombat.UI
 
         private void HandleBackNavigation()
         {
+            if (GameSession.IsReplacementJetSelect) return;
             if (currentScreen == MainMenuScreen.JetHangar)
             {
                 ShowScreen(selectedMode == SinglePlayerModeType.TimeTrials
@@ -282,7 +294,7 @@ namespace JetCombat.UI
 
         private void ShowScreen(MainMenuScreen screen)
         {
-            Time.timeScale = 1f;
+            Time.timeScale = GameSession.IsReplacementJetSelect ? 0f : 1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             currentScreen = screen;
@@ -944,6 +956,16 @@ namespace JetCombat.UI
             if (chosenJet != null && chosenJet.isLocked)
             {
                 ShowToast("Selected aircraft is locked");
+                return;
+            }
+
+            if (GameSession.IsReplacementJetSelect)
+            {
+                var cb = GameSession.OnReplacementJetConfirmed;
+                GameSession.IsReplacementJetSelect = false;
+                GameSession.OnReplacementJetConfirmed = null;
+                cb?.Invoke(chosenJet);
+                SceneManager.UnloadSceneAsync("MenuShowcase");
                 return;
             }
 

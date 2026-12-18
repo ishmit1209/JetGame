@@ -130,6 +130,12 @@ namespace JetCombat.Input
             return total;
         }
 
+        public event Action OnEjectPressed;
+
+        private float ejectKeyHoldTimer;
+        private float ejectJoyHoldTimer;
+        private bool ejectTriggeredThisHold;
+
         public bool MouseAimEnabled => mouseAimEnabled;
         public CombinedFlightInput CombinedFlightInput => combinedFlightInput;
         public JoystickFlightInputData JoystickInputSettings => joystickInputSettings;
@@ -442,6 +448,56 @@ namespace JetCombat.Input
             OnMouseAimChanged?.Invoke(mouseAimEnabled);
         }
 
+        private void UpdateEjectInput()
+        {
+            Key ejectKey = JetCombat.Settings.GameSettingsStore.EjectKey;
+            bool keyHeld = Keyboard.current != null && Keyboard.current[ejectKey].isPressed;
+            if (keyHeld)
+            {
+                if (!ejectTriggeredThisHold)
+                {
+                    ejectKeyHoldTimer += Time.unscaledDeltaTime;
+                    JetCombat.UI.MissionHUD.SetEjectHoldProgress(ejectKeyHoldTimer / 0.5f, ejectKey.ToString().ToUpperInvariant());
+                    if (ejectKeyHoldTimer >= 0.5f)
+                    {
+                        ejectTriggeredThisHold = true;
+                        JetCombat.UI.MissionHUD.SetEjectHoldProgress(0f, "");
+                        OnEjectPressed?.Invoke();
+                    }
+                }
+            }
+            else
+            {
+                if (ejectKeyHoldTimer > 0f)
+                {
+                    ejectKeyHoldTimer = 0f;
+                    JetCombat.UI.MissionHUD.SetEjectHoldProgress(0f, "");
+                }
+                ejectTriggeredThisHold = false;
+            }
+
+            var joy = Joystick.current;
+            if (joy != null)
+            {
+                var btn = joy.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("button4");
+                if (btn != null && btn.isPressed)
+                {
+                    ejectJoyHoldTimer += Time.unscaledDeltaTime;
+                    if (!keyHeld) JetCombat.UI.MissionHUD.SetEjectHoldProgress(ejectJoyHoldTimer / 0.5f, "JOY 4");
+                    if (ejectJoyHoldTimer >= 0.5f)
+                    {
+                        ejectJoyHoldTimer = -10f;
+                        JetCombat.UI.MissionHUD.SetEjectHoldProgress(0f, "");
+                        OnEjectPressed?.Invoke();
+                    }
+                }
+                else
+                {
+                    ejectJoyHoldTimer = 0f;
+                }
+            }
+        }
+
         private Vector2 pendingMouseDelta;
 
         private void Update()
@@ -469,6 +525,8 @@ namespace JetCombat.Input
             {
                 FireSelectedSecondary();
             }
+
+            UpdateEjectInput();
 
             if (manualLockModeActive)
             {

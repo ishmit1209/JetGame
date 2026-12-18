@@ -25,6 +25,7 @@
 |---|---|
 | `T` | Hold airbrake and wheel brakes |
 | `N` | Deploy or detach drag chute |
+| `H` (hold) / `Joy 4` | Eject from aircraft |
 | `P` | Repair and rearm at base |
 
 ## Camera

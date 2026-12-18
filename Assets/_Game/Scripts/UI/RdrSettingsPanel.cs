@@ -409,6 +409,22 @@ namespace JetCombat.UI
                     AddCycleRow("Control Scheme", "Switch between Mouse-Aim and Keyboard + Joystick.",
                         () => GameSettingsStore.ControlScheme == 0 ? "Mouse Aim" : "Keyboard + Joystick",
                         d => { GameSettingsStore.ControlScheme = (GameSettingsStore.ControlScheme + d + 2) % 2; GameSettingsStore.ApplyAll(); });
+                    AddCycleRow("Eject Key (Hold 0.5s)", "Key held for 0.5 s to trigger seat ejection.",
+                        () => GameSettingsStore.EjectKey.ToString().ToUpperInvariant(),
+                        d =>
+                        {
+                            UnityEngine.InputSystem.Key[] opts =
+                            {
+                                UnityEngine.InputSystem.Key.H,
+                                UnityEngine.InputSystem.Key.J,
+                                UnityEngine.InputSystem.Key.K,
+                                UnityEngine.InputSystem.Key.Backspace
+                            };
+                            int cur = System.Array.IndexOf(opts, GameSettingsStore.EjectKey);
+                            if (cur < 0) cur = 0;
+                            GameSettingsStore.EjectKey = opts[(cur + d + opts.Length) % opts.Length];
+                            GameSettingsStore.Save();
+                        });
                     AddSliderRow("Stick / Mouse Sensitivity", "Adjusts pitch, roll, and yaw responsiveness.", 0.2f, 2.5f, () => GameSettingsStore.Sensitivity, v => { GameSettingsStore.Sensitivity = v; GameSettingsStore.ApplyAll(); }, "{0:0.00}");
                     AddSliderRow("Joystick Deadzone", "Center deadzone to prevent stick drift.", 0.02f, 0.30f, () => GameSettingsStore.Deadzone, v => { GameSettingsStore.Deadzone = v; GameSettingsStore.ApplyAll(); }, "{0:0.00}");
                     AddToggleRow("Invert Pitch", "Inverts pitch axis direction.", () => GameSettingsStore.InvertPitch, v => { GameSettingsStore.InvertPitch = v; GameSettingsStore.ApplyAll(); });

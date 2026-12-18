@@ -86,6 +86,10 @@ namespace JetCombat.Missions
         private int lastCannonAmmo = -1;
         private int requiredAiCount;
         private int requiredGroundCount;
+        private int remainingReplacements = 2;
+        private EjectionController ejectionController;
+
+        public int RemainingReplacements => remainingReplacements;
 
         public static MissionManager Instance { get; private set; }
         public static MissionState LiveState => Instance != null ? Instance.currentState : MissionState.FreeFly;
@@ -459,6 +463,14 @@ namespace JetCombat.Missions
             shotsFired = 0;
             hitsLanded = 0;
             FailReason = string.Empty;
+            remainingReplacements = GameSession.SelectedDifficulty switch
+            {
+                MissionDifficulty.Easy => 3,
+                MissionDifficulty.Normal => 2,
+                MissionDifficulty.Hard => 1,
+                MissionDifficulty.Extreme => 0,
+                _ => 2
+            };
 
             AiCombatController.SuppressAllCombat = false;
             RadarThreatEmitter.SuppressAllEmitters = false;
@@ -479,6 +491,7 @@ namespace JetCombat.Missions
             shotsFired = 0;
             hitsLanded = 0;
             FailReason = string.Empty;
+            remainingReplacements = 99;
             requiredAiCount = sceneDrones.Length;
             requiredGroundCount = sceneGroundTargets.Length;
 
@@ -563,9 +576,13 @@ namespace JetCombat.Missions
 #endif
         }
 
-        private void ResetPlayerJet()
+        private void ResetPlayerJet(bool preservePilotFade = false)
         {
             if (playerJet == null) return;
+            playerJet.gameObject.SetActive(true);
+            if (ejectionController == null) ejectionController = playerJet.GetComponent<EjectionController>() ?? playerJet.gameObject.AddComponent<EjectionController>();
+            if (preservePilotFade) ejectionController.BeginPostRespawnFade(3.0f);
+            else ejectionController.ResetEjectionState();
             playerJet.transform.SetPositionAndRotation(playerSpawnPos, playerSpawnRot);
             if (playerRb != null)
             {
@@ -578,6 +595,13 @@ namespace JetCombat.Missions
                 }
             }
             if (playerDamage != null) playerDamage.ResetAllParts();
+            if (playerCannon != null) playerCannon.ResetAmmo();
+            var hps = playerJet.GetComponentsInChildren<HardpointController>(true);
+            for (int i = 0; i < hps.Length; i++) if (hps[i] != null) hps[i].ResetOrdnance();
+            var fd = playerJet.GetComponentInChildren<FlareDispenser>(true);
+            if (fd != null) fd.ResetFlares();
+            var cd = playerJet.GetComponentInChildren<ChaffDispenser>(true);
+            if (cd != null) cd.ResetChaff();
         }
 
         private void ResetMissionEntities(MissionData data)
@@ -969,6 +993,13 @@ namespace JetCombat.Missions
         private void HandlePlayerDestroyed(JetDestructionCause cause)
         {
             if (currentState != MissionState.Active && currentState != MissionState.FreeFly) return;
+            if (ejectionController != null && ejectionController.IsEjecting) return;
+
+            if (cause == JetDestructionCause.PilotLost && currentState == MissionState.Active)
+            {
+                FailMission("PILOT KILLED");
+                return;
+            }
 
             var serviceHud = FindAnyObjectByType<JetCombat.UI.ServiceZoneHUD>();
             if (serviceHud != null)
@@ -984,6 +1015,87 @@ namespace JetCombat.Missions
                 ? playerDamage.DestructionDisplayReason
                 : $"Jet Destroyed ({cause})";
             FailMission(reason);
+        }
+
+        private readonly System.Collections.Generic.List<AudioListener> suppressedListeners = new System.Collections.Generic.List<AudioListener>(4);
+
+        public void HandlePilotEjectionSurvived()
+        {
+            if (currentState == MissionState.Active && remainingReplacements <= 0)
+            {
+                FailMission("No Replacement Jets Remaining");
+                return;
+            }
+
+            Debug.Log("[EJECT] state=JetSelectOpened");
+
+            // Freeze gameplay simulation and hide gameplay camera/HUD/AudioListener while MenuShowcase runs additively
+            Time.timeScale = 0f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            suppressedListeners.Clear();
+            var listeners = FindObjectsByType<AudioListener>();
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                if (listeners[i] != null && listeners[i].enabled)
+                {
+                    listeners[i].enabled = false;
+                    suppressedListeners.Add(listeners[i]);
+                }
+            }
+
+            if (missionHUD != null && missionHUD.MenuCanvas != null)
+            {
+                missionHUD.MenuCanvas.gameObject.SetActive(false);
+            }
+            if (ejectionController != null)
+            {
+                ejectionController.SetOverlayHidden(true);
+            }
+
+            GameSession.IsReplacementJetSelect = true;
+            GameSession.OnReplacementJetConfirmed = HandleAdditiveReplacementConfirmed;
+            SceneManager.LoadSceneAsync("MenuShowcase", LoadSceneMode.Additive);
+        }
+
+        private void HandleAdditiveReplacementConfirmed(JetData chosen)
+        {
+            Debug.Log($"[EJECT] state=ReplacementConfirmed jet={(chosen != null ? chosen.jetDisplayName : "Default")}");
+
+            for (int i = 0; i < suppressedListeners.Count; i++)
+            {
+                if (suppressedListeners[i] != null) suppressedListeners[i].enabled = true;
+            }
+            suppressedListeners.Clear();
+
+            if (missionHUD != null && missionHUD.MenuCanvas != null)
+            {
+                missionHUD.MenuCanvas.gameObject.SetActive(true);
+            }
+            MissionHUD.EnsureEventSystem();
+
+            if (currentState == MissionState.Active)
+            {
+                remainingReplacements = Mathf.Max(0, remainingReplacements - 1);
+            }
+
+            SpawnReplacementJet(chosen);
+        }
+
+        public void SpawnReplacementJet(JetData chosen)
+        {
+            if (chosen != null) GameSession.SelectedJet = chosen;
+            ResetPlayerJet(true);
+            if (playerInput != null)
+            {
+                playerInput.SetInputBlocked(false);
+                playerInput.SetSuppressMouseAim(false);
+            }
+            if (playerCannon != null) lastCannonAmmo = playerCannon.Ammo;
+            ApplyMenuOpenState(false);
+            if (missionHUD != null) missionHUD.RefreshPanels();
+            JetCombat.UI.MissionHUD.ShowTransientBanner("REPLACEMENT JET READY");
         }
 
         private void HandleMissileFired()

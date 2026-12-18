@@ -31,6 +31,8 @@ namespace JetCombat.Missions
         public static JetData SelectedJet;
         public static bool IsMultiplayer;
         public static MenuReturnSection PendingMenuSection = MenuReturnSection.Home;
+        public static bool IsReplacementJetSelect;
+        public static System.Action<JetData> OnReplacementJetConfirmed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlayStart() => ResetAll();

@@ -50,6 +50,7 @@ namespace JetCombat.UI
         private float currentDistance;
         private float targetDistance;
         private float idleTimer;
+        private readonly JetCombat.Camera.OrbitCameraRig sharedOrbit = new JetCombat.Camera.OrbitCameraRig();
 
         // Dolly state (zero-allocation state machine)
         private bool isTransitioning;
@@ -83,6 +84,9 @@ namespace JetCombat.UI
             currentPitch = defaultPitch;
             currentDistance = defaultDistance;
             targetDistance = defaultDistance;
+            sharedOrbit.minDistance = minDistance;
+            sharedOrbit.maxDistance = maxDistance;
+            sharedOrbit.Reset(Vector3.zero, defaultYaw, defaultPitch, defaultDistance, Quaternion.identity);
 
             if (hangarTurntable != null)
             {
@@ -106,6 +110,9 @@ namespace JetCombat.UI
                 currentDistance = defaultDistance;
                 targetDistance = defaultDistance;
                 idleTimer = 0f;
+                sharedOrbit.minDistance = minDistance;
+                sharedOrbit.maxDistance = maxDistance;
+                sharedOrbit.Reset(hangarTurntable != null ? hangarTurntable.position + hangarLookAtOffset : Vector3.zero, defaultYaw, defaultPitch, defaultDistance, Quaternion.identity);
                 if (hangarTurntable != null)
                 {
                     hangarTurntable.localRotation = Quaternion.Euler(fixedTurntableEuler);
@@ -235,42 +242,18 @@ namespace JetCombat.UI
 
         private void UpdateOrbitInput(float dt)
         {
-            Mouse mouse = Mouse.current;
-            if (mouse != null)
-            {
-                if (mouse.rightButton.isPressed)
-                {
-                    Vector2 delta = mouse.delta.ReadValue();
-                    if (delta.sqrMagnitude > 0.001f)
-                    {
-                        currentYaw += delta.x * orbitSensitivity;
-                        currentPitch = Mathf.Clamp(currentPitch - delta.y * orbitSensitivity, 2f, 42f);
-                        idleTimer = 0f;
-                    }
-                }
-                else
-                {
-                    idleTimer += dt;
-                }
-
-                float scrollY = mouse.scroll.ReadValue().y;
-                if (Mathf.Abs(scrollY) > 0.01f)
-                {
-                    targetDistance = Mathf.Clamp(targetDistance - Mathf.Sign(scrollY) * zoomSensitivity, minDistance, maxDistance);
-                    idleTimer = 0f;
-                }
-            }
-            else
-            {
-                idleTimer += dt;
-            }
-
-            if (idleTimer >= autoOrbitDelay)
-            {
-                currentYaw += autoOrbitSpeed * dt;
-            }
-
-            currentDistance = Mathf.Lerp(currentDistance, targetDistance, Mathf.Clamp01(dt * 10f));
+            sharedOrbit.minDistance = minDistance;
+            sharedOrbit.maxDistance = maxDistance;
+            sharedOrbit.minPitch = 2f;
+            sharedOrbit.maxPitch = 42f;
+            sharedOrbit.orbitSensitivity = orbitSensitivity;
+            sharedOrbit.zoomSensitivity = zoomSensitivity;
+            sharedOrbit.autoOrbitDelay = autoOrbitDelay;
+            sharedOrbit.autoOrbitSpeed = autoOrbitSpeed;
+            sharedOrbit.UpdateInput(dt);
+            currentYaw = sharedOrbit.CurrentYaw;
+            currentPitch = sharedOrbit.CurrentPitch;
+            currentDistance = sharedOrbit.CurrentDistance;
         }
 
         private void ApplyCameraPose(float sideOffset)
@@ -281,10 +264,7 @@ namespace JetCombat.UI
             float swayY = Mathf.Sin(Time.unscaledTime * 0.7f) * 0.12f;
 
             Vector3 lookAt = hangarTurntable.position + hangarLookAtOffset + Vector3.up * swayY;
-            Quaternion orbitRot = Quaternion.Euler(currentPitch, hangarTurntable.eulerAngles.y + currentYaw + swayYaw, 0f);
-            Vector3 basePos = lookAt - (orbitRot * Vector3.forward) * currentDistance;
-            basePos.y = Mathf.Max(basePos.y, apronY + minCameraHeight);
-            Quaternion baseRot = Quaternion.LookRotation((lookAt - basePos).normalized, Vector3.up);
+            sharedOrbit.EvaluatePose(lookAt, hangarTurntable.eulerAngles.y + swayYaw, Time.unscaledDeltaTime, apronY + minCameraHeight, out Vector3 basePos, out Quaternion baseRot, false);
             Vector3 camPos = basePos + (baseRot * Vector3.right) * sideOffset;
             camPos.y = Mathf.Max(camPos.y, apronY + minCameraHeight);
             showcaseCamera.transform.SetPositionAndRotation(camPos, baseRot);

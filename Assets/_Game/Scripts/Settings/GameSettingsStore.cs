@@ -47,6 +47,7 @@ namespace JetCombat.Settings
 
         // Controls
         public static int ControlScheme { get; set; } = 1; // 0=Mouse, 1=Keyboard+Joystick
+        public static UnityEngine.InputSystem.Key EjectKey { get; set; } = UnityEngine.InputSystem.Key.H;
         public static float Sensitivity { get; set; } = 1f; // 0.2..2.5
         public static float Deadzone { get; set; } = 0.08f; // 0.02..0.30
         public static bool InvertPitch { get; set; } = false;
@@ -120,6 +121,7 @@ namespace JetCombat.Settings
             ShowFps = PlayerPrefs.GetInt(P + "ShowFps", 0) == 1;
 
             ControlScheme = PlayerPrefs.GetInt(P + "ControlScheme", 1);
+            EjectKey = (UnityEngine.InputSystem.Key)PlayerPrefs.GetInt(P + "EjectKey", (int)UnityEngine.InputSystem.Key.H);
             Sensitivity = PlayerPrefs.GetFloat(P + "Sensitivity", 1f);
             Deadzone = PlayerPrefs.GetFloat(P + "Deadzone", 0.08f);
             InvertPitch = PlayerPrefs.GetInt(P + "InvertPitch", 0) == 1;
@@ -178,6 +180,7 @@ namespace JetCombat.Settings
             PlayerPrefs.SetInt(P + "ShowFps", ShowFps ? 1 : 0);
 
             PlayerPrefs.SetInt(P + "ControlScheme", ControlScheme);
+            PlayerPrefs.SetInt(P + "EjectKey", (int)EjectKey);
             PlayerPrefs.SetFloat(P + "Sensitivity", Sensitivity);
             PlayerPrefs.SetFloat(P + "Deadzone", Deadzone);
             PlayerPrefs.SetInt(P + "InvertPitch", InvertPitch ? 1 : 0);
@@ -240,7 +243,7 @@ namespace JetCombat.Settings
             FullscreenMode = 1; VSync = true; FpsCap = 0; PostProcessing = true;
             MonitorIndex = 0; Brightness = 0f; Gamma = 1f; HdrEnabled = true;
             UiScale = 1f; FieldOfView = 65f; CameraShake = 1f; ShowFps = false;
-            ControlScheme = 1; Sensitivity = 1f; Deadzone = 0.08f; InvertPitch = false; InvertYaw = true;
+            ControlScheme = 1; EjectKey = UnityEngine.InputSystem.Key.H; Sensitivity = 1f; Deadzone = 0.08f; InvertPitch = false; InvertYaw = true;
             MasterVolume = 0.85f; MusicVolume = 0.7f; EffectsVolume = 0.9f; VoiceVolume = 0.9f; EngineVolume = 0.85f;
             Difficulty = 1; Units = 1; FlightAssists = 1;
             HudStyle = 0; RadarSize = 1f; RadarOpacity = 0.85f; CrosshairEnabled = true; DamageTextEnabled = true;

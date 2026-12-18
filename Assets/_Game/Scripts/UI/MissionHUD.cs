@@ -26,6 +26,19 @@ namespace JetCombat.UI
         private GameObject completePanel;
         private GameObject failedPanel;
         private GameObject controllerSetupPanel;
+        private GameObject replacementJetPanel;
+        private TMP_Text replacementJetInfoText;
+        private System.Action<JetCombat.Flight.JetData> onReplacementLaunch;
+        private JetCombat.Flight.JetData[] replacementCatalog;
+        private int replacementIndex;
+
+        private GameObject pilotHudPanel;
+        private TMP_Text pilotHudText;
+        private GameObject respawnPanelRoot;
+        private TMP_Text respawnCountdownText;
+        private GameObject respawnSelectButtonObj;
+        private System.Action onRespawnButtonClick;
+        private readonly System.Collections.Generic.List<MonoBehaviour> hiddenFlightHudBehaviours = new System.Collections.Generic.List<MonoBehaviour>(16);
         private ControllerSetupScreen controllerSetupScreen;
         private RdrSettingsPanel rdrSettingsPanel;
         public bool IsRdrSettingsOpen => rdrSettingsPanel != null && rdrSettingsPanel.IsOpen;
@@ -47,6 +60,67 @@ namespace JetCombat.UI
         private static MissionHUD instance;
         private TMP_Text transientBannerText;
         private float transientBannerTimer;
+        private GameObject ejectBarRoot;
+        private Image ejectBarFill;
+        private TMP_Text ejectBarLabel;
+
+        public static void SetEjectHoldProgress(float progress01, string keyLabel)
+        {
+            if (instance == null) instance = FindAnyObjectByType<MissionHUD>();
+            if (instance == null) return;
+            instance.EnsureEjectBar();
+            if (instance.ejectBarRoot == null) return;
+            bool show = progress01 > 0.02f;
+            if (instance.ejectBarRoot.activeSelf != show) instance.ejectBarRoot.SetActive(show);
+            if (show)
+            {
+                if (instance.ejectBarFill != null) instance.ejectBarFill.fillAmount = Mathf.Clamp01(progress01);
+                if (instance.ejectBarLabel != null) instance.ejectBarLabel.text = $"HOLD [{keyLabel}] TO EJECT";
+            }
+        }
+
+        private void EnsureEjectBar()
+        {
+            if (ejectBarRoot != null || menuCanvas == null) return;
+            ejectBarRoot = new GameObject("EjectProgressBar");
+            ejectBarRoot.transform.SetParent(menuCanvas.transform, false);
+            var rt = ejectBarRoot.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.16f);
+            rt.anchorMax = new Vector2(0.5f, 0.16f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(320f, 38f);
+            var bg = ejectBarRoot.AddComponent<Image>();
+            bg.color = new Color(0.05f, 0.07f, 0.10f, 0.82f);
+            bg.raycastTarget = false;
+
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(ejectBarRoot.transform, false);
+            var frt = fillGo.AddComponent<RectTransform>();
+            frt.anchorMin = Vector2.zero;
+            frt.anchorMax = Vector2.one;
+            frt.offsetMin = new Vector2(3f, 3f);
+            frt.offsetMax = new Vector2(-3f, -3f);
+            ejectBarFill = fillGo.AddComponent<Image>();
+            ejectBarFill.color = new Color(1f, 0.42f, 0.15f, 0.95f);
+            ejectBarFill.type = Image.Type.Filled;
+            ejectBarFill.fillMethod = Image.FillMethod.Horizontal;
+            ejectBarFill.raycastTarget = false;
+
+            var lblGo = new GameObject("Label");
+            lblGo.transform.SetParent(ejectBarRoot.transform, false);
+            var lrt = lblGo.AddComponent<RectTransform>();
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = Vector2.zero;
+            lrt.offsetMax = Vector2.zero;
+            ejectBarLabel = lblGo.AddComponent<TextMeshProUGUI>();
+            ejectBarLabel.fontSize = 18f;
+            ejectBarLabel.fontStyle = FontStyles.Bold;
+            ejectBarLabel.alignment = TextAlignmentOptions.Center;
+            ejectBarLabel.color = Color.white;
+            ejectBarLabel.raycastTarget = false;
+            ejectBarRoot.SetActive(false);
+        }
 
         public static void ShowTransientBanner(string msg)
         {
@@ -305,7 +379,7 @@ namespace JetCombat.UI
             else
             {
                 int rem = Mathf.Max(0, manager.TotalTargets - manager.TargetsDestroyed);
-                sb.AppendFormat("REMAINING: {0}\n", rem);
+                sb.AppendFormat("REMAINING: {0}  |  JETS LEFT: {1}\n", rem, manager.RemainingReplacements);
                 manager.AppendObjectiveChecklist(sb);
             }
             objectivesText.SetText(sb);
@@ -326,6 +400,203 @@ namespace JetCombat.UI
             mgr.CycleEffectsLevel();
             if (effectsBtnText != null)
                 effectsBtnText.text = $"Effects: {mgr.EffectsLevel.ToString().ToUpperInvariant()}";
+        }
+
+        public void OpenReplacementJetSelect(System.Action<JetCombat.Flight.JetData> onLaunch)
+        {
+            EnsurePanels();
+            onReplacementLaunch = onLaunch;
+            if (replacementJetPanel == null)
+            {
+                replacementJetPanel = CreateFullscreenPanel(menuCanvas.transform, "ReplacementJetPanel", new Color(0.03f, 0.06f, 0.11f, 0.88f));
+                CreateTopTitle(replacementJetPanel.transform, "SELECT A NEW JET", 50f, new Color(0.32f, 0.72f, 1f, 1f));
+                replacementJetInfoText = CreateLabel(replacementJetPanel.transform, "JetInfo", 26f, TextAlignmentOptions.Center,
+                    new Vector2(180f, 240f), new Vector2(-180f, -200f));
+
+                var stack = CreateButtonStack(replacementJetPanel.transform, "ReplButtons", new Vector2(0f, -150f));
+                CreateMenuButton(stack, "BtnPrevJet", "< Previous Jet", () => CycleReplacementJet(-1));
+                CreateMenuButton(stack, "BtnNextJet", "Next Jet >", () => CycleReplacementJet(1));
+                CreateMenuButton(stack, "BtnLaunchRepl", "Launch Replacement", () =>
+                {
+                    replacementJetPanel.SetActive(false);
+                    var chosen = (replacementCatalog != null && replacementCatalog.Length > 0)
+                        ? replacementCatalog[Mathf.Clamp(replacementIndex, 0, replacementCatalog.Length - 1)]
+                        : null;
+                    onReplacementLaunch?.Invoke(chosen);
+                });
+            }
+
+            var configs = Resources.FindObjectsOfTypeAll<MenuConfigData>();
+            replacementCatalog = (configs != null && configs.Length > 0) ? configs[0].jets : null;
+            replacementIndex = 0;
+            RefreshReplacementJetInfo();
+            replacementJetPanel.SetActive(true);
+        }
+
+        private void CycleReplacementJet(int delta)
+        {
+            if (replacementCatalog == null || replacementCatalog.Length == 0) return;
+            for (int step = 0; step < replacementCatalog.Length; step++)
+            {
+                replacementIndex = (replacementIndex + delta + replacementCatalog.Length) % replacementCatalog.Length;
+                if (replacementCatalog[replacementIndex] != null && !replacementCatalog[replacementIndex].isLocked) break;
+            }
+            RefreshReplacementJetInfo();
+        }
+
+        private void RefreshReplacementJetInfo()
+        {
+            if (replacementJetInfoText == null) return;
+            var j = (replacementCatalog != null && replacementCatalog.Length > 0)
+                ? replacementCatalog[Mathf.Clamp(replacementIndex, 0, replacementCatalog.Length - 1)]
+                : null;
+            string jName = j != null ? j.jetDisplayName : "F-16C Viper";
+            string remText = manager != null ? $"Replacements Remaining: {manager.RemainingReplacements}" : "";
+            replacementJetInfoText.text = $"{jName}\nAirbase Ready — Fresh Loadout & Full Fuel\n\n{remText}";
+        }
+
+        public static void SetFlightHudVisible(bool visible)
+        {
+            if (instance == null) instance = FindAnyObjectByType<MissionHUD>();
+            if (instance == null) return;
+            instance.ApplyFlightHudVisibility(visible);
+        }
+
+        private void ApplyFlightHudVisibility(bool visible)
+        {
+            if (!visible)
+            {
+                hiddenFlightHudBehaviours.Clear();
+                CacheAndHide<FighterHUDController>();
+                CacheAndHide<WeaponHUD>();
+                CacheAndHide<SeekerHUD>();
+                CacheAndHide<PitchLadderUI>();
+                CacheAndHide<FlightPathMarkerUI>();
+                CacheAndHide<FlightWarningsUI>();
+                CacheAndHide<HeadingTapeUI>();
+                CacheAndHide<BombImpactMarker>();
+                CacheAndHide<GroundEnemyMarkerHUD>();
+                CacheAndHide<RWRHUD>();
+            }
+            else
+            {
+                for (int i = 0; i < hiddenFlightHudBehaviours.Count; i++)
+                {
+                    if (hiddenFlightHudBehaviours[i] != null) hiddenFlightHudBehaviours[i].enabled = true;
+                }
+                hiddenFlightHudBehaviours.Clear();
+            }
+        }
+
+        private void CacheAndHide<T>() where T : MonoBehaviour
+        {
+            var found = FindObjectsByType<T>();
+            for (int i = 0; i < found.Length; i++)
+            {
+                if (found[i] != null && found[i].enabled)
+                {
+                    found[i].enabled = false;
+                    hiddenFlightHudBehaviours.Add(found[i]);
+                }
+            }
+        }
+
+        public static void ShowPilotHud(float aglMeters, float descentMps, string statusText)
+        {
+            if (instance == null) instance = FindAnyObjectByType<MissionHUD>();
+            if (instance == null) return;
+            instance.EnsurePilotAndRespawnPanels();
+            if (instance.pilotHudPanel != null && !instance.pilotHudPanel.activeSelf) instance.pilotHudPanel.SetActive(true);
+            if (instance.pilotHudText != null)
+            {
+                instance.pilotHudText.text = $"{statusText}\nALT: {Mathf.Max(0f, aglMeters):0} m\nDESC: {descentMps:0.0} m/s";
+            }
+        }
+
+        public static void HidePilotHud()
+        {
+            if (instance == null) return;
+            if (instance.pilotHudPanel != null) instance.pilotHudPanel.SetActive(false);
+        }
+
+        public static void SetRespawnCountdown(int secondsLeft)
+        {
+            if (instance == null) instance = FindAnyObjectByType<MissionHUD>();
+            if (instance == null) return;
+            instance.EnsurePilotAndRespawnPanels();
+            if (instance.respawnPanelRoot != null) instance.respawnPanelRoot.SetActive(true);
+            if (instance.respawnSelectButtonObj != null) instance.respawnSelectButtonObj.SetActive(false);
+            if (instance.respawnCountdownText != null)
+            {
+                instance.respawnCountdownText.gameObject.SetActive(true);
+                instance.respawnCountdownText.text = $"NEW JET IN {Mathf.Max(1, secondsLeft)}";
+            }
+        }
+
+        public static void ShowRespawnButton(System.Action onSelectNewJet)
+        {
+            if (instance == null) instance = FindAnyObjectByType<MissionHUD>();
+            if (instance == null) return;
+            EnsureEventSystem();
+            instance.EnsurePilotAndRespawnPanels();
+            instance.onRespawnButtonClick = onSelectNewJet;
+            if (instance.respawnPanelRoot != null) instance.respawnPanelRoot.SetActive(true);
+            if (instance.respawnCountdownText != null) instance.respawnCountdownText.gameObject.SetActive(false);
+            if (instance.respawnSelectButtonObj != null) instance.respawnSelectButtonObj.SetActive(true);
+            if (EventSystem.current != null && instance.respawnSelectButtonObj != null)
+            {
+                EventSystem.current.SetSelectedGameObject(instance.respawnSelectButtonObj);
+            }
+        }
+
+        public static void HideRespawnUI()
+        {
+            if (instance == null) return;
+            if (instance.respawnPanelRoot != null) instance.respawnPanelRoot.SetActive(false);
+            instance.onRespawnButtonClick = null;
+        }
+
+        private void EnsurePilotAndRespawnPanels()
+        {
+            EnsurePanels();
+            if (menuCanvas == null) return;
+            if (menuCanvas.GetComponent<GraphicRaycaster>() == null) menuCanvas.gameObject.AddComponent<GraphicRaycaster>();
+
+            if (pilotHudPanel == null)
+            {
+                pilotHudPanel = CreatePanel(menuCanvas.transform, "PilotHudPanel",
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(36f, 0f), new Vector2(260f, 120f), new Color(0.04f, 0.07f, 0.12f, 0.72f), false);
+                pilotHudText = CreateLabel(pilotHudPanel.transform, "PilotHudText", 22f, TextAlignmentOptions.Left,
+                    new Vector2(16f, 10f), new Vector2(-16f, -10f));
+                pilotHudText.color = new Color(0.92f, 0.96f, 1f, 1f);
+                pilotHudPanel.SetActive(false);
+            }
+
+            if (respawnPanelRoot == null)
+            {
+                respawnPanelRoot = CreatePanel(menuCanvas.transform, "EjectRespawnPanel",
+                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0f, 44f), new Vector2(440f, 76f), new Color(0.04f, 0.07f, 0.12f, 0.88f), true);
+
+                respawnCountdownText = CreateLabel(respawnPanelRoot.transform, "RespawnCountdownText", 28f, TextAlignmentOptions.Center,
+                    Vector2.zero, Vector2.zero);
+                respawnCountdownText.color = new Color(1f, 0.82f, 0.28f, 1f);
+
+                respawnSelectButtonObj = CreateMenuButton(respawnPanelRoot.transform, "BtnSelectNewJet", "SELECT NEW JET (Enter)", () =>
+                {
+                    var cb = onRespawnButtonClick;
+                    HideRespawnUI();
+                    cb?.Invoke();
+                });
+                var brt = respawnSelectButtonObj.GetComponent<RectTransform>();
+                brt.anchorMin = Vector2.zero;
+                brt.anchorMax = Vector2.one;
+                brt.offsetMin = new Vector2(8f, 8f);
+                brt.offsetMax = new Vector2(-8f, -8f);
+                respawnSelectButtonObj.SetActive(false);
+                respawnPanelRoot.SetActive(false);
+            }
         }
 
         private static GameObject CreateFullscreenPanel(Transform parent, string name, Color bgCol)

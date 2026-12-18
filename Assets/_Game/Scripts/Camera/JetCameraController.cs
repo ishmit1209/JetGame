@@ -170,6 +170,14 @@ namespace JetCombat.Camera
             cameraSmoothingEnabled = !cameraSmoothingEnabled;
         }
 
+        public void SetEjectionCameraSuppress(bool suppressed)
+        {
+            if (chaseCamera != null) chaseCamera.gameObject.SetActive(!suppressed);
+            if (cockpitCamera != null) cockpitCamera.gameObject.SetActive(!suppressed);
+            if (freeLookCamera != null) freeLookCamera.gameObject.SetActive(!suppressed);
+            enabled = !suppressed;
+        }
+
         public void TriggerShake(float intensity, float duration)
         {
             if (currentMode == CameraMode.Cockpit) return;
