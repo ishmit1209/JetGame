@@ -22,8 +22,9 @@ namespace JetCombat.UI
         public Sprite destroyMissionPreview;
         public Sprite timeTrialsPreview;
 
-        [Header("Map & Jet Catalogs")]
+        [Header("Map, Mission & Jet Catalogs")]
         public MapData[] maps;
+        public MissionData[] missions;
         public JetData[] jets;
 
         [Header("UI Audio Hooks")]

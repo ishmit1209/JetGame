@@ -26,6 +26,8 @@ namespace JetCombat.Missions
         public static bool HasLaunchSelection;
         public static SinglePlayerModeType SelectedMode = SinglePlayerModeType.FreeFly;
         public static MapData SelectedMap;
+        public static MissionData SelectedMission;
+        public static MissionDifficulty SelectedDifficulty = MissionDifficulty.Normal;
         public static JetData SelectedJet;
         public static bool IsMultiplayer;
         public static MenuReturnSection PendingMenuSection = MenuReturnSection.Home;
@@ -33,12 +35,14 @@ namespace JetCombat.Missions
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlayStart() => ResetAll();
 
-        public static void SetSinglePlayerLaunch(SinglePlayerModeType mode, MapData map, JetData jet)
+        public static void SetSinglePlayerLaunch(SinglePlayerModeType mode, MapData map, JetData jet, MissionData mission = null, MissionDifficulty difficulty = MissionDifficulty.Normal)
         {
             HasLaunchSelection = true;
             IsMultiplayer = false;
             SelectedMode = mode;
             SelectedMap = map;
+            SelectedMission = mission;
+            SelectedDifficulty = difficulty;
             SelectedJet = jet;
             PendingMenuSection = MenuReturnSection.SinglePlayer;
         }
@@ -54,6 +58,8 @@ namespace JetCombat.Missions
             IsMultiplayer = false;
             SelectedMode = SinglePlayerModeType.FreeFly;
             SelectedMap = null;
+            SelectedMission = null;
+            SelectedDifficulty = MissionDifficulty.Normal;
             SelectedJet = null;
             PendingMenuSection = MenuReturnSection.Home;
         }

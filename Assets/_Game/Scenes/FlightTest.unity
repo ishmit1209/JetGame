@@ -13052,12 +13052,31 @@ MonoBehaviour:
   radarStationPrefab: {fileID: 3792789964086714213, guid: a8d496bfac7c71d43943b6f1ec4eea15, type: 3}
   samRadarPrefab: {fileID: 0}
   samIrPrefab: {fileID: 0}
+  airbaseAssetsPrefab: {fileID: 6519516377488555356, guid: 3f93f6f08f1177541b6025e8ddc1eeee, type: 3}
+  propHangarDouble: {fileID: 933480699338224624, guid: 415f2f7d8dfcdb941b407491509f23b3, type: 3}
+  propShelter: {fileID: 9086762015914809895, guid: 5822a1100b8a2f147ad5fcba09eff75b, type: 3}
+  propHangarSmall: {fileID: 6370205576421495162, guid: facc3b9d76a14cd448161556cd7f3e6c, type: 3}
+  propBarracks: {fileID: 5581472031533402854, guid: 2ca3dade112d0d44fb54c35249739537, type: 3}
+  propControlTower: {fileID: 6411507166932893950, guid: 214d5b4c1d663f54c8971bc3e68b64cf, type: 3}
+  propCommsMast: {fileID: 893292968872274797, guid: 5928ebdb3ef655a4983e022f652e74ed, type: 3}
+  propFuelTank: {fileID: 7589779557980922178, guid: 3d58ffeefadf9054899997c1c02474b2, type: 3}
+  propFuelCistern: {fileID: 5602715259274002315, guid: 479574dfbc312d0419466e219debff90, type: 3}
+  propBunker: {fileID: 2376547892359654705, guid: 7112bec50b0d9494193fbb42ad296679, type: 3}
+  propAntenna: {fileID: 2833390864297934093, guid: 4ca3609e788d2f34399d45c5feff881b, type: 3}
+  propTruck: {fileID: 8127652807303933986, guid: 811e5b93e148c2c4fad66cc7ef2e1f87, type: 3}
+  propHumvee: {fileID: 38815982545024155, guid: 8b71e9dfdc7f7f14aa9c3eae4502a179, type: 3}
+  propFuelTruck: {fileID: 3090356159653483960, guid: f669e93de1dc53c488254c90dd963eff, type: 3}
+  propApc: {fileID: 7808982266541168269, guid: f47dc863b7319ee42889f9b753fe21a7, type: 3}
+  roadMaterial: {fileID: 2100000, guid: 2d0519bc018d6ff4795a96a12000f499, type: 2}
+  apronMaterial: {fileID: 2100000, guid: e0481efd0a4abad46840e017cd0757ce, type: 2}
+  wallMaterial: {fileID: 2100000, guid: fc04a6108124cc347a98b44bad46dc88, type: 2}
   baseWorldPosition: {x: 0, y: 11.836662, z: 5700}
   spawnPoints:
   - {fileID: 1756962836}
   - {fileID: 1016668164}
   - {fileID: 143665027}
   - {fileID: 1362095244}
+  minVehicleSpacing: 45
 --- !u!4 &258696162
 Transform:
   m_ObjectHideFlags: 0
@@ -43272,6 +43291,7 @@ MonoBehaviour:
   cameraController: {fileID: 1763166313}
   headingTapeUI: {fileID: 1773847699}
   missionHUD: {fileID: 1256172171}
+  checkpointResetKey: 32
 --- !u!4 &1046209017
 Transform:
   m_ObjectHideFlags: 0

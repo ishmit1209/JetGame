@@ -56,6 +56,7 @@ namespace JetCombat.Missions
         private DamageReceiver[] droneDamage = System.Array.Empty<DamageReceiver>();
         private GroundTarget[] sceneGroundTargets = System.Array.Empty<GroundTarget>();
         private float[] lastGroundHealth = System.Array.Empty<float>();
+        private readonly System.Collections.Generic.HashSet<GroundTarget> keyGroundTargets = new System.Collections.Generic.HashSet<GroundTarget>();
         private MissionGate[] gatePool = new MissionGate[16];
 
         private MissionState currentState = MissionState.Select;
@@ -155,15 +156,83 @@ namespace JetCombat.Missions
             }
         }
 
-        public void RegisterGroundTarget(GroundTarget target)
+        public void RegisterGroundTarget(GroundTarget target, bool isKeyTarget = false)
         {
             if (target == null) return;
+            if (isKeyTarget) keyGroundTargets.Add(target);
             for (int i = 0; i < sceneGroundTargets.Length; i++) if (sceneGroundTargets[i] == target) return;
             System.Array.Resize(ref sceneGroundTargets, sceneGroundTargets.Length + 1);
             System.Array.Resize(ref lastGroundHealth, sceneGroundTargets.Length);
             sceneGroundTargets[sceneGroundTargets.Length - 1] = target;
             lastGroundHealth[lastGroundHealth.Length - 1] = target.Health;
             if (activeMission != null && activeMission.missionType == MissionType.Destroy) requiredGroundCount++;
+        }
+
+        public int KeyTargetsDestroyed
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < requiredGroundCount && i < sceneGroundTargets.Length; i++)
+                {
+                    var gt = sceneGroundTargets[i];
+                    if (gt != null && keyGroundTargets.Contains(gt) && gt.IsDestroyed) count++;
+                }
+                return count;
+            }
+        }
+
+        public int TotalKeyTargets
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < requiredGroundCount && i < sceneGroundTargets.Length; i++)
+                {
+                    if (sceneGroundTargets[i] != null && keyGroundTargets.Contains(sceneGroundTargets[i])) count++;
+                }
+                return count;
+            }
+        }
+
+        public int CurrentScore
+        {
+            get
+            {
+                int raw = 0;
+                for (int i = 0; i < requiredAiCount && i < droneDamage.Length; i++)
+                {
+                    if (droneDamage[i] != null && droneDamage[i].IsDestroyed) raw += 500;
+                }
+                for (int i = 0; i < requiredGroundCount && i < sceneGroundTargets.Length; i++)
+                {
+                    var gt = sceneGroundTargets[i];
+                    if (gt != null && gt.IsDestroyed) raw += gt.ScoreValue;
+                }
+                float mult = GameSession.SelectedDifficulty switch
+                {
+                    MissionDifficulty.Easy => 1.0f,
+                    MissionDifficulty.Normal => 1.25f,
+                    MissionDifficulty.Hard => 1.6f,
+                    MissionDifficulty.Extreme => 2.0f,
+                    _ => 1.0f
+                };
+                return Mathf.RoundToInt(raw * mult);
+            }
+        }
+
+        public string CurrentRating
+        {
+            get
+            {
+                if (currentState == MissionState.Failed) return "F";
+                float dmg = DamageTakenPercent;
+                float pct = TotalTargets > 0 ? (float)TargetsDestroyed / TotalTargets : 1f;
+                if (pct >= 0.9f && dmg < 15f && elapsedTime < 300f) return "S";
+                if (pct >= 0.75f && dmg < 35f) return "A";
+                if (pct >= 0.6f && dmg < 60f) return "B";
+                return "C";
+            }
         }
 
         private void Awake()
@@ -245,8 +314,13 @@ namespace JetCombat.Missions
             if (GameSession.HasLaunchSelection)
             {
                 var mode = GameSession.SelectedMode;
+                MissionData chosenMission = GameSession.SelectedMission;
                 GameSession.ClearLaunchSelection();
-                if (mode == SinglePlayerModeType.DestroyMission) StartMission(0);
+                if (mode == SinglePlayerModeType.DestroyMission)
+                {
+                    if (chosenMission != null) StartMission(chosenMission);
+                    else StartMission(0);
+                }
                 else if (mode == SinglePlayerModeType.TimeTrials) StartMission(1);
                 else StartFreeFly();
             }
@@ -514,8 +588,9 @@ namespace JetCombat.Missions
             HideAllGates();
             if (data.missionType == MissionType.Destroy)
             {
-                requiredAiCount = Mathf.Min(data.requiredAiJets, sceneDrones.Length);
-                requiredGroundCount = Mathf.Min(data.requiredGroundTargets, sceneGroundTargets.Length);
+                MissionData.GetDifficultySpec(GameSession.SelectedDifficulty, out _, out _, out int diffJets, out float diffSkill);
+                requiredAiCount = Mathf.Min(diffJets, sceneDrones.Length);
+                requiredGroundCount = sceneGroundTargets.Length;
 
                 for (int i = 0; i < sceneDrones.Length; i++)
                 {
@@ -526,6 +601,8 @@ namespace JetCombat.Missions
                     {
                         if (droneDamage[i] != null) droneDamage[i].ResetAllParts();
                         sceneDrones[i].HandleReset();
+                        var pilot = sceneDrones[i].GetComponent<AiJetPilot>();
+                        if (pilot != null) pilot.SetSkill(diffSkill);
                     }
                 }
 
@@ -681,7 +758,14 @@ namespace JetCombat.Missions
         private void UpdateDestroyMission()
         {
             UpdateNearestTargetCompass();
-            if (TargetsDestroyed >= TotalTargets && TotalTargets > 0 && (playerDamage == null || !playerDamage.IsDestroyed))
+            if (TotalTargets <= 0 || (playerDamage != null && playerDamage.IsDestroyed)) return;
+
+            float reqFrac = activeMission != null ? Mathf.Clamp01(activeMission.requiredBaseKillFraction) : 0.6f;
+            int requiredKills = Mathf.Max(1, Mathf.CeilToInt(TotalTargets * reqFrac));
+            bool baseThresholdMet = TargetsDestroyed >= requiredKills;
+            bool keysMet = TotalKeyTargets == 0 || KeyTargetsDestroyed >= TotalKeyTargets;
+
+            if (baseThresholdMet && keysMet)
             {
                 CompleteMission();
             }
@@ -915,6 +999,16 @@ namespace JetCombat.Missions
         private void CompleteMission()
         {
             currentState = MissionState.Complete;
+            if (activeMission != null && activeMission.missionType == MissionType.Destroy)
+            {
+                int score = CurrentScore;
+                int prevBest = PlayerPrefs.GetInt(activeMission.BestScorePrefKey, 0);
+                if (score > prevBest)
+                {
+                    PlayerPrefs.SetInt(activeMission.BestScorePrefKey, score);
+                    PlayerPrefs.Save();
+                }
+            }
             if (headingTapeUI != null) headingTapeUI.SetTargetMarker(false, Vector3.zero);
             ApplyMenuOpenState(true);
             if (missionHUD != null) missionHUD.RefreshPanels();
@@ -931,15 +1025,31 @@ namespace JetCombat.Missions
 
         public void AppendObjectiveChecklist(StringBuilder sb)
         {
-            for (int i = 0; i < requiredAiCount; i++)
+            float reqFrac = activeMission != null ? Mathf.Clamp01(activeMission.requiredBaseKillFraction) : 0.6f;
+            int reqPct = Mathf.RoundToInt(reqFrac * 100f);
+            int curPct = TotalTargets > 0 ? Mathf.RoundToInt((float)TargetsDestroyed / TotalTargets * 100f) : 0;
+
+            if (TotalKeyTargets > 0)
             {
-                bool done = i < droneDamage.Length && droneDamage[i] != null && droneDamage[i].IsDestroyed;
-                sb.Append(done ? "[x] AI Jet " : "[ ] AI Jet ").Append(i + 1).Append('\n');
+                bool keysDone = KeyTargetsDestroyed >= TotalKeyTargets;
+                sb.Append(keysDone ? "[x] " : "[ ] ").Append("Key Targets (Radar/SAM/Fuel): ")
+                  .Append(KeyTargetsDestroyed).Append(" / ").Append(TotalKeyTargets).Append('\n');
             }
-            for (int i = 0; i < requiredGroundCount; i++)
+
+            bool baseDone = curPct >= reqPct;
+            sb.Append(baseDone ? "[x] " : "[ ] ").Append("Base & Forces: ")
+              .Append(TargetsDestroyed).Append(" / ").Append(TotalTargets)
+              .Append(" (").Append(curPct).Append("% / ").Append(reqPct).Append("%)\n");
+
+            if (requiredAiCount > 0)
             {
-                bool done = i < sceneGroundTargets.Length && sceneGroundTargets[i] != null && sceneGroundTargets[i].IsDestroyed;
-                sb.Append(done ? "[x] Ground " : "[ ] Ground ").Append(i + 1).Append('\n');
+                int jetsDown = 0;
+                for (int i = 0; i < requiredAiCount; i++)
+                {
+                    if (i < droneDamage.Length && droneDamage[i] != null && droneDamage[i].IsDestroyed) jetsDown++;
+                }
+                sb.Append(jetsDown >= requiredAiCount ? "[x] " : "[ ] ")
+                  .Append("Enemy Jets: ").Append(jetsDown).Append(" / ").Append(requiredAiCount).Append('\n');
             }
         }
     }

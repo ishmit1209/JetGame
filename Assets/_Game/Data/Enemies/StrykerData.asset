@@ -15,7 +15,7 @@ MonoBehaviour:
   role: 2
   weaponProfile: 5
   irSeekerConeDeg: 30
-  irLockTime: 2
+  irLockTime: 1.5
   displayName: 
   scoreValue: 200
   cannonArmorMultiplier: 0.65

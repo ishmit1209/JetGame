@@ -22,6 +22,7 @@ namespace JetCombat.Enemies
         public static bool RadarNetworkActive { get; private set; }
         public static string RadarWarning => RadarPlayerDetected ? "RADAR" : string.Empty;
         public static bool DebugLoggingEnabled { get; private set; }
+        public static readonly System.Collections.Generic.List<GroundEnemyVehicle> ActiveVehicles = new System.Collections.Generic.List<GroundEnemyVehicle>(32);
 
         [SerializeField] private GroundEnemyVehicleData data;
         [SerializeField] private GroundTarget groundTarget;
@@ -91,6 +92,8 @@ namespace JetCombat.Enemies
         private bool lastChoseToFire;
         private float elevationHoldTimer;
         private bool lastElevationAllowed;
+        private float aiScanTimer;
+        private float lastLosDistCached = -1f;
 
         public GroundEnemyVehicleData Data => data;
         public GroundTarget Target => groundTarget;
@@ -153,12 +156,15 @@ namespace JetCombat.Enemies
 
         private void OnEnable()
         {
+            if (!ActiveVehicles.Contains(this)) ActiveVehicles.Add(this);
+            aiScanTimer = (ActiveVehicles.Count % 8) * 0.015f;
             if (data != null && groundTarget != null) groundTarget.ResetTarget();
             ResolvePlayer();
         }
 
         private void OnDisable()
         {
+            ActiveVehicles.Remove(this);
             if (cannon != null)
             {
                 cannon.SetFiring(false);
@@ -297,7 +303,23 @@ namespace JetCombat.Enemies
                 heatLockCountThisFrame = 0;
             }
             if (player == null) ResolvePlayer();
-            UpdateElevationMasking();
+
+            // Sleep beyond 6 km from the player to save CPU
+            if (player != null && (transform.position - player.position).sqrMagnitude > 36000000f)
+            {
+                if (cannon != null) cannon.SetFiring(false);
+                if (IsRadar) RadarPlayerDetected = false;
+                lastDebugReason = "Sleep (>6km)";
+                return;
+            }
+
+            aiScanTimer -= Time.deltaTime;
+            bool runScanThisFrame = aiScanTimer <= 0f;
+            if (runScanThisFrame)
+            {
+                aiScanTimer = 0.125f; // ~8 Hz staggered scan
+                UpdateElevationMasking();
+            }
 
             MissionState modeState = MissionManager.LiveState;
             bool isHostile = modeState == MissionState.Active;
@@ -527,6 +549,13 @@ namespace JetCombat.Enemies
             if (dist > range) { lastLosClear = false; lastLosBlocker = "range"; return false; }
             if (dist < 1f) { lastLosClear = true; lastLosBlocker = "clear"; return true; }
 
+            // Reuse cached LOS result between 8 Hz staggered scans
+            if (aiScanTimer > 0f && lastLosDistCached > 0f && Mathf.Abs(dist - lastLosDistCached) < 120f)
+            {
+                return lastLosClear;
+            }
+            lastLosDistCached = dist;
+
             int hitCount = Physics.RaycastNonAlloc(origin, delta / dist, losHits, dist, ~0, QueryTriggerInteraction.Ignore);
             float closestDist = float.MaxValue;
             Collider closestCol = null;
@@ -624,6 +653,7 @@ namespace JetCombat.Enemies
 
         private void UpdateDataDrivenWeapons()
         {
+            bool preferHeat = ShouldPreferHeatOverRadar();
             for (int i = 0; i < data.weapons.Length; i++)
             {
                 var slot = data.weapons[i];
@@ -633,9 +663,36 @@ namespace JetCombat.Enemies
                 }
                 else
                 {
+                    if (preferHeat && slot.weaponType == GroundEnemyWeaponType.RadarMissile)
+                    {
+                        if (slotStates != null && i < slotStates.Length) slotStates[i].lockTimer = 0f;
+                        continue;
+                    }
                     UpdateMissileSlot(i, slot);
                 }
             }
+        }
+
+        private bool ShouldPreferHeatOverRadar()
+        {
+            if (data == null || data.weapons == null || player == null) return false;
+            if (data.weaponProfile == GroundWeaponProfile.RadarSam || data.weaponProfile == GroundWeaponProfile.AaGun) return false;
+            if (CountActiveFlaresNear(player.position, 450f) >= 3) return false;
+
+            for (int i = 0; i < data.weapons.Length; i++)
+            {
+                var slot = data.weapons[i];
+                if (slot.weaponType != GroundEnemyWeaponType.HeatMissile) continue;
+                bool hasAmmo = slotStates != null && i < slotStates.Length && (slotStates[i].ammoRemaining > 0 || slot.reloadTime > 0f);
+                if (!hasAmmo) continue;
+
+                float irRange = Mathf.Clamp(slot.range > 0f ? slot.range : 4500f, 4000f, 5000f);
+                if (IsInRangeAndVisible(irRange))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void UpdateMissileSlot(int index, GroundEnemyWeaponSlot slot)
@@ -711,14 +768,19 @@ namespace JetCombat.Enemies
                 {
                     st.lockTimer = Mathf.Max(0f, st.lockTimer - Time.deltaTime * 0.5f);
                     lastDebugReason = "IR searching (slewing turret)";
+                    if (DebugLoggingEnabled) Debug.Log($"[IR-CHAIN] 1.TargetAcquired ({name}) dist={toTarget.magnitude:0}m slewing turret");
                     return;
                 }
                 heatLockCountThisFrame++;
+                if (DebugLoggingEnabled && st.lockTimer <= 0.05f)
+                {
+                    Debug.Log($"[IR-CHAIN] 2.SeekerUncaged ({name}) -> 3.LockWarning/Tone (MISSILE LOCK)");
+                }
             }
 
-            // IR (2.0s) or Radar (2.5s) lock acquisition before launch
+            // IR (1.5s) or Radar (2.5s) lock acquisition before launch
             float reqLockTime = slot.weaponType == GroundEnemyWeaponType.HeatMissile
-                ? Mathf.Max(1.0f, data.irLockTime)
+                ? Mathf.Clamp(data.irLockTime > 0.1f ? data.irLockTime : 1.5f, 1.0f, 1.5f)
                 : 2.5f;
             st.lockTimer += Time.deltaTime;
             if (st.lockTimer < reqLockTime)
@@ -729,11 +791,18 @@ namespace JetCombat.Enemies
             }
             st.lockTimer = 0f;
 
+            bool hasHeatCap = data.heatMissile != null && data.weaponProfile != GroundWeaponProfile.RadarSam && data.weaponProfile != GroundWeaponProfile.AaGun;
+            bool hasRadarCap = data.radarMissile != null && data.weaponProfile != GroundWeaponProfile.InfraredSam && data.weaponProfile != GroundWeaponProfile.Manpads && data.weaponProfile != GroundWeaponProfile.AaGun;
+            if (DebugLoggingEnabled)
+            {
+                Debug.Log($"[WEAPON CHOICE] unit={name} heat={hasHeatCap} radar={hasRadarCap} chose={slot.weaponType}");
+            }
+
             MissileData mData = slot.weaponType == GroundEnemyWeaponType.RadarMissile ? data.radarMissile : data.heatMissile;
             if (mData == null) mData = data.heatMissile != null ? data.heatMissile : data.radarMissile;
             Transform lp = st.launchPoint != null ? st.launchPoint : missilePoint;
             FireMissileFromPoint(leadPos, mData, lp);
-            Debug.Log($"[GroundLaunch] {name} launched {slot.weaponType} (profile={data.weaponProfile}, missile={(mData != null ? mData.name : "NULL")})");
+            Debug.Log($"[IR-CHAIN] 4.Launch ({name}) type={slot.weaponType} missile={(mData != null ? mData.name : "NULL")} | 5.Guidance=PN_Heat");
             Vector3 launchSmokePos = lp != null ? lp.position : transform.position + Vector3.up * 2f;
             Vector3 launchSmokeDir = (leadPos - launchSmokePos).sqrMagnitude > 0.01f ? (leadPos - launchSmokePos).normalized : transform.forward;
             VFXPoolManager.PlayOneShot(VfxType.GunSmoke, launchSmokePos, Quaternion.LookRotation(-launchSmokeDir, Vector3.up), 1.5f);
@@ -801,9 +870,14 @@ namespace JetCombat.Enemies
 
         private void FireMissile(Vector3 aimPoint)
         {
-            MissileData missile = data.samMissileMode == GroundSamMissileMode.RadarWhenDetected && RadarPlayerDetected && data.radarMissile != null
-                ? data.radarMissile
-                : data.heatMissile;
+            bool preferHeat = data.heatMissile != null && player != null &&
+                              Vector3.Distance(transform.position, player.position) <= 5000f &&
+                              CountActiveFlaresNear(player.position, 450f) < 3;
+            MissileData missile = preferHeat
+                ? data.heatMissile
+                : (data.samMissileMode == GroundSamMissileMode.RadarWhenDetected && RadarPlayerDetected && data.radarMissile != null
+                    ? data.radarMissile
+                    : data.heatMissile);
             FireMissileFromPoint(aimPoint, missile, missilePoint);
             missileTimer = data.missileCooldown / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier);
         }
@@ -833,6 +907,7 @@ namespace JetCombat.Enemies
             Vector3 delta = target.position - transform.position;
             if (delta.sqrMagnitude < 4f) waypoint = (waypoint + 1) % patrolWaypoints.Length;
             else transform.position += delta.normalized * data.patrolSpeed * Time.deltaTime;
+            if (player != null && (transform.position - player.position).sqrMagnitude > 1440000f) return;
             float spin = data.patrolSpeed / Mathf.Max(0.05f, data.wheelRadius * data.visualScale) * Mathf.Rad2Deg * Time.deltaTime;
             for (int i = 0; i < wheels.Length; i++) if (wheels[i] != null) wheels[i].Rotate(spin, 0f, 0f, Space.Self);
         }

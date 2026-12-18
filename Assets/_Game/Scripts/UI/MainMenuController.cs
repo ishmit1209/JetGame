@@ -19,7 +19,9 @@ namespace JetCombat.UI
         JetHangar = 3,
         Multiplayer = 4,
         Settings = 5,
-        Donate = 6
+        Donate = 6,
+        MissionSelect = 7,
+        DifficultySelect = 8
     }
 
     /// <summary>
@@ -47,6 +49,8 @@ namespace JetCombat.UI
         private GameObject homePanel;
         private GameObject modeSelectPanel;
         private GameObject mapSelectPanel;
+        private GameObject missionSelectPanel;
+        private GameObject difficultySelectPanel;
         private GameObject jetHangarPanel;
         private GameObject multiplayerPanel;
         private GameObject settingsPanel;
@@ -57,6 +61,8 @@ namespace JetCombat.UI
         private GameObject homeFirstBtn;
         private GameObject modeFirstBtn;
         private GameObject mapFirstBtn;
+        private GameObject missionFirstBtn;
+        private GameObject difficultyFirstBtn;
         private GameObject hangarFirstBtn;
         private GameObject multiFirstBtn;
         private GameObject settingsFirstBtn;
@@ -76,7 +82,11 @@ namespace JetCombat.UI
         private MainMenuScreen currentScreen = MainMenuScreen.Home;
         private SinglePlayerModeType selectedMode = SinglePlayerModeType.FreeFly;
         private MapData selectedMap;
+        private MissionData selectedMission;
+        private MissionDifficulty selectedDifficulty = MissionDifficulty.Normal;
         private int selectedJetIndex;
+        private readonly List<TMP_Text> missionBestScoreTexts = new List<TMP_Text>();
+        private readonly List<MissionData> missionSlotData = new List<MissionData>();
 
         // Hangar UI references
         private TMP_Text hangarJetNameText;
@@ -241,8 +251,26 @@ namespace JetCombat.UI
 
         private void HandleBackNavigation()
         {
-            if (currentScreen == MainMenuScreen.JetHangar) ShowScreen(MainMenuScreen.MapSelect);
-            else if (currentScreen == MainMenuScreen.MapSelect) ShowScreen(MainMenuScreen.ModeSelect);
+            if (currentScreen == MainMenuScreen.JetHangar)
+            {
+                ShowScreen(selectedMode == SinglePlayerModeType.TimeTrials
+                    ? MainMenuScreen.MapSelect
+                    : MainMenuScreen.DifficultySelect);
+            }
+            else if (currentScreen == MainMenuScreen.DifficultySelect)
+            {
+                ShowScreen(selectedMode == SinglePlayerModeType.DestroyMission
+                    ? MainMenuScreen.MissionSelect
+                    : MainMenuScreen.MapSelect);
+            }
+            else if (currentScreen == MainMenuScreen.MissionSelect)
+            {
+                ShowScreen(MainMenuScreen.MapSelect);
+            }
+            else if (currentScreen == MainMenuScreen.MapSelect)
+            {
+                ShowScreen(MainMenuScreen.ModeSelect);
+            }
             else if (currentScreen == MainMenuScreen.ModeSelect ||
                      currentScreen == MainMenuScreen.Multiplayer ||
                      currentScreen == MainMenuScreen.Settings ||
@@ -261,6 +289,8 @@ namespace JetCombat.UI
             if (homePanel != null) homePanel.SetActive(screen == MainMenuScreen.Home);
             if (modeSelectPanel != null) modeSelectPanel.SetActive(screen == MainMenuScreen.ModeSelect);
             if (mapSelectPanel != null) mapSelectPanel.SetActive(screen == MainMenuScreen.MapSelect);
+            if (missionSelectPanel != null) missionSelectPanel.SetActive(screen == MainMenuScreen.MissionSelect);
+            if (difficultySelectPanel != null) difficultySelectPanel.SetActive(screen == MainMenuScreen.DifficultySelect);
             if (jetHangarPanel != null) jetHangarPanel.SetActive(screen == MainMenuScreen.JetHangar);
             if (multiplayerPanel != null) multiplayerPanel.SetActive(screen == MainMenuScreen.Multiplayer);
             if (settingsPanel != null) settingsPanel.SetActive(false);
@@ -290,6 +320,8 @@ namespace JetCombat.UI
             {
                 MainMenuScreen.ModeSelect => modeSelectPanel,
                 MainMenuScreen.MapSelect => mapSelectPanel,
+                MainMenuScreen.MissionSelect => missionSelectPanel,
+                MainMenuScreen.DifficultySelect => difficultySelectPanel,
                 MainMenuScreen.JetHangar => jetHangarPanel,
                 MainMenuScreen.Multiplayer => multiplayerPanel,
                 MainMenuScreen.Settings => settingsPanel,
@@ -305,6 +337,7 @@ namespace JetCombat.UI
                 activeCanvasGroup.blocksRaycasts = true;
             }
 
+            if (screen == MainMenuScreen.MissionSelect) RefreshMissionBestScores();
             if (screen == MainMenuScreen.JetHangar) RefreshHangarUI();
             if (screen == MainMenuScreen.Settings) RefreshSettingsSummary();
             SelectDefaultForCurrentScreen();
@@ -317,6 +350,8 @@ namespace JetCombat.UI
             {
                 MainMenuScreen.ModeSelect => modeFirstBtn,
                 MainMenuScreen.MapSelect => mapFirstBtn,
+                MainMenuScreen.MissionSelect => missionFirstBtn,
+                MainMenuScreen.DifficultySelect => difficultyFirstBtn,
                 MainMenuScreen.JetHangar => hangarFirstBtn,
                 MainMenuScreen.Multiplayer => multiFirstBtn,
                 MainMenuScreen.Settings => settingsFirstBtn,
@@ -374,6 +409,8 @@ namespace JetCombat.UI
             BuildHomePanel();
             BuildModeSelectPanel();
             BuildMapSelectPanel();
+            BuildMissionSelectPanel();
+            BuildDifficultySelectPanel();
             BuildJetHangarPanel();
             BuildMultiplayerPanel();
             BuildSettingsPanel();
@@ -528,16 +565,147 @@ namespace JetCombat.UI
                 {
                     if (locked || captured == null) { ShowToast("Map coming soon"); return; }
                     selectedMap = captured;
-                    ShowScreen(MainMenuScreen.JetHangar);
+                    if (selectedMode == SinglePlayerModeType.DestroyMission)
+                    {
+                        ShowScreen(MainMenuScreen.MissionSelect);
+                    }
+                    else if (selectedMode == SinglePlayerModeType.FreeFly)
+                    {
+                        ShowScreen(MainMenuScreen.DifficultySelect);
+                    }
+                    else
+                    {
+                        ShowScreen(MainMenuScreen.JetHangar);
+                    }
                 });
                 if (i == 0) mapFirstBtn = card;
+            }
+        }
+
+        private void BuildMissionSelectPanel()
+        {
+            missionSelectPanel = CreateFullPanel("MissionSelectPanel", new Color(0.03f, 0.05f, 0.08f, 0.86f));
+            CreateHeaderBar(missionSelectPanel.transform, "SELECT MISSION", () => ShowScreen(MainMenuScreen.MapSelect));
+
+            var rowRt = CreateRect("MissionCardsRow", missionSelectPanel.transform, new Vector2(0.5f, 0.50f), new Vector2(0.5f, 0.50f), Vector2.zero, new Vector2(1760f, 520f));
+            var hlg = rowRt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 18f;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+
+            missionBestScoreTexts.Clear();
+            missionSlotData.Clear();
+            MissionData[] missions = menuConfig != null && menuConfig.missions != null ? menuConfig.missions : System.Array.Empty<MissionData>();
+
+            for (int i = 0; i < 5; i++)
+            {
+                MissionData md = i < missions.Length ? missions[i] : null;
+                bool locked = md == null || md.comingSoon;
+                int num = md != null ? md.missionNumber : (i + 1);
+                string title = md != null && !string.IsNullOrEmpty(md.missionTitle) ? md.missionTitle : $"Operation 0{num}";
+                string objType = md != null && !string.IsNullOrEmpty(md.objectiveSummary)
+                    ? md.objectiveSummary
+                    : (md != null ? md.missionType.ToString().ToUpper() : "CLASSIFIED");
+                string briefing = locked
+                    ? "COMING SOON"
+                    : (md != null && !string.IsNullOrEmpty(md.missionSubtitle) ? md.missionSubtitle : "Eliminate enemy base defenses and key targets.");
+
+                MissionData captured = md;
+                GameObject card = CreateMissionCard(rowRt, $"MissionSlot_{i}", num, title, objType, briefing, locked, out TMP_Text bestScoreTxt, () =>
+                {
+                    if (locked || captured == null) { ShowToast("Mission coming soon"); return; }
+                    selectedMission = captured;
+                    ShowScreen(MainMenuScreen.DifficultySelect);
+                });
+                missionBestScoreTexts.Add(bestScoreTxt);
+                missionSlotData.Add(md);
+                if (i == 0) missionFirstBtn = card;
+            }
+            RefreshMissionBestScores();
+        }
+
+        private void RefreshMissionBestScores()
+        {
+            for (int i = 0; i < missionBestScoreTexts.Count && i < missionSlotData.Count; i++)
+            {
+                TMP_Text txt = missionBestScoreTexts[i];
+                if (txt == null) continue;
+                MissionData md = missionSlotData[i];
+                if (md == null || md.comingSoon)
+                {
+                    txt.text = "LOCKED";
+                }
+                else
+                {
+                    int best = PlayerPrefs.GetInt(md.BestScorePrefKey, 0);
+                    txt.text = best > 0 ? $"BEST SCORE: {best:N0}" : "BEST SCORE: --";
+                }
+            }
+        }
+
+        private void BuildDifficultySelectPanel()
+        {
+            difficultySelectPanel = CreateFullPanel("DifficultySelectPanel", new Color(0.03f, 0.05f, 0.08f, 0.86f));
+            CreateHeaderBar(difficultySelectPanel.transform, "SELECT DIFFICULTY", () =>
+            {
+                ShowScreen(selectedMode == SinglePlayerModeType.DestroyMission
+                    ? MainMenuScreen.MissionSelect
+                    : MainMenuScreen.MapSelect);
+            });
+
+            var rowRt = CreateRect("DifficultyRow", difficultySelectPanel.transform, new Vector2(0.5f, 0.50f), new Vector2(0.5f, 0.50f), Vector2.zero, new Vector2(1680f, 460f));
+            var hlg = rowRt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 24f;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+
+            MissionDifficulty[] diffs =
+            {
+                MissionDifficulty.Easy,
+                MissionDifficulty.Normal,
+                MissionDifficulty.Hard,
+                MissionDifficulty.Extreme
+            };
+            Color[] accents =
+            {
+                new Color(0.32f, 0.82f, 0.46f, 1f),
+                new Color(0.32f, 0.72f, 1f, 1f),
+                new Color(0.96f, 0.62f, 0.20f, 1f),
+                new Color(0.95f, 0.28f, 0.28f, 1f)
+            };
+
+            for (int i = 0; i < diffs.Length; i++)
+            {
+                MissionDifficulty d = diffs[i];
+                MissionData.GetDifficultySpec(d, out int groundCount, out float weaponShare, out int jets, out float skill);
+                int sharePct = Mathf.RoundToInt(weaponShare * 100f);
+                int skillPct = Mathf.RoundToInt(skill * 100f);
+                string details =
+                    $"Ground Targets: {groundCount}\n" +
+                    $"Weapon Vehicles: {sharePct}%\n" +
+                    $"Enemy Jets: {jets}\n" +
+                    $"AI Skill: {skillPct}%";
+
+                GameObject card = CreateDifficultyCard(rowRt, $"Diff_{d}", d.ToString().ToUpper(), details, accents[i], () =>
+                {
+                    selectedDifficulty = d;
+                    ShowScreen(MainMenuScreen.JetHangar);
+                });
+                if (d == MissionDifficulty.Normal) difficultyFirstBtn = card;
             }
         }
 
         private void BuildJetHangarPanel()
         {
             jetHangarPanel = CreateFullPanel("JetHangarPanel", new Color(0f, 0f, 0f, 0f));
-            CreateHeaderBar(jetHangarPanel.transform, "HANGAR — SELECT AIRCRAFT", () => ShowScreen(MainMenuScreen.MapSelect));
+            CreateHeaderBar(jetHangarPanel.transform, "HANGAR — SELECT AIRCRAFT", () =>
+            {
+                ShowScreen(selectedMode == SinglePlayerModeType.TimeTrials
+                    ? MainMenuScreen.MapSelect
+                    : MainMenuScreen.DifficultySelect);
+            });
 
             // Left info & stats card
             var leftCard = CreateRect("HangarStatsCard", jetHangarPanel.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72f, -20f), new Vector2(460f, 520f));
@@ -785,7 +953,7 @@ namespace JetCombat.UI
                 map = menuConfig.maps[0];
             }
 
-            GameSession.SetSinglePlayerLaunch(selectedMode, map, chosenJet);
+            GameSession.SetSinglePlayerLaunch(selectedMode, map, chosenJet, selectedMission, selectedDifficulty);
             string targetScene = map != null && !string.IsNullOrEmpty(map.sceneName) ? map.sceneName : "FlightTest";
             SceneManager.LoadScene(targetScene);
         }
@@ -909,6 +1077,93 @@ namespace JetCombat.UI
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(16f, 34f), new Vector2(-32f, 52f));
             sLbl.GetComponent<RectTransform>().pivot = Vector2.zero;
             sLbl.color = locked ? new Color(1f, 0.65f, 0.35f, 1f) : new Color(0.45f, 0.92f, 0.60f, 1f);
+
+            return go;
+        }
+
+        private GameObject CreateMissionCard(Transform parent, string name, int missionNumber, string title, string objectiveType, string briefing, bool locked, out TMP_Text bestScoreText, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(332f, 480f);
+            var bg = go.AddComponent<Image>();
+            bg.color = locked ? new Color(0.06f, 0.08f, 0.11f, 0.78f) : new Color(0.09f, 0.14f, 0.21f, 0.95f);
+
+            var btn = go.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            btn.onClick.AddListener(() => { PlayUiClip(menuConfig != null ? menuConfig.clickClip : null); onClick?.Invoke(); });
+            AddHoverHook(go);
+
+            var numLbl = CreateLabel("Num", go.transform, $"MISSION {missionNumber:00}", 20f, FontStyles.Bold, TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -20f), new Vector2(-36f, 28f));
+            numLbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+            numLbl.color = locked ? new Color(0.55f, 0.60f, 0.66f, 1f) : new Color(0.32f, 0.72f, 1f, 1f);
+
+            var titleLbl = CreateLabel("Title", go.transform, title, 28f, FontStyles.Bold, TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -56f), new Vector2(-36f, 70f));
+            titleLbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+            titleLbl.color = locked ? new Color(0.62f, 0.66f, 0.72f, 1f) : Color.white;
+
+            var objLbl = CreateLabel("ObjType", go.transform, objectiveType, 18f, FontStyles.Bold, TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -138f), new Vector2(-36f, 34f));
+            objLbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+            objLbl.color = locked ? new Color(0.95f, 0.58f, 0.30f, 0.85f) : new Color(0.98f, 0.76f, 0.28f, 1f);
+
+            var briefLbl = CreateLabel("Briefing", go.transform, briefing, 19f, FontStyles.Normal, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -184f), new Vector2(-36f, 200f));
+            briefLbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+            briefLbl.textWrappingMode = TextWrappingModes.Normal;
+            briefLbl.color = locked ? new Color(0.60f, 0.64f, 0.70f, 0.85f) : new Color(0.82f, 0.88f, 0.95f, 1f);
+
+            bestScoreText = CreateLabel("BestScore", go.transform, "BEST SCORE: --", 20f, FontStyles.Bold, TextAlignmentOptions.Left,
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(18f, 24f), new Vector2(-36f, 34f));
+            bestScoreText.GetComponent<RectTransform>().pivot = Vector2.zero;
+            bestScoreText.color = locked ? new Color(0.95f, 0.58f, 0.30f, 1f) : new Color(0.45f, 0.92f, 0.60f, 1f);
+
+            return go;
+        }
+
+        private GameObject CreateDifficultyCard(Transform parent, string name, string title, string details, Color accentColor, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(390f, 420f);
+            var bg = go.AddComponent<Image>();
+            bg.color = new Color(0.09f, 0.14f, 0.21f, 0.95f);
+
+            var btn = go.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            var colors = btn.colors;
+            colors.normalColor = new Color(0.09f, 0.14f, 0.21f, 0.95f);
+            colors.highlightedColor = new Color(0.18f, 0.30f, 0.46f, 1f);
+            colors.selectedColor = new Color(0.18f, 0.30f, 0.46f, 1f);
+            btn.colors = colors;
+            btn.onClick.AddListener(() => { PlayUiClip(menuConfig != null ? menuConfig.clickClip : null); onClick?.Invoke(); });
+            AddHoverHook(go);
+
+            var barRt = CreateRect("AccentBar", go.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(0f, 10f));
+            barRt.pivot = new Vector2(0.5f, 1f);
+            var barImg = barRt.gameObject.AddComponent<Image>();
+            barImg.color = accentColor;
+            barImg.raycastTarget = false;
+
+            var tLbl = CreateLabel("Title", go.transform, title, 34f, FontStyles.Bold, TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -34f), new Vector2(-48f, 46f));
+            tLbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+            tLbl.color = accentColor;
+
+            var dLbl = CreateLabel("Details", go.transform, details, 22f, FontStyles.Normal, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -104f), new Vector2(-48f, 240f));
+            dLbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+            dLbl.textWrappingMode = TextWrappingModes.Normal;
+            dLbl.color = new Color(0.86f, 0.91f, 0.96f, 1f);
+
+            var selectLbl = CreateLabel("SelectHint", go.transform, "SELECT >", 20f, FontStyles.Bold, TextAlignmentOptions.Right,
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(24f, 24f), new Vector2(-48f, 32f));
+            selectLbl.GetComponent<RectTransform>().pivot = Vector2.zero;
+            selectLbl.color = accentColor;
 
             return go;
         }

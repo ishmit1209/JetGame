@@ -11,7 +11,8 @@ namespace JetCombat.UI
         None = 0,
         RadarTrack = 1,
         HeatMissile = 2,
-        RadarMissile = 3
+        RadarMissile = 3,
+        HeatLock = 4
     }
 
     /// <summary>
@@ -154,7 +155,7 @@ namespace JetCombat.UI
                 }
             }
 
-            if (GroundEnemyVehicle.HeatPlayerLocking) return RwrThreatType.HeatMissile;
+            if (GroundEnemyVehicle.HeatPlayerLocking) return RwrThreatType.HeatLock;
             if (GroundEnemyVehicle.RadarPlayerDetected) return RwrThreatType.RadarTrack;
 
             return RwrThreatType.None;
@@ -175,7 +176,8 @@ namespace JetCombat.UI
                 rwrLabelText.text = threat switch
                 {
                     RwrThreatType.RadarMissile => "RWR: RADAR MSL",
-                    RwrThreatType.HeatMissile => "RWR: HEAT MSL",
+                    RwrThreatType.HeatMissile => "IR MISSILE LAUNCH",
+                    RwrThreatType.HeatLock => "IR MISSILE",
                     RwrThreatType.RadarTrack => "RWR: RADAR TRACK",
                     _ => string.Empty
                 };

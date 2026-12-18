@@ -68,7 +68,17 @@ namespace JetCombat.Weapons
         {
             if (jetRigidbody == null) jetRigidbody = GetComponent<Rigidbody>();
             if (damageReceiver == null) damageReceiver = GetComponent<DamageReceiver>();
-            if (cameraController == null) cameraController = FindAnyObjectByType<JetCameraController>();
+            bool isLocalPlayer = GetComponentInParent<JetCombat.Input.PlayerJetInput>() != null &&
+                                 GetComponentInParent<JetCombat.Enemies.GroundEnemyVehicle>() == null &&
+                                 GetComponentInParent<AiJetPilot>() == null;
+            if (isLocalPlayer && cameraController == null)
+            {
+                cameraController = FindAnyObjectByType<JetCameraController>();
+            }
+            else if (!isLocalPlayer)
+            {
+                cameraController = null;
+            }
             if (muzzleTransform == null) ResolveMuzzle();
 
             Ammo = MaxAmmo;

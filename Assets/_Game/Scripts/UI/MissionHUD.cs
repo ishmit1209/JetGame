@@ -221,6 +221,7 @@ namespace JetCombat.UI
             if (st == MissionState.Complete && completeSummaryText != null)
             {
                 sb.Clear();
+                sb.AppendFormat("Score: {0:N0}   Rating: {1}\n", manager.CurrentScore, manager.CurrentRating);
                 sb.AppendFormat("Time: {0:0.0} s\n", manager.ElapsedTime);
                 if (manager.ActiveMission != null && manager.ActiveMission.missionType == MissionType.TimedPath)
                 {
@@ -228,7 +229,7 @@ namespace JetCombat.UI
                 }
                 else
                 {
-                    sb.AppendFormat("Targets Destroyed: {0} / {1}\n", manager.TargetsDestroyed, manager.TotalTargets);
+                    sb.AppendFormat("Kills: {0} / {1}\n", manager.TargetsDestroyed, manager.TotalTargets);
                     sb.AppendFormat("Accuracy: {0:0.0}%\n", manager.AccuracyPercent);
                 }
                 sb.AppendFormat("Damage Taken: {0:0}%", manager.DamageTakenPercent);
@@ -236,7 +237,11 @@ namespace JetCombat.UI
             }
             else if (st == MissionState.Failed && failedReasonText != null)
             {
-                failedReasonText.text = manager.FailReason;
+                sb.Clear();
+                sb.AppendLine(manager.FailReason);
+                sb.AppendFormat("\nScore: {0:N0}   Rating: {1}\n", manager.CurrentScore, manager.CurrentRating);
+                sb.AppendFormat("Time: {0:0.0} s   Kills: {1} / {2}", manager.ElapsedTime, manager.TargetsDestroyed, manager.TotalTargets);
+                failedReasonText.SetText(sb);
             }
 
             if (EventSystem.current != null)

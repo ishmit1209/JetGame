@@ -17,11 +17,8 @@ namespace JetCombat.UI
         }
 
         [SerializeField] private Canvas canvas;
-        [SerializeField] private float refreshSeconds = 0.5f;
         private readonly Marker[] markers = new Marker[6];
         private readonly Marker[] missileMarkers = new Marker[6];
-        private GroundEnemyVehicle[] vehicles = System.Array.Empty<GroundEnemyVehicle>();
-        private float refreshTimer;
         private UnityEngine.Camera cachedCamera;
 
         private void Awake()
@@ -37,20 +34,14 @@ namespace JetCombat.UI
             if (cachedCamera == null || !cachedCamera.isActiveAndEnabled) cachedCamera = UnityEngine.Camera.main;
             if (cachedCamera == null) return;
 
-            refreshTimer -= Time.unscaledDeltaTime;
-            if (refreshTimer <= 0f)
-            {
-                refreshTimer = refreshSeconds;
-                vehicles = FindObjectsByType<GroundEnemyVehicle>(FindObjectsInactive.Exclude);
-            }
-
+            var activeVehicles = GroundEnemyVehicle.ActiveVehicles;
             int shown = 0;
             float halfW = Screen.width * 0.5f;
             float halfH = Screen.height * 0.5f;
 
-            for (int i = 0; i < vehicles.Length && shown < markers.Length; i++)
+            for (int i = 0; i < activeVehicles.Count && shown < markers.Length; i++)
             {
-                GroundEnemyVehicle vehicle = vehicles[i];
+                GroundEnemyVehicle vehicle = activeVehicles[i];
                 if (vehicle == null || !vehicle.gameObject.activeInHierarchy || vehicle.Target == null || vehicle.Target.IsDestroyed) continue;
 
                 float markerHeight = vehicle.Data != null ? 4f * vehicle.Data.visualScale : 4f;
