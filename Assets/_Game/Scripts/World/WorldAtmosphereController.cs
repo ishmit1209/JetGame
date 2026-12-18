@@ -1,3 +1,4 @@
+using JetCombat.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -17,6 +18,7 @@ namespace JetCombat.World
         [SerializeField] private Material skyboxMaterial;
 
         private TimeOfDayMode currentMode;
+        private Texture2D cloudCookieTex;
 
         private static readonly int AtmosphereThicknessId = Shader.PropertyToID("_AtmosphereThickness");
         private static readonly int SkyTintId = Shader.PropertyToID("_SkyTint");
@@ -33,8 +35,56 @@ namespace JetCombat.World
             Instance = this;
             if (sunLight == null) sunLight = RenderSettings.sun;
             if (skyboxMaterial == null) skyboxMaterial = RenderSettings.skybox;
+            BuildCloudShadowCookie();
             currentMode = settings != null ? settings.defaultMode : TimeOfDayMode.Day;
             ApplyMode(currentMode);
+        }
+
+        private GraphicsSettingsManager gfxManager;
+
+        private void OnEnable()
+        {
+            if (gfxManager == null) gfxManager = FindAnyObjectByType<GraphicsSettingsManager>();
+            if (gfxManager != null) gfxManager.OnQualityChanged += HandleQualityChanged;
+        }
+
+        private void OnDisable()
+        {
+            if (gfxManager != null) gfxManager.OnQualityChanged -= HandleQualityChanged;
+        }
+
+        private void HandleQualityChanged(GraphicsQualityLevel _, GraphicsPreset preset)
+        {
+            if (sunLight == null) sunLight = RenderSettings.sun;
+            if (sunLight != null)
+            {
+                sunLight.cookie = preset.enableCloudShadows ? cloudCookieTex : null;
+                sunLight.cookieSize2D = new Vector2(3500f, 3500f);
+            }
+            if (preset.viewDistance > 1000f)
+            {
+                RenderSettings.fogEndDistance = preset.viewDistance * 0.92f;
+            }
+        }
+
+        private void BuildCloudShadowCookie()
+        {
+            if (cloudCookieTex != null) return;
+            const int size = 128;
+            cloudCookieTex = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+            cloudCookieTex.wrapMode = TextureWrapMode.Repeat;
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size;
+                    float n = Mathf.PerlinNoise(Mathf.Cos(u * 6.28318f) * 1.8f + 4f, Mathf.Sin(v * 6.28318f) * 1.8f + 4f);
+                    float shadow = Mathf.Lerp(0.58f, 1.0f, Mathf.SmoothStep(0.32f, 0.72f, n));
+                    cloudCookieTex.SetPixel(x, y, new Color(shadow, shadow, shadow, 1f));
+                }
+            }
+            cloudCookieTex.Apply();
         }
 
         public void SetMode(TimeOfDayMode mode)

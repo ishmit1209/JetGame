@@ -13,38 +13,58 @@ MonoBehaviour:
   m_Name: DefaultGraphicsSettings
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Settings.GraphicsSettingsData
   low:
-    treeDistance: 1500
-    detailObjectDistance: 100
-    detailObjectDensity: 0.35
+    treeDistance: 900
+    detailObjectDistance: 60
+    detailObjectDensity: 0
     treeBillboardDistance: 90
-    terrainPixelError: 6
-    shadowDistance: 400
+    terrainPixelError: 14
+    basemapDistance: 700
+    viewDistance: 8000
+    textureMipmapLimit: 2
+    shadowDistance: 80
     vfxEmissionMultiplier: 0.4
+    cloudDensity: 0.35
+    enableCloudShadows: 0
     enableWingVapour: 1
   medium:
-    treeDistance: 2500
-    detailObjectDistance: 250
-    detailObjectDensity: 0.7
+    treeDistance: 2000
+    detailObjectDistance: 220
+    detailObjectDensity: 0.6
     treeBillboardDistance: 180
-    terrainPixelError: 3
-    shadowDistance: 800
+    terrainPixelError: 6
+    basemapDistance: 1400
+    viewDistance: 11000
+    textureMipmapLimit: 1
+    shadowDistance: 160
     vfxEmissionMultiplier: 0.75
+    cloudDensity: 0.65
+    enableCloudShadows: 1
     enableWingVapour: 1
   high:
-    treeDistance: 3500
-    detailObjectDistance: 400
-    detailObjectDensity: 0.9
+    treeDistance: 3000
+    detailObjectDistance: 380
+    detailObjectDensity: 0.85
     treeBillboardDistance: 280
-    terrainPixelError: 2
-    shadowDistance: 1000
+    terrainPixelError: 3
+    basemapDistance: 2200
+    viewDistance: 13500
+    textureMipmapLimit: 0
+    shadowDistance: 260
     vfxEmissionMultiplier: 1
+    cloudDensity: 0.85
+    enableCloudShadows: 1
     enableWingVapour: 1
   ultra:
-    treeDistance: 5000
+    treeDistance: 4200
     detailObjectDistance: 600
     detailObjectDensity: 1
     treeBillboardDistance: 400
     terrainPixelError: 1.5
-    shadowDistance: 1200
+    basemapDistance: 3500
+    viewDistance: 15000
+    textureMipmapLimit: 0
+    shadowDistance: 420
     vfxEmissionMultiplier: 1.25
+    cloudDensity: 1
+    enableCloudShadows: 1
     enableWingVapour: 1

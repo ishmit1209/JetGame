@@ -86,6 +86,8 @@ namespace JetCombat.Settings
             if (settingsData == null) return;
 
             GraphicsPreset preset = settingsData.GetPreset(level);
+            QualitySettings.globalTextureMipmapLimit = preset.textureMipmapLimit;
+
             Terrain[] terrains = Terrain.activeTerrains;
             for (int i = 0; i < terrains.Length; i++)
             {
@@ -96,6 +98,12 @@ namespace JetCombat.Settings
                 t.detailObjectDensity = preset.detailObjectDensity;
                 t.treeBillboardDistance = preset.treeBillboardDistance;
                 t.heightmapPixelError = preset.terrainPixelError;
+                t.basemapDistance = preset.basemapDistance > 0f ? preset.basemapDistance : 2000f;
+            }
+
+            if (UnityEngine.Camera.main != null && preset.viewDistance > 1000f)
+            {
+                UnityEngine.Camera.main.farClipPlane = preset.viewDistance;
             }
 
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
