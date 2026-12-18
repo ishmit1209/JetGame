@@ -258,6 +258,11 @@ namespace JetCombat.Enemies
             player = chosen != null ? chosen.transform : null;
             playerRb = player != null ? player.GetComponent<Rigidbody>() : null;
             playerHeat = player != null ? player.GetComponentInChildren<HeatSource>() : null;
+            if (player != null && playerHeat == null)
+            {
+                playerHeat = player.gameObject.AddComponent<HeatSource>();
+                playerHeat.Configure(100f, false);
+            }
             playerRadar = player != null ? player.GetComponentInChildren<RadarTarget>() : null;
         }
 
@@ -759,29 +764,36 @@ namespace JetCombat.Enemies
                 return;
             }
 
+            bool hasTurretRef = turret != null || launcher != null;
+            Transform irRef = turret != null ? turret : (launcher != null ? launcher : transform);
+            float coneAngle = 0f;
             if (slot.weaponType == GroundEnemyWeaponType.HeatMissile)
             {
-                Transform irRef = turret != null ? turret : (st.launchPoint != null ? st.launchPoint : transform);
                 float coneLimit = data.irSeekerConeDeg > 1f ? data.irSeekerConeDeg : 30f;
                 Vector3 toTarget = player.position - irRef.position;
-                if (Vector3.Angle(irRef.forward, Vector3.ProjectOnPlane(toTarget, Vector3.up)) > coneLimit)
+                Vector3 flatToTarget = Vector3.ProjectOnPlane(toTarget, Vector3.up);
+                // Under -90 X Visual parent, AimVisualPart aligns -up (local -Y) toward target
+                Vector3 aimFwd = hasTurretRef ? Vector3.ProjectOnPlane(-irRef.up, Vector3.up) : Vector3.ProjectOnPlane(irRef.forward, Vector3.up);
+                if (aimFwd.sqrMagnitude < 0.001f) aimFwd = Vector3.ProjectOnPlane(irRef.forward, Vector3.up);
+                coneAngle = hasTurretRef ? Vector3.Angle(aimFwd, flatToTarget) : 0f;
+                if (coneAngle > coneLimit)
                 {
                     st.lockTimer = Mathf.Max(0f, st.lockTimer - Time.deltaTime * 0.5f);
                     lastDebugReason = "IR searching (slewing turret)";
-                    if (DebugLoggingEnabled) Debug.Log($"[IR-CHAIN] 1.TargetAcquired ({name}) dist={toTarget.magnitude:0}m slewing turret");
                     return;
                 }
                 heatLockCountThisFrame++;
-                if (DebugLoggingEnabled && st.lockTimer <= 0.05f)
-                {
-                    Debug.Log($"[IR-CHAIN] 2.SeekerUncaged ({name}) -> 3.LockWarning/Tone (MISSILE LOCK)");
-                }
             }
 
-            // IR (1.5s) or Radar (2.5s) lock acquisition before launch
-            float reqLockTime = slot.weaponType == GroundEnemyWeaponType.HeatMissile
-                ? Mathf.Clamp(data.irLockTime > 0.1f ? data.irLockTime : 1.5f, 1.0f, 1.5f)
-                : 2.5f;
+            // Difficulty-scaled lock delay: Easy 3s, Normal 1.5s, Hard 1s, Extreme 0.5s
+            float reqLockTime = GameSession.SelectedDifficulty switch
+            {
+                MissionDifficulty.Easy => 3.0f,
+                MissionDifficulty.Normal => 1.5f,
+                MissionDifficulty.Hard => 1.0f,
+                MissionDifficulty.Extreme => 0.5f,
+                _ => 1.5f
+            };
             st.lockTimer += Time.deltaTime;
             if (st.lockTimer < reqLockTime)
             {
@@ -791,10 +803,10 @@ namespace JetCombat.Enemies
             }
             st.lockTimer = 0f;
 
-            bool hasHeatCap = data.heatMissile != null && data.weaponProfile != GroundWeaponProfile.RadarSam && data.weaponProfile != GroundWeaponProfile.AaGun;
-            bool hasRadarCap = data.radarMissile != null && data.weaponProfile != GroundWeaponProfile.InfraredSam && data.weaponProfile != GroundWeaponProfile.Manpads && data.weaponProfile != GroundWeaponProfile.AaGun;
             if (DebugLoggingEnabled)
             {
+                bool hasHeatCap = data.heatMissile != null && data.weaponProfile != GroundWeaponProfile.RadarSam && data.weaponProfile != GroundWeaponProfile.AaGun;
+                bool hasRadarCap = data.radarMissile != null && data.weaponProfile != GroundWeaponProfile.InfraredSam && data.weaponProfile != GroundWeaponProfile.Manpads && data.weaponProfile != GroundWeaponProfile.AaGun;
                 Debug.Log($"[WEAPON CHOICE] unit={name} heat={hasHeatCap} radar={hasRadarCap} chose={slot.weaponType}");
             }
 
@@ -802,7 +814,6 @@ namespace JetCombat.Enemies
             if (mData == null) mData = data.heatMissile != null ? data.heatMissile : data.radarMissile;
             Transform lp = st.launchPoint != null ? st.launchPoint : missilePoint;
             FireMissileFromPoint(leadPos, mData, lp);
-            Debug.Log($"[IR-CHAIN] 4.Launch ({name}) type={slot.weaponType} missile={(mData != null ? mData.name : "NULL")} | 5.Guidance=PN_Heat");
             Vector3 launchSmokePos = lp != null ? lp.position : transform.position + Vector3.up * 2f;
             Vector3 launchSmokeDir = (leadPos - launchSmokePos).sqrMagnitude > 0.01f ? (leadPos - launchSmokePos).normalized : transform.forward;
             VFXPoolManager.PlayOneShot(VfxType.GunSmoke, launchSmokePos, Quaternion.LookRotation(-launchSmokeDir, Vector3.up), 1.5f);
@@ -813,7 +824,7 @@ namespace JetCombat.Enemies
                 st.reloadTimer = slot.reloadTime;
             }
             float baseCd = slot.cooldown > 0f ? slot.cooldown : data.missileCooldown;
-            st.cooldownTimer = (baseCd * Random.Range(0.85f, 1.15f)) / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier);
+            st.cooldownTimer = Mathf.Clamp((baseCd * Random.Range(0.85f, 1.15f)) / Mathf.Max(0.5f, GraphicsSettingsManager.EnemyFireRateMultiplier), 8f, 15f);
             lastChoseToFire = true;
             lastDebugReason = $"Fired {slot.weaponType}";
         }

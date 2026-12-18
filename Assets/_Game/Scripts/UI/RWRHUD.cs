@@ -61,7 +61,12 @@ namespace JetCombat.UI
         public void Bind(RadarTarget target)
         {
             boundTarget = target;
-            boundHeatTarget = target != null ? target.GetComponentInParent<Transform>()?.GetComponentInChildren<HeatSource>(true) : null;
+            boundHeatTarget = target != null ? target.transform.root.GetComponentInChildren<HeatSource>(true) : null;
+            if (target != null && boundHeatTarget == null)
+            {
+                boundHeatTarget = target.transform.root.gameObject.AddComponent<HeatSource>();
+                boundHeatTarget.Configure(100f, false);
+            }
             SetThreat(RwrThreatType.None);
         }
 
