@@ -7841,6 +7841,7 @@ GameObject:
   - component: {fileID: 5666758591295192407}
   - component: {fileID: 8208689494354585286}
   - component: {fileID: 7133476091887961609}
+  - component: {fileID: 8507286105397094041}
   m_Layer: 0
   m_Name: PlayerJet
   m_TagString: Untagged
@@ -8452,6 +8453,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Damage.EjectionController
   pilotParachutePrefab: {fileID: 8264504124588031658, guid: 066d50e2f09904a4c8ee2d53fee971ef, type: 3}
+--- !u!114 &8507286105397094041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8386150015491439827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6aa2c26b266cb7646b8a07b265ff74ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.VFX.JetAfterburnerVFX
+  flightController: {fileID: 0}
+  nozzleTransform: {fileID: 0}
+  fallbackNozzleLocalPos: {x: 0, y: 0.1, z: -6.2}
+  flameMaterial: {fileID: 2100000, guid: 247874a780e76ed4188aeb4a3bfa61f9, type: 2}
+  glowMaterial: {fileID: 2100000, guid: 56bf8fcbe28073c468a1bc97df712420, type: 2}
+  heatHazeMaterial: {fileID: 2100000, guid: 6a515d564041a2142ae1fe699a30cb2d, type: 2}
 --- !u!1001 &1906797698282083217
 PrefabInstance:
   m_ObjectHideFlags: 0

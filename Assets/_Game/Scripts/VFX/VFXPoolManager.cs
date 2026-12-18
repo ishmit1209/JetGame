@@ -22,6 +22,7 @@ namespace JetCombat.VFX
             public bool[] isSmokeSystem;
             public bool[] isDebrisSystem;
             public bool[] isGroundOnlySystem;
+            public bool[] isHeatHazeSystem;
             public Vector3 baseScale;
             public float activeTimer;
             public float lightTimer;
@@ -64,6 +65,15 @@ namespace JetCombat.VFX
             public AudioClip clip;
         }
 
+        private struct PendingSecondary
+        {
+            public bool active;
+            public float delay;
+            public Vector3 position;
+            public Vector3 normal;
+            public float scale;
+        }
+
         private sealed class DebugWireSphere
         {
             public GameObject root;
@@ -88,6 +98,8 @@ namespace JetCombat.VFX
         private int debugSphereCursor;
         private readonly PendingBoom[] pendingBooms = new PendingBoom[8];
         private int pendingBoomCursor;
+        private readonly PendingSecondary[] pendingSecondaries = new PendingSecondary[8];
+        private int pendingSecondaryCursor;
         private VfxQualityTier currentTier;
         private UnityEngine.Camera cachedCamera;
         private Material cachedMissileSmokeMat;
@@ -186,7 +198,7 @@ namespace JetCombat.VFX
         private void BuildPools()
         {
             if (settings == null) return;
-            int typeCount = 7;
+            int typeCount = 11;
             pools = new PooledEffect[typeCount][];
             cursors = new int[typeCount];
 
@@ -197,6 +209,10 @@ namespace JetCombat.VFX
             pools[(int)VfxType.HitDust] = CreatePool(settings.hitDustPrefab, settings.impactPoolSize, false);
             pools[(int)VfxType.MuzzleFlash] = CreatePool(settings.muzzleFlashPrefab, settings.muzzlePoolSize, false, true);
             pools[(int)VfxType.GunSmoke] = CreatePool(settings.gunSmokePrefab, settings.gunSmokePoolSize, false);
+            pools[(int)VfxType.FuelTankExplosion] = CreatePool(settings.fuelTankExplosionPrefab != null ? settings.fuelTankExplosionPrefab : settings.vehicleExplosionPrefab, settings.explosionPoolSize, true);
+            pools[(int)VfxType.SmallExplosion] = CreatePool(settings.smallExplosionPrefab != null ? settings.smallExplosionPrefab : settings.vehicleExplosionPrefab, settings.explosionPoolSize, true);
+            pools[(int)VfxType.AirExplosion] = CreatePool(settings.airExplosionPrefab != null ? settings.airExplosionPrefab : settings.missileExplosionPrefab, settings.explosionPoolSize, true);
+            pools[(int)VfxType.MissileLaunchPuff] = CreatePool(settings.missileLaunchPuffPrefab, settings.impactPoolSize, false);
 
             BuildScorchPool();
             BuildBulletDecalPool();
@@ -371,7 +387,8 @@ namespace JetCombat.VFX
                 bool[] isSmoke = new bool[pss.Length];
                 bool[] isDebris = new bool[pss.Length];
                 bool[] isGroundOnly = new bool[pss.Length];
-                float maxDur = isExplosion ? 13f : (isMuzzleFlash ? 0.35f : 2.5f);
+                bool[] isHeatHaze = new bool[pss.Length];
+                float maxDur = isExplosion ? 36f : (isMuzzleFlash ? 0.35f : 4.5f);
                 for (int p = 0; p < pss.Length; p++)
                 {
                     var main = pss[p].main;
@@ -383,6 +400,7 @@ namespace JetCombat.VFX
                                  pName.IndexOf("mushroom", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     isDebris[p] = pName.IndexOf("debris", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     isGroundOnly[p] = pName.IndexOf("ground", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    isHeatHaze[p] = pName.IndexOf("heathaze", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     if (isMuzzleFlash)
                     {
                         float sysDur = main.duration + main.startLifetime.constantMax;
@@ -402,6 +420,7 @@ namespace JetCombat.VFX
                     isSmokeSystem = isSmoke,
                     isDebrisSystem = isDebris,
                     isGroundOnlySystem = isGroundOnly,
+                    isHeatHazeSystem = isHeatHaze,
                     baseScale = go.transform.localScale,
                     maxDuration = maxDur,
                     isExplosion = isExplosion,
@@ -576,6 +595,18 @@ namespace JetCombat.VFX
                 }
             }
 
+            for (int i = 0; i < pendingSecondaries.Length; i++)
+            {
+                if (!pendingSecondaries[i].active) continue;
+                pendingSecondaries[i].delay -= dt;
+                if (pendingSecondaries[i].delay <= 0f)
+                {
+                    pendingSecondaries[i].active = false;
+                    SpawnInternal(VfxType.VehicleExplosion, pendingSecondaries[i].position, Quaternion.identity,
+                        pendingSecondaries[i].scale, true, pendingSecondaries[i].normal);
+                }
+            }
+
             if (debugSpherePool != null)
             {
                 for (int i = 0; i < debugSpherePool.Length; i++)
@@ -747,6 +778,12 @@ namespace JetCombat.VFX
             sd.root.SetActive(true);
         }
 
+        public static void PlayMissileLaunchPuff(Vector3 position, Quaternion rotation, bool nearGround)
+        {
+            if (Instance == null) return;
+            Instance.SpawnInternal(VfxType.MissileLaunchPuff, position, rotation, 1f, nearGround, Vector3.up);
+        }
+
         public static void PlayOneShot(VfxType type, Vector3 position, Quaternion rotation, float scale = 1f, bool isGroundHit = false, Vector3 groundNormal = default)
         {
             if (Instance != null) Instance.SpawnInternal(type, position, rotation, scale, isGroundHit, groundNormal);
@@ -827,16 +864,22 @@ namespace JetCombat.VFX
             }
 
             bool allowDebris = currentTier.particleMultiplier > 0.6f;
+            bool allowHeatHaze = currentTier.particleMultiplier > 0.6f;
             for (int p = 0; p < fx.systems.Length; p++)
             {
                 ParticleSystem ps = fx.systems[p];
+                if (fx.isGroundOnlySystem != null && p < fx.isGroundOnlySystem.Length && fx.isGroundOnlySystem[p] && !isGroundHit)
+                {
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    continue;
+                }
+                if (fx.isHeatHazeSystem != null && p < fx.isHeatHazeSystem.Length && fx.isHeatHazeSystem[p] && !allowHeatHaze)
+                {
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    continue;
+                }
                 if (fx.isExplosion)
                 {
-                    if (fx.isGroundOnlySystem[p] && !isGroundHit)
-                    {
-                        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                        continue;
-                    }
                     if (fx.isDebrisSystem[p] && !allowDebris)
                     {
                         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -869,14 +912,28 @@ namespace JetCombat.VFX
                 Debug.Log($"[VFXImpact] type={type}, pos={position:F1}, terrainY={tY:F1}, scale={clampedScale:F1}, ground={isGroundHit}, prefab={fx.root.name}");
             }
 
+            if (type == VfxType.FuelTankExplosion)
+            {
+                pendingSecondaries[pendingSecondaryCursor] = new PendingSecondary
+                {
+                    active = true,
+                    delay = 0.65f,
+                    position = position + new Vector3(Random.Range(-3f, 3f), 1.5f, Random.Range(-3f, 3f)),
+                    normal = groundNormal,
+                    scale = clampedScale * 0.85f
+                };
+                pendingSecondaryCursor = (pendingSecondaryCursor + 1) % pendingSecondaries.Length;
+            }
+
             if (fx.isExplosion && isGroundHit && scorchPool != null)
             {
                 bool isBomb = type == VfxType.BombExplosion;
-                SpawnScorchDecal(position, groundNormal, clampedScale * (isBomb ? 1.05f : 0.85f), isBomb ? 20f : 12f);
-                if (isBomb && !IsLowQuality)
+                bool isFuel = type == VfxType.FuelTankExplosion;
+                SpawnScorchDecal(position, groundNormal, clampedScale * (isBomb ? 1.25f : 0.9f), isBomb ? 25f : 15f);
+                if ((isBomb || isFuel || type == VfxType.VehicleExplosion) && !IsLowQuality)
                 {
-                    Vector3 offset = new Vector3(Random.Range(-6f, 6f), 0.25f, Random.Range(-6f, 6f));
-                    AttachPersistentFireInternal(transform, transform.InverseTransformPoint(position + offset), 1.6f, 20f, 10f);
+                    Vector3 offset = new Vector3(Random.Range(-2f, 2f), 0.15f, Random.Range(-2f, 2f));
+                    AttachPersistentFireInternal(transform, transform.InverseTransformPoint(position + offset), isBomb ? 1.6f : 1.15f, Random.Range(20f, 30f), 15f);
                 }
             }
         }

@@ -12,7 +12,11 @@ namespace JetCombat.VFX
         HitSparks = 3,
         HitDust = 4,
         MuzzleFlash = 5,
-        GunSmoke = 6
+        GunSmoke = 6,
+        FuelTankExplosion = 7,
+        SmallExplosion = 8,
+        AirExplosion = 9,
+        MissileLaunchPuff = 10
     }
 
     [Serializable]
@@ -35,10 +39,17 @@ namespace JetCombat.VFX
         public GameObject missileExplosionPrefab;
         public GameObject bombExplosionPrefab;
         public GameObject vehicleExplosionPrefab;
+        public GameObject fuelTankExplosionPrefab;
+        public GameObject smallExplosionPrefab;
+        public GameObject airExplosionPrefab;
+        public GameObject missileLaunchPuffPrefab;
         public GameObject hitSparksPrefab;
         public GameObject hitDustPrefab;
         public GameObject muzzleFlashPrefab;
         public GameObject gunSmokePrefab;
+
+        [Header("Library Reference")]
+        public EffectsLibrary effectsLibrary;
 
         [Header("Looping Fire & Smoke Prefabs")]
         public GameObject fireBlackSmokePrefab;

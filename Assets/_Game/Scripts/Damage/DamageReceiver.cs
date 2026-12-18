@@ -398,6 +398,11 @@ namespace JetCombat.Damage
             {
                 explosionParticles.Play(true);
             }
+            if (JetCombat.VFX.VFXPoolManager.Instance != null)
+            {
+                JetCombat.VFX.VFXPoolManager.PlayOneShot(JetCombat.VFX.VfxType.AirExplosion, transform.position, Quaternion.identity, 1.2f, false, Vector3.up);
+                JetCombat.VFX.VFXPoolManager.AttachPersistentFire(transform, Vector3.zero, 1.35f, 25f, 35f);
+            }
 
             OnJetDestroyed?.Invoke(cause);
         }

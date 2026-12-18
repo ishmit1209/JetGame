@@ -44,6 +44,7 @@ namespace JetCombat.Weapons
         private GameObject explosionVisual;
         private ParticleSystem fireTrail;
         private TrailRenderer smokeTrail;
+        private ParticleSystem smokePlumePs;
         private float trailWidthMultiplier = 1f;
 
         private readonly Collider[] overlapHits = new Collider[64];
@@ -253,6 +254,51 @@ namespace JetCombat.Weapons
                 if (smokeMat.HasProperty("_Surface")) smokeMat.SetFloat("_Surface", 1f);
             }
             smokeTrail.sharedMaterial = smokeMat;
+
+            var plumeGo = new GameObject("MotorSmokePlume");
+            plumeGo.transform.SetParent(transform, false);
+            plumeGo.transform.localPosition = new Vector3(0f, 0f, -1.0f);
+            smokePlumePs = plumeGo.AddComponent<ParticleSystem>();
+            smokePlumePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var pm = smokePlumePs.main;
+            pm.playOnAwake = false;
+            pm.loop = true;
+            pm.maxParticles = 240;
+            pm.startLifetime = 8.0f;
+            pm.startSpeed = 2.0f;
+            pm.startSize = new ParticleSystem.MinMaxCurve(1.1f * trailWidthMultiplier, 1.7f * trailWidthMultiplier);
+            pm.startColor = new Color(0.92f, 0.92f, 0.94f, 0.78f);
+            pm.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            pm.simulationSpace = ParticleSystemSimulationSpace.World;
+            var pEm = smokePlumePs.emission;
+            pEm.rateOverTime = 0f;
+            pEm.rateOverDistance = 0.65f;
+            var pNoise = smokePlumePs.noise;
+            pNoise.enabled = true;
+            pNoise.strength = 0.85f;
+            pNoise.frequency = 0.35f;
+            var pSol = smokePlumePs.sizeOverLifetime;
+            pSol.enabled = true;
+            pSol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.65f), new Keyframe(0.35f, 1.8f), new Keyframe(1f, 3.6f)));
+            var pCol = smokePlumePs.colorOverLifetime;
+            pCol.enabled = true;
+            var pGrad = new Gradient();
+            pGrad.SetKeys(
+                new[] { new GradientColorKey(new Color(0.96f, 0.96f, 0.98f), 0f), new GradientColorKey(new Color(0.75f, 0.75f, 0.78f), 1f) },
+                new[] { new GradientAlphaKey(0.8f, 0f), new GradientAlphaKey(0.42f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            pCol.color = pGrad;
+            var pVel = smokePlumePs.velocityOverLifetime;
+            pVel.enabled = true;
+            pVel.space = ParticleSystemSimulationSpace.World;
+            Vector3 wind = VFXPoolManager.Instance != null && VFXPoolManager.Instance.Settings != null
+                ? VFXPoolManager.Instance.Settings.windDirection * 2.0f
+                : new Vector3(2f, 0.2f, 0.7f);
+            pVel.x = wind.x;
+            pVel.y = wind.y + 0.35f;
+            pVel.z = wind.z;
+            var pRend = plumeGo.GetComponent<ParticleSystemRenderer>();
+            pRend.sharedMaterial = smokeMat;
+            pRend.sortingFudge = -1;
         }
 
         private ParticleSystem BuildTrailEmitter(string goName, Color startCol, float startSize, float lifetime, float rate, Material mat)
@@ -300,6 +346,7 @@ namespace JetCombat.Weapons
             decoyChaff = null;
             if (explosionVisual != null) explosionVisual.SetActive(false);
             if (fireTrail != null) fireTrail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (smokePlumePs != null) smokePlumePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (smokeTrail != null)
             {
                 smokeTrail.emitting = false;
@@ -373,11 +420,13 @@ namespace JetCombat.Weapons
             if (!isBomb)
             {
                 if (fireTrail != null) fireTrail.Play(true);
+                if (smokePlumePs != null) smokePlumePs.Play(true);
                 if (smokeTrail != null)
                 {
                     smokeTrail.Clear();
                     smokeTrail.emitting = true;
                 }
+                TriggerLaunchPuff();
             }
         }
 
@@ -430,11 +479,21 @@ namespace JetCombat.Weapons
             SetupLaunchPhysics(inheritedVelocity, dir, worldRot, shooterColliders, initSpd, false);
 
             if (fireTrail != null) fireTrail.Play(true);
+            if (smokePlumePs != null) smokePlumePs.Play(true);
             if (smokeTrail != null)
             {
                 smokeTrail.Clear();
                 smokeTrail.emitting = true;
             }
+            TriggerLaunchPuff();
+        }
+
+        private void TriggerLaunchPuff()
+        {
+            if (VFXPoolManager.Instance == null) return;
+            float terrainY = Terrain.activeTerrain != null ? Terrain.activeTerrain.SampleHeight(transform.position) + Terrain.activeTerrain.transform.position.y : 0f;
+            bool nearGround = (transform.position.y - terrainY) < 25f;
+            VFXPoolManager.PlayMissileLaunchPuff(transform.position, transform.rotation, nearGround);
         }
 
         public void LaunchRocket(Vector3 worldPos, Quaternion worldRot, Vector3 inheritedVelocity, Collider[] jetColliders, RocketData data)
@@ -471,11 +530,13 @@ namespace JetCombat.Weapons
             SetupLaunchPhysics(inheritedVelocity, dir, worldRot, jetColliders, initSpeed, false);
 
             if (fireTrail != null) fireTrail.Play(true);
+            if (smokePlumePs != null) smokePlumePs.Play(true);
             if (smokeTrail != null)
             {
                 smokeTrail.Clear();
                 smokeTrail.emitting = true;
             }
+            TriggerLaunchPuff();
         }
 
         private void SetupLaunchPhysics(Vector3 inheritedVelocity, Vector3 dir, Quaternion spawnRot, Collider[] jetColliders, float initSpeed, bool gravity)

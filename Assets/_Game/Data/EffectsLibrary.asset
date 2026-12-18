@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d78bc564101f9f24a90508ad2f7730cc, type: 3}
+  m_Name: EffectsLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.VFX.EffectsLibrary
+  entries:
+  - id: 0
+    displayName: Ground Explosion
+    prefab: {fileID: 139810950878332677, guid: 02c80bea25a82d74f90234c51c6dce07, type: 3}
+    baseScale: 1
+    baseDuration: 30
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 1
+    persistentFireDuration: 25
+  - id: 1
+    displayName: Bomb Explosion (x2.5)
+    prefab: {fileID: 3233203920863725094, guid: ed963936676213c4fb57d53c453b5712, type: 3}
+    baseScale: 1
+    baseDuration: 35
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 1
+    persistentFireDuration: 25
+  - id: 2
+    displayName: Fuel Tank Explosion (x2 + Secondary)
+    prefab: {fileID: 8813358697167715370, guid: 73b7d04ef78be0f43976c1f0d0eaf7e9, type: 3}
+    baseScale: 1
+    baseDuration: 38
+    hasSecondaryExplosion: 1
+    secondaryDelay: 0.65
+    secondaryScale: 1.15
+    spawnsPersistentFire: 1
+    persistentFireDuration: 30
+  - id: 3
+    displayName: Small Explosion (x0.6)
+    prefab: {fileID: 1064870608093358016, guid: 324e9d97772fbfb43921e2df1c64c177, type: 3}
+    baseScale: 1
+    baseDuration: 18
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 0
+    persistentFireDuration: 25
+  - id: 4
+    displayName: Air Explosion
+    prefab: {fileID: 2982995712855094144, guid: f5624f47389aa2b4582f8333833613e6, type: 3}
+    baseScale: 1
+    baseDuration: 14
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 0
+    persistentFireDuration: 25
+  - id: 5
+    displayName: Missile Launch Puff
+    prefab: {fileID: 8489855670068079297, guid: 9f59a1d8810e3e54683d6ce8e7720c84, type: 3}
+    baseScale: 1
+    baseDuration: 4.5
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 0
+    persistentFireDuration: 25
+  - id: 6
+    displayName: Missile Motor Flame
+    prefab: {fileID: 3191277740536796813, guid: cb83e94f7ea07cf4e9b70060389569ee, type: 3}
+    baseScale: 1
+    baseDuration: 6
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 0
+    persistentFireDuration: 25
+  - id: 11
+    displayName: Persistent Ground Fire
+    prefab: {fileID: 2158575342934394328, guid: 6637acce6453ff74d8654312f5675be6, type: 3}
+    baseScale: 1
+    baseDuration: 25
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 0
+    persistentFireDuration: 25
+  low:
+    particleCountMultiplier: 0.35
+    sizeMultiplier: 0.85
+    smokeLifetimeMultiplier: 0.35
+    enablePointLights: 0
+    enableHeatHaze: 0
+    enableDebrisBounce: 0
+    maxSimultaneousExplosions: 2
+    cullDistanceMeters: 4500
+  medium:
+    particleCountMultiplier: 0.75
+    sizeMultiplier: 1
+    smokeLifetimeMultiplier: 0.85
+    enablePointLights: 1
+    enableHeatHaze: 1
+    enableDebrisBounce: 1
+    maxSimultaneousExplosions: 4
+    cullDistanceMeters: 6500
+  high:
+    particleCountMultiplier: 1.15
+    sizeMultiplier: 1.1
+    smokeLifetimeMultiplier: 1.15
+    enablePointLights: 1
+    enableHeatHaze: 1
+    enableDebrisBounce: 1
+    maxSimultaneousExplosions: 6
+    cullDistanceMeters: 8500
+  ultra:
+    particleCountMultiplier: 1.5
+    sizeMultiplier: 1.2
+    smokeLifetimeMultiplier: 1.4
+    enablePointLights: 1
+    enableHeatHaze: 1
+    enableDebrisBounce: 1
+    maxSimultaneousExplosions: 8
+    cullDistanceMeters: 11000

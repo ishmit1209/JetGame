@@ -47,6 +47,7 @@ namespace JetCombat.UI
             float vapR = vapourController != null ? vapourController.RightCondensationIntensity : 0f;
             float smkRate = cannonController != null ? cannonController.GunSmokeEmissionRate : 0f;
             sb.AppendFormat("VAP L/R : {0:0.00} / {1:0.00} | SMK : {2:0.0}/s\n", vapL, vapR, smkRate);
+            sb.AppendFormat("PARTICLES : {0}\n", VfxParticleCounter.GetActiveParticleCount());
             sb.AppendFormat("SYS : GEAR {0} | FLAPS {1} | BRK {2}",
                 flightController.GearDeployed ? "DN" : "UP",
                 flightController.CurrentFlapSetting.ToString().ToUpperInvariant(),

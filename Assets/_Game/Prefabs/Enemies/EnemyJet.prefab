@@ -20032,6 +20032,7 @@ GameObject:
   - component: {fileID: 1261493825811980234}
   - component: {fileID: 139006344137475679}
   - component: {fileID: 7047809067170536611}
+  - component: {fileID: 5727182513630363229}
   m_Layer: 14
   m_Name: EnemyJet
   m_TagString: Untagged
@@ -20673,6 +20674,24 @@ MonoBehaviour:
   damageReceiver: {fileID: 0}
   flarePortLeft: {fileID: 0}
   flarePortRight: {fileID: 0}
+--- !u!114 &5727182513630363229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8699298009199230144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6aa2c26b266cb7646b8a07b265ff74ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetCombat.VFX.JetAfterburnerVFX
+  flightController: {fileID: 0}
+  nozzleTransform: {fileID: 0}
+  fallbackNozzleLocalPos: {x: 0, y: 0.1, z: -6.2}
+  flameMaterial: {fileID: 2100000, guid: 247874a780e76ed4188aeb4a3bfa61f9, type: 2}
+  glowMaterial: {fileID: 2100000, guid: 56bf8fcbe28073c468a1bc97df712420, type: 2}
+  heatHazeMaterial: {fileID: 2100000, guid: 6a515d564041a2142ae1fe699a30cb2d, type: 2}
 --- !u!1 &8795828026835412441
 GameObject:
   m_ObjectHideFlags: 0

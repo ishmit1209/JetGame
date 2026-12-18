@@ -279,17 +279,28 @@ namespace JetCombat.Damage
 
             var emission = ps.emission;
             emission.rateOverTime = 18f;
+            emission.rateOverDistance = 0.5f;
+
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.7f;
+            noise.frequency = 0.35f;
+
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.65f), new Keyframe(1f, 2.5f)));
 
             var col = ps.colorOverLifetime;
             col.enabled = true;
             var grad = new Gradient();
             grad.SetKeys(
-                new[] { new GradientColorKey(new Color(0.2f, 0.2f, 0.22f), 0f), new GradientColorKey(new Color(0.08f, 0.08f, 0.09f), 1f) },
-                new[] { new GradientAlphaKey(0.65f, 0f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientColorKey(new Color(0.24f, 0.24f, 0.26f), 0f), new GradientColorKey(new Color(0.08f, 0.08f, 0.09f), 1f) },
+                new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0f, 1f) });
             col.color = grad;
 
             var pr = go.GetComponent<ParticleSystemRenderer>();
-            pr.sharedMaterial = runtimeParticleAlphaMat;
+            Material smokeMat = JetCombat.VFX.VFXPoolManager.Instance != null ? JetCombat.VFX.VFXPoolManager.Instance.GetMissileSmokeMaterial() : null;
+            pr.sharedMaterial = smokeMat != null ? smokeMat : runtimeParticleAlphaMat;
             return ps;
         }
 
@@ -356,6 +367,12 @@ namespace JetCombat.Damage
         {
             int idx = (int)part;
             if (idx < 0 || idx >= partStages.Length) return;
+
+            if (smokeEmitters[idx] != null)
+            {
+                var em = smokeEmitters[idx].emission;
+                em.rateOverTime = Mathf.Lerp(45f, 16f, Mathf.Clamp01(newCondition));
+            }
 
             float lightThresh = damageVisuals != null ? damageVisuals.lightThreshold : 0.70f;
             float heavyThresh = damageVisuals != null ? damageVisuals.heavyThreshold : 0.35f;

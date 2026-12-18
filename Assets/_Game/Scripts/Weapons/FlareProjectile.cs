@@ -19,6 +19,7 @@ namespace JetCombat.Weapons
         private MaterialPropertyBlock coreMpb;
         private MaterialPropertyBlock haloMpb;
         private TrailRenderer smokeTrail;
+        private ParticleSystem spiralSmokePs;
         private FlareData activeData;
         private UnityEngine.Camera cachedCam;
 
@@ -44,6 +45,65 @@ namespace JetCombat.Weapons
         {
             if (rb == null) rb = GetComponent<Rigidbody>();
             if (heatSource == null) heatSource = GetComponent<HeatSource>();
+            if (spiralSmokePs == null) BuildSpiralSmokeEmitter();
+        }
+
+        private void BuildSpiralSmokeEmitter()
+        {
+            var go = new GameObject("FlareSpiralSmoke");
+            go.transform.SetParent(transform, false);
+            spiralSmokePs = go.AddComponent<ParticleSystem>();
+            spiralSmokePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = spiralSmokePs.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.maxParticles = 96;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.2f, 3.6f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
+            main.startColor = new Color(0.96f, 0.96f, 0.98f, 0.72f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var em = spiralSmokePs.emission;
+            em.rateOverTime = 0f;
+            em.rateOverDistance = 0.55f;
+
+            var noise = spiralSmokePs.noise;
+            noise.enabled = true;
+            noise.strength = 1.6f;
+            noise.frequency = 0.65f;
+            noise.scrollSpeed = 0.5f;
+
+            var vel = spiralSmokePs.velocityOverLifetime;
+            vel.enabled = true;
+            vel.orbitalY = 1.8f;
+
+            var sol = spiralSmokePs.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(1f, 2.8f)));
+
+            var col = spiralSmokePs.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.82f, 0.82f, 0.85f), 1f) },
+                new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0.35f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            Material smokeMat = JetCombat.VFX.VFXPoolManager.Instance != null
+                ? JetCombat.VFX.VFXPoolManager.Instance.GetMissileSmokeMaterial()
+                : null;
+            if (smokeMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
+                smokeMat = new Material(sh) { name = "Runtime_FlareSpiralSmoke_URP" };
+                smokeMat.SetColor("_BaseColor", new Color(0.95f, 0.95f, 0.98f, 0.7f));
+                if (smokeMat.HasProperty("_Surface")) smokeMat.SetFloat("_Surface", 1f);
+            }
+            rend.sharedMaterial = smokeMat;
         }
 
         public void SetVisualReferences(Transform core, Transform halo, TrailRenderer trail)
@@ -106,6 +166,13 @@ namespace JetCombat.Weapons
                 smokeTrail.Clear();
                 smokeTrail.emitting = true;
             }
+            if (spiralSmokePs != null)
+            {
+                var pm = spiralSmokePs.main;
+                pm.startLifetime = lowQuality ? 1.5f : 3.2f;
+                spiralSmokePs.Clear(true);
+                spiralSmokePs.Play(true);
+            }
         }
 
         private void FixedUpdate()
@@ -120,6 +187,7 @@ namespace JetCombat.Weapons
         {
             velocity = Vector3.zero;
             if (smokeTrail != null) smokeTrail.emitting = false;
+            if (spiralSmokePs != null) spiralSmokePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         private void Update()

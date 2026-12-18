@@ -998,10 +998,14 @@ namespace JetCombat.Enemies
             }
             if (IsRadar) { RadarNetworkActive = false; RadarPlayerDetected = false; }
             if (antenna != null) antenna.SetParent(null, true);
+            string lowerName = name.ToLowerInvariant();
+            bool isFuelOrTank = lowerName.Contains("fuel") || lowerName.Contains("cistern");
+            bool isSmallVehicle = lowerName.Contains("jeep") || lowerName.Contains("gun") || lowerName.Contains("humvee");
             if (VFXPoolManager.Instance != null)
             {
-                VFXPoolManager.PlayExplosionForRadius(VfxType.VehicleExplosion, transform.position + Vector3.up * 1.2f, Quaternion.identity, data.vehicleExplosionRadius, true, transform.up);
-                VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.8f, data.visualScale * 1.15f, Random.Range(40f, 60f), 30f);
+                VfxType expType = isFuelOrTank ? VfxType.FuelTankExplosion : (isSmallVehicle ? VfxType.SmallExplosion : VfxType.VehicleExplosion);
+                VFXPoolManager.PlayExplosionForRadius(expType, transform.position + Vector3.up * 1.2f, Quaternion.identity, data.vehicleExplosionRadius, true, transform.up);
+                VFXPoolManager.AttachPersistentFire(transform, Vector3.up * 0.8f, data.visualScale * 1.15f, Random.Range(22f, 32f), 25f);
                 cookOffRemaining = VFXPoolManager.Instance.IsLowQuality ? 0 : Random.Range(1, 4);
                 cookOffTimer = Random.Range(2f, 10f);
             }
@@ -1012,10 +1016,9 @@ namespace JetCombat.Enemies
             }
 
             // Chain-explosion splash damage to nearby vehicles/targets (fuel/tanks explode stronger)
-            string lowerName = name.ToLowerInvariant();
-            bool isFuelOrTank = lowerName.Contains("fuel") || lowerName.Contains("tank");
-            float splashRadius = isFuelOrTank ? Mathf.Max(22f, data.vehicleExplosionRadius * 1.4f) : Mathf.Max(15f, data.vehicleExplosionRadius);
-            float splashDamage = isFuelOrTank ? 220f : 120f;
+            bool isFuelOrArmoredTank = isFuelOrTank || lowerName.Contains("tank");
+            float splashRadius = isFuelOrArmoredTank ? Mathf.Max(22f, data.vehicleExplosionRadius * 1.4f) : Mathf.Max(15f, data.vehicleExplosionRadius);
+            float splashDamage = isFuelOrArmoredTank ? 220f : 120f;
             SplashDamageUtility.ApplySplash(transform.position + Vector3.up * 1.0f, splashRadius, splashDamage, splashRadius * 0.35f, gameObject, "vehicle explosion", name);
             if (VFXPoolManager.Instance == null || !VFXPoolManager.Instance.IsLowQuality)
             {
