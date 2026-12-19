@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Missions.MapData
   mapName: Volcanic Ridge
   previewSprite: {fileID: 0}
-  sceneName: FlightTest
-  isLocked: 1
+  sceneName: Map_VolcanicRidge
+  isLocked: 0
   lockedLabel: Coming soon

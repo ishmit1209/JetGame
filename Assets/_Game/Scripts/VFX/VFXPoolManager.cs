@@ -388,7 +388,7 @@ namespace JetCombat.VFX
                 bool[] isDebris = new bool[pss.Length];
                 bool[] isGroundOnly = new bool[pss.Length];
                 bool[] isHeatHaze = new bool[pss.Length];
-                float maxDur = isExplosion ? 36f : (isMuzzleFlash ? 0.35f : 4.5f);
+                float maxDur = isExplosion ? 62f : (isMuzzleFlash ? 0.35f : 4.5f);
                 for (int p = 0; p < pss.Length; p++)
                 {
                     var main = pss[p].main;
@@ -821,12 +821,13 @@ namespace JetCombat.VFX
                 finalRot = Quaternion.FromToRotation(Vector3.up, upNorm) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             }
             float varScale = fx.isExplosion ? Random.Range(0.90f, 1.12f) : 1f;
-            float clampedScale = Mathf.Max(0.1f, scale * varScale);
+            float libVisualScale = GetLibraryVisualScale(type);
+            float clampedScale = Mathf.Max(0.1f, scale * libVisualScale * varScale);
 
             fx.root.transform.SetPositionAndRotation(position, finalRot);
             fx.root.transform.localScale = fx.baseScale * clampedScale;
             fx.root.SetActive(true);
-            fx.activeTimer = fx.maxDuration > 0f ? fx.maxDuration : (type == VfxType.BombExplosion ? 13f : (fx.isExplosion ? 8.5f : 1.5f));
+            fx.activeTimer = fx.maxDuration > 0f ? fx.maxDuration : (type == VfxType.BombExplosion ? 58f : (fx.isExplosion ? 45f : 1.5f));
 
             if (fx.isExplosion && settings != null && distToCam < currentTier.cullDistanceMeters)
             {
@@ -936,6 +937,23 @@ namespace JetCombat.VFX
                     AttachPersistentFireInternal(transform, transform.InverseTransformPoint(position + offset), isBomb ? 1.6f : 1.15f, Random.Range(20f, 30f), 15f);
                 }
             }
+        }
+
+        private float GetLibraryVisualScale(VfxType type)
+        {
+            if (settings == null || settings.effectsLibrary == null) return 1f;
+            EffectId id = type switch
+            {
+                VfxType.MissileExplosion => EffectId.MissileExplosion,
+                VfxType.BombExplosion => EffectId.BombExplosion,
+                VfxType.FuelTankExplosion => EffectId.FuelTankExplosion,
+                VfxType.SmallExplosion => EffectId.SmallExplosion,
+                VfxType.AirExplosion => EffectId.AirExplosion,
+                VfxType.MissileLaunchPuff => EffectId.MissileLaunchPuff,
+                _ => EffectId.GroundExplosion
+            };
+            EffectEntry entry = settings.effectsLibrary.GetEntry(id);
+            return entry != null ? Mathf.Max(0.1f, entry.visualScale) : 1f;
         }
 
         private void SpawnScorchDecal(Vector3 pos, Vector3 normal, float diameter, float duration = 12f)

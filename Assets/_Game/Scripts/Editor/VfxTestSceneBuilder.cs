@@ -60,6 +60,8 @@ namespace JetCombat.VFX.Editor
             abGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             var ab = abGo.AddComponent<JetAfterburnerVFX>();
             var abSo = new SerializedObject(ab);
+            abSo.FindProperty("glowMaterial").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/VFX/Materials/Mat_VFX_Spark_Add.mat");
             abSo.FindProperty("heatHazeMaterial").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<Material>("Assets/Vefects/Free Fire VFX URP/Materials/M_VFX_Heat_Haze_02.mat");
             abSo.ApplyModifiedPropertiesWithoutUndo();

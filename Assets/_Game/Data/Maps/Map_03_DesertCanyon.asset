@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Missions.MapData
   mapName: Desert Canyon
   previewSprite: {fileID: 0}
-  sceneName: FlightTest
-  isLocked: 1
+  sceneName: Map_DesertCanyon
+  isLocked: 0
   lockedLabel: Coming soon

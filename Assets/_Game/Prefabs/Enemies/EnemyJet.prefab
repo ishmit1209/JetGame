@@ -20692,6 +20692,7 @@ MonoBehaviour:
   flameMaterial: {fileID: 2100000, guid: 247874a780e76ed4188aeb4a3bfa61f9, type: 2}
   glowMaterial: {fileID: 2100000, guid: 56bf8fcbe28073c468a1bc97df712420, type: 2}
   heatHazeMaterial: {fileID: 2100000, guid: 6a515d564041a2142ae1fe699a30cb2d, type: 2}
+  fullAfterburnerLength: 9
 --- !u!1 &8795828026835412441
 GameObject:
   m_ObjectHideFlags: 0

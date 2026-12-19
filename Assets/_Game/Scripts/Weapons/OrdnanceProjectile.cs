@@ -43,6 +43,7 @@ namespace JetCombat.Weapons
         private TeamId shooterTeam = TeamId.Neutral;
         private GameObject explosionVisual;
         private ParticleSystem fireTrail;
+        private Light[] fireLights;
         private TrailRenderer smokeTrail;
         private ParticleSystem smokePlumePs;
         private float trailWidthMultiplier = 1f;
@@ -101,6 +102,7 @@ namespace JetCombat.Weapons
 
         private void OnDisable()
         {
+            SetFireLightsEnabled(false);
             ActiveRadarMissiles.Remove(this);
             ActiveHeatMissiles.Remove(this);
         }
@@ -201,6 +203,15 @@ namespace JetCombat.Weapons
                     flameGo.transform.localPosition = new Vector3(0f, 0f, -0.9f);
                     flameGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                     fireTrail = flameGo.GetComponentInChildren<ParticleSystem>(true);
+                    fireLights = flameGo.GetComponentsInChildren<Light>(true);
+                    for (int i = 0; i < fireLights.Length; i++)
+                    {
+                        if (fireLights[i] != null)
+                        {
+                            fireLights[i].enabled = false;
+                            fireLights[i].shadows = LightShadows.None;
+                        }
+                    }
                     var pss = flameGo.GetComponentsInChildren<ParticleSystem>(true);
                     for (int i = 0; i < pss.Length; i++)
                     {
@@ -346,6 +357,7 @@ namespace JetCombat.Weapons
             decoyChaff = null;
             if (explosionVisual != null) explosionVisual.SetActive(false);
             if (fireTrail != null) fireTrail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            SetFireLightsEnabled(false);
             if (smokePlumePs != null) smokePlumePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (smokeTrail != null)
             {
@@ -420,6 +432,7 @@ namespace JetCombat.Weapons
             if (!isBomb)
             {
                 if (fireTrail != null) fireTrail.Play(true);
+                SetFireLightsEnabled(true);
                 if (smokePlumePs != null) smokePlumePs.Play(true);
                 if (smokeTrail != null)
                 {
@@ -479,6 +492,7 @@ namespace JetCombat.Weapons
             SetupLaunchPhysics(inheritedVelocity, dir, worldRot, shooterColliders, initSpd, false);
 
             if (fireTrail != null) fireTrail.Play(true);
+            SetFireLightsEnabled(true);
             if (smokePlumePs != null) smokePlumePs.Play(true);
             if (smokeTrail != null)
             {
@@ -486,6 +500,15 @@ namespace JetCombat.Weapons
                 smokeTrail.emitting = true;
             }
             TriggerLaunchPuff();
+        }
+
+        private void SetFireLightsEnabled(bool on)
+        {
+            if (fireLights == null) return;
+            for (int i = 0; i < fireLights.Length; i++)
+            {
+                if (fireLights[i] != null) fireLights[i].enabled = on;
+            }
         }
 
         private void TriggerLaunchPuff()
@@ -530,6 +553,7 @@ namespace JetCombat.Weapons
             SetupLaunchPhysics(inheritedVelocity, dir, worldRot, jetColliders, initSpeed, false);
 
             if (fireTrail != null) fireTrail.Play(true);
+            SetFireLightsEnabled(true);
             if (smokePlumePs != null) smokePlumePs.Play(true);
             if (smokeTrail != null)
             {

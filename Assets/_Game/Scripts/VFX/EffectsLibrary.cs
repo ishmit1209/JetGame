@@ -21,7 +21,8 @@ namespace JetCombat.VFX
         HitSparks = 12,
         HitDust = 13,
         MuzzleFlash = 14,
-        GunSmoke = 15
+        GunSmoke = 15,
+        MissileExplosion = 16
     }
 
     [Serializable]
@@ -44,6 +45,8 @@ namespace JetCombat.VFX
         public string displayName;
         public GameObject prefab;
         [Min(0.1f)] public float baseScale = 1f;
+        [Tooltip("Visual-only scale multiplier (does not affect damage radius or camera shake).")]
+        [Min(0.1f)] public float visualScale = 1f;
         [Min(0.1f)] public float baseDuration = 10f;
         public bool hasSecondaryExplosion;
         [Min(0.1f)] public float secondaryDelay = 0.6f;

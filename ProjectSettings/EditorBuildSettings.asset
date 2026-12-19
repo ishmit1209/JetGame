@@ -11,6 +11,21 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/FlightTest.unity
     guid: 65c4e8eb7a451fa4ca4d4de97785a93a
+  - enabled: 1
+    path: Assets/_Game/Scenes/Map_AlpineValley.unity
+    guid: f0c92b4aa81c50247a8b5ed17dde51c4
+  - enabled: 1
+    path: Assets/_Game/Scenes/Map_ArcticFjord.unity
+    guid: b1faef79704e93644a71961a779dc757
+  - enabled: 1
+    path: Assets/_Game/Scenes/Map_DesertCanyon.unity
+    guid: fa6904e6f20fe134cb9f666df94bee1c
+  - enabled: 1
+    path: Assets/_Game/Scenes/Map_VolcanicRidge.unity
+    guid: c06bd1b27af28834f9814b3df328dd97
+  - enabled: 1
+    path: Assets/_Game/Scenes/Map_OceanicArchipelago.unity
+    guid: a01369115403d784a92479cd32432db4
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 290a6e6411d135049940bec2237b8938, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

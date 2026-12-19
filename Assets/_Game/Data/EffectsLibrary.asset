@@ -17,37 +17,41 @@ MonoBehaviour:
     displayName: Ground Explosion
     prefab: {fileID: 139810950878332677, guid: 02c80bea25a82d74f90234c51c6dce07, type: 3}
     baseScale: 1
-    baseDuration: 30
+    visualScale: 2.5
+    baseDuration: 50
     hasSecondaryExplosion: 0
     secondaryDelay: 0.6
     secondaryScale: 1.25
     spawnsPersistentFire: 1
     persistentFireDuration: 25
   - id: 1
-    displayName: Bomb Explosion (x2.5)
+    displayName: Bomb Explosion
     prefab: {fileID: 3233203920863725094, guid: ed963936676213c4fb57d53c453b5712, type: 3}
     baseScale: 1
-    baseDuration: 35
+    visualScale: 4
+    baseDuration: 60
     hasSecondaryExplosion: 0
     secondaryDelay: 0.6
     secondaryScale: 1.25
     spawnsPersistentFire: 1
-    persistentFireDuration: 25
+    persistentFireDuration: 28
   - id: 2
-    displayName: Fuel Tank Explosion (x2 + Secondary)
+    displayName: Fuel Tank Explosion
     prefab: {fileID: 8813358697167715370, guid: 73b7d04ef78be0f43976c1f0d0eaf7e9, type: 3}
     baseScale: 1
-    baseDuration: 38
+    visualScale: 3.5
+    baseDuration: 60
     hasSecondaryExplosion: 1
     secondaryDelay: 0.65
     secondaryScale: 1.15
     spawnsPersistentFire: 1
     persistentFireDuration: 30
   - id: 3
-    displayName: Small Explosion (x0.6)
+    displayName: Small Explosion
     prefab: {fileID: 1064870608093358016, guid: 324e9d97772fbfb43921e2df1c64c177, type: 3}
     baseScale: 1
-    baseDuration: 18
+    visualScale: 1
+    baseDuration: 25
     hasSecondaryExplosion: 0
     secondaryDelay: 0.6
     secondaryScale: 1.25
@@ -57,7 +61,19 @@ MonoBehaviour:
     displayName: Air Explosion
     prefab: {fileID: 2982995712855094144, guid: f5624f47389aa2b4582f8333833613e6, type: 3}
     baseScale: 1
-    baseDuration: 14
+    visualScale: 3
+    baseDuration: 20
+    hasSecondaryExplosion: 0
+    secondaryDelay: 0.6
+    secondaryScale: 1.25
+    spawnsPersistentFire: 0
+    persistentFireDuration: 25
+  - id: 16
+    displayName: Missile Hit Explosion
+    prefab: {fileID: 139810950878332677, guid: 02c80bea25a82d74f90234c51c6dce07, type: 3}
+    baseScale: 1
+    visualScale: 2.5
+    baseDuration: 30
     hasSecondaryExplosion: 0
     secondaryDelay: 0.6
     secondaryScale: 1.25
@@ -67,7 +83,8 @@ MonoBehaviour:
     displayName: Missile Launch Puff
     prefab: {fileID: 8489855670068079297, guid: 9f59a1d8810e3e54683d6ce8e7720c84, type: 3}
     baseScale: 1
-    baseDuration: 4.5
+    visualScale: 1.5
+    baseDuration: 5
     hasSecondaryExplosion: 0
     secondaryDelay: 0.6
     secondaryScale: 1.25
@@ -77,6 +94,7 @@ MonoBehaviour:
     displayName: Missile Motor Flame
     prefab: {fileID: 3191277740536796813, guid: cb83e94f7ea07cf4e9b70060389569ee, type: 3}
     baseScale: 1
+    visualScale: 1
     baseDuration: 6
     hasSecondaryExplosion: 0
     secondaryDelay: 0.6
@@ -87,7 +105,8 @@ MonoBehaviour:
     displayName: Persistent Ground Fire
     prefab: {fileID: 2158575342934394328, guid: 6637acce6453ff74d8654312f5675be6, type: 3}
     baseScale: 1
-    baseDuration: 25
+    visualScale: 1.5
+    baseDuration: 28
     hasSecondaryExplosion: 0
     secondaryDelay: 0.6
     secondaryScale: 1.25

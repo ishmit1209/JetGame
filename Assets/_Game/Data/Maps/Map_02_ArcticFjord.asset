@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JetCombat.Missions.MapData
   mapName: Arctic Fjord
   previewSprite: {fileID: 0}
-  sceneName: FlightTest
-  isLocked: 1
+  sceneName: Map_ArcticFjord
+  isLocked: 0
   lockedLabel: Coming soon

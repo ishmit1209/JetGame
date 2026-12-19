@@ -19,12 +19,23 @@ namespace JetCombat.VFX.Editor
         public static void RebuildAll()
         {
             EnsureFolders();
+            EnableUrpDepthTexture();
+
+            string[] flipbookPaths =
+            {
+                "Assets/_Game/VFX/Textures/Smoke_Puff_Flipbook.png",
+                "Assets/_Game/VFX/Textures/MuzzleFlash_Flipbook.png",
+                "Assets/_Game/VFX/Textures/Vapor_Puff.png",
+                "Assets/_Game/VFX/Textures/FlareRadialGlow.png",
+                "Assets/_Game/VFX/Textures/Explosion FREE 1.png",
+                "Assets/_Game/VFX/Textures/Explosion FREE 2.png"
+            };
+            for (int i = 0; i < flipbookPaths.Length; i++) EnsureFlipbookTextureSettings(flipbookPaths[i]);
 
             Texture2D smokeFlip = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/VFX/Textures/Smoke_Puff_Flipbook.png");
             Texture2D flashFlip = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/VFX/Textures/MuzzleFlash_Flipbook.png");
             Texture2D glowTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/VFX/Textures/FlareRadialGlow.png");
             Texture2D exp1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/VFX/Textures/Explosion FREE 1.png");
-            Texture2D exp2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/VFX/Textures/Explosion FREE 2.png");
             Texture2D vaporTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/VFX/Textures/Vapor_Puff.png");
 
             Material heatHazeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Vefects/Free Fire VFX URP/Materials/M_VFX_Heat_Haze_01.mat");
@@ -32,7 +43,7 @@ namespace JetCombat.VFX.Editor
 
             Material matFlashAdd = CreateParticleMaterial("Mat_VFX_Flash_Add", flashFlip != null ? flashFlip : glowTex, additive: true, lit: false, softFade: 1.5f);
             Material matFireCore = CreateParticleMaterial("Mat_VFX_Fireball_Core", flashFlip != null ? flashFlip : exp1Tex, additive: true, lit: false, softFade: 1.2f);
-            Material matFireOuter = CreateParticleMaterial("Mat_VFX_Fireball_Outer", exp2Tex != null ? exp2Tex : smokeFlip, additive: false, lit: false, softFade: 1.0f);
+            Material matFireOuter = CreateParticleMaterial("Mat_VFX_Fireball_Outer", smokeFlip, additive: false, lit: false, softFade: 1.4f);
             Material matSmokeCol = CreateParticleMaterial("Mat_VFX_SmokeColumn_Lit", smokeFlip, additive: false, lit: true, softFade: 2.0f);
             Material matWhiteSmoke = CreateParticleMaterial("Mat_VFX_WhiteSmoke_Lit", smokeFlip != null ? smokeFlip : vaporTex, additive: false, lit: true, softFade: 1.8f);
             Material matDustWave = CreateParticleMaterial("Mat_VFX_DustWave_Lit", smokeFlip != null ? smokeFlip : vaporTex, additive: false, lit: true, softFade: 1.6f);
@@ -102,14 +113,60 @@ namespace JetCombat.VFX.Editor
             mat.SetColor("_BaseColor", Color.white);
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
             if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", additive ? 2f : 0f);
+            if (mat.HasProperty("_AlphaClip")) mat.SetFloat("_AlphaClip", 0f);
+            if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            if (mat.HasProperty("_SrcBlendAlpha")) mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            if (mat.HasProperty("_DstBlendAlpha")) mat.SetFloat("_DstBlendAlpha", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
             if (mat.HasProperty("_SoftParticlesEnabled")) mat.SetFloat("_SoftParticlesEnabled", 1f);
             if (mat.HasProperty("_SoftParticleFadeParams")) mat.SetVector("_SoftParticleFadeParams", new Vector4(0f, softFade, 0f, 0f));
             if (mat.HasProperty("_SoftParticlesNearFadeDistance")) mat.SetFloat("_SoftParticlesNearFadeDistance", 0f);
             if (mat.HasProperty("_SoftParticlesFarFadeDistance")) mat.SetFloat("_SoftParticlesFarFadeDistance", softFade);
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.EnableKeyword("_SOFTPARTICLES_ON");
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.DisableKeyword("_ALPHAMODULATE_ON");
+            if (additive) mat.EnableKeyword("_BLENDMODE_ADD"); else mat.DisableKeyword("_BLENDMODE_ADD");
+            mat.SetOverrideTag("RenderType", "Transparent");
             mat.renderQueue = additive ? 3050 : 3000;
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static void EnsureFlipbookTextureSettings(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return;
+            bool changed = false;
+            if (!importer.sRGBTexture) { importer.sRGBTexture = true; changed = true; }
+            if (importer.alphaSource != TextureImporterAlphaSource.FromInput) { importer.alphaSource = TextureImporterAlphaSource.FromInput; changed = true; }
+            if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; changed = true; }
+            if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; changed = true; }
+            if (!importer.mipmapEnabled) { importer.mipmapEnabled = true; changed = true; }
+            if (importer.mipMapsPreserveCoverage) { importer.mipMapsPreserveCoverage = false; changed = true; }
+            if (changed) importer.SaveAndReimport();
+        }
+
+        private static void EnableUrpDepthTexture()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset");
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guids[i]);
+                var urp = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>(p);
+                if (urp == null) continue;
+                var so = new SerializedObject(urp);
+                var prop = so.FindProperty("m_RequireDepthTexture");
+                if (prop != null && !prop.boolValue)
+                {
+                    prop.boolValue = true;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(urp);
+                }
+            }
         }
 
         private static Material CreateLitSolidMaterial(string name, Color color)
@@ -174,23 +231,22 @@ namespace JetCombat.VFX.Editor
             SetupFlipbook(outerPs, 8, 8);
             SetupRenderer(outerPs, matFireOuter, 0);
 
-            // (c) Secondary Billowing Smoke Column (80-200m rise, 20-40s, lit orange from below)
+            // (c) Secondary Billowing Smoke Column (150-300m rise, 30-60s, lit orange from below)
             if (includeColumn)
             {
                 var smokeGo = CreateChild(root, "SmokeColumn_Billow");
                 var smokePs = smokeGo.AddComponent<ParticleSystem>();
-                float lifeMin = extraDenseBlack ? 26f : 20f;
-                float lifeMax = extraDenseBlack ? 38f : 32f;
-                int burstCount = extraDenseBlack ? 36 : 26;
-                ConfigureBase(smokePs, 4.0f, 64, lifeMin, lifeMax, 13f * scaleMult, new Color(0.14f, 0.13f, 0.13f, 0.94f), ParticleSystemSimulationSpace.World);
+                float lifeMin = extraDenseBlack ? 38f : 30f;
+                float lifeMax = extraDenseBlack ? 58f : 48f;
+                int burstCount = extraDenseBlack ? 42 : 30;
+                ConfigureBase(smokePs, 4.5f, 72, lifeMin, lifeMax, 14f * scaleMult, new Color(0.14f, 0.13f, 0.13f, 0.94f), ParticleSystemSimulationSpace.World);
                 AddBurst(smokePs, (short)burstCount, 0.18f, 1, 0f);
                 var em = smokePs.emission;
-                em.rateOverTime = extraDenseBlack ? 6f : 4f;
-                SetupShapeSphere(smokePs, 3.2f * scaleMult);
-                SetupVelocityUp(smokePs, 6.5f * scaleMult, 11f * scaleMult);
-                SetupNoise(smokePs, 1.8f, 0.25f);
-                SetupSizeOverLifetime(smokePs, 0.65f, 2.6f);
-                // Orange under-lit at birth, transitioning to dense black/dark grey, thinning out
+                em.rateOverTime = extraDenseBlack ? 7f : 5f;
+                SetupShapeSphere(smokePs, 3.6f * scaleMult);
+                SetupVelocityUp(smokePs, 7.5f * scaleMult, 12.5f * scaleMult);
+                SetupNoise(smokePs, 2.0f, 0.25f);
+                SetupSizeOverLifetime(smokePs, 0.65f, 2.8f);
                 SetupColorFade(smokePs, new Color(0.55f, 0.28f, 0.12f, 0.95f), new Color(0.10f, 0.10f, 0.11f, 0.85f), 0f);
                 SetupFlipbook(smokePs, 8, 8);
                 SetupRenderer(smokePs, matSmokeCol, -1);
@@ -387,8 +443,10 @@ namespace JetCombat.VFX.Editor
             var lt = lightGo.AddComponent<Light>();
             lt.type = LightType.Point;
             lt.color = new Color(1f, 0.68f, 0.28f);
-            lt.range = 24f;
-            lt.intensity = 6f;
+            lt.range = 10f;
+            lt.intensity = 4.5f;
+            lt.shadows = LightShadows.None;
+            lt.enabled = false;
 
             return SavePrefab(root, prefabName);
         }
@@ -458,14 +516,15 @@ namespace JetCombat.VFX.Editor
 
             lib.entries = new[]
             {
-                new EffectEntry { id = EffectId.GroundExplosion, displayName = "Ground Explosion", prefab = vehExp, baseScale = 1f, baseDuration = 30f, spawnsPersistentFire = true, persistentFireDuration = 25f },
-                new EffectEntry { id = EffectId.BombExplosion, displayName = "Bomb Explosion (x2.5)", prefab = bombExp, baseScale = 1f, baseDuration = 35f, spawnsPersistentFire = true, persistentFireDuration = 25f },
-                new EffectEntry { id = EffectId.FuelTankExplosion, displayName = "Fuel Tank Explosion (x2 + Secondary)", prefab = fuelExp, baseScale = 1f, baseDuration = 38f, hasSecondaryExplosion = true, secondaryDelay = 0.65f, secondaryScale = 1.15f, spawnsPersistentFire = true, persistentFireDuration = 30f },
-                new EffectEntry { id = EffectId.SmallExplosion, displayName = "Small Explosion (x0.6)", prefab = smallExp, baseScale = 1f, baseDuration = 18f },
-                new EffectEntry { id = EffectId.AirExplosion, displayName = "Air Explosion", prefab = airExp, baseScale = 1f, baseDuration = 14f },
-                new EffectEntry { id = EffectId.MissileLaunchPuff, displayName = "Missile Launch Puff", prefab = launchPuff, baseScale = 1f, baseDuration = 4.5f },
-                new EffectEntry { id = EffectId.MissileMotorFlame, displayName = "Missile Motor Flame", prefab = missileFlame, baseScale = 1f, baseDuration = 6f },
-                new EffectEntry { id = EffectId.PersistentFire, displayName = "Persistent Ground Fire", prefab = persistentFire, baseScale = 1f, baseDuration = 25f }
+                new EffectEntry { id = EffectId.GroundExplosion, displayName = "Ground Explosion", prefab = vehExp, baseScale = 1f, visualScale = 2.5f, baseDuration = 50f, spawnsPersistentFire = true, persistentFireDuration = 25f },
+                new EffectEntry { id = EffectId.BombExplosion, displayName = "Bomb Explosion", prefab = bombExp, baseScale = 1f, visualScale = 4.0f, baseDuration = 60f, spawnsPersistentFire = true, persistentFireDuration = 28f },
+                new EffectEntry { id = EffectId.FuelTankExplosion, displayName = "Fuel Tank Explosion", prefab = fuelExp, baseScale = 1f, visualScale = 3.5f, baseDuration = 60f, hasSecondaryExplosion = true, secondaryDelay = 0.65f, secondaryScale = 1.15f, spawnsPersistentFire = true, persistentFireDuration = 30f },
+                new EffectEntry { id = EffectId.SmallExplosion, displayName = "Small Explosion", prefab = smallExp, baseScale = 1f, visualScale = 1.0f, baseDuration = 25f },
+                new EffectEntry { id = EffectId.AirExplosion, displayName = "Air Explosion", prefab = airExp, baseScale = 1f, visualScale = 3.0f, baseDuration = 20f },
+                new EffectEntry { id = EffectId.MissileExplosion, displayName = "Missile Hit Explosion", prefab = vehExp, baseScale = 1f, visualScale = 2.5f, baseDuration = 30f },
+                new EffectEntry { id = EffectId.MissileLaunchPuff, displayName = "Missile Launch Puff", prefab = launchPuff, baseScale = 1f, visualScale = 1.5f, baseDuration = 5f },
+                new EffectEntry { id = EffectId.MissileMotorFlame, displayName = "Missile Motor Flame", prefab = missileFlame, baseScale = 1f, visualScale = 1f, baseDuration = 6f },
+                new EffectEntry { id = EffectId.PersistentFire, displayName = "Persistent Ground Fire", prefab = persistentFire, baseScale = 1f, visualScale = 1.5f, baseDuration = 28f }
             };
 
             EditorUtility.SetDirty(lib);
