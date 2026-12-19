@@ -110,7 +110,7 @@ namespace JetCombat.Editor
             td.treePrototypes = oldProtos; td.detailPrototypes = new DetailPrototype[0];
             terr.terrainData = td; terr.GetComponent<TerrainCollider>().terrainData = td;
             terr.transform.position = new Vector3(-L.size / 2f, L.baseY, -L.size / 2f);
-            terr.heightmapPixelError = 4f; terr.basemapDistance = 30000f; terr.treeDistance = 3500f; terr.treeBillboardDistance = 1200f; terr.detailObjectDistance = 0f; terr.drawInstanced = true;
+            terr.heightmapPixelError = 5f; terr.basemapDistance = 9000f; terr.treeDistance = 3500f; terr.treeBillboardDistance = 900f; terr.treeMaximumFullLODCount = 150; terr.shadowCastingMode = ShadowCastingMode.Off; terr.detailObjectDistance = 0f; terr.drawInstanced = true;
 
             foreach (var n in new[] { "Landmarks", "LakeWater", "AlpineWaterAndVillages" }) { var g = R(n); if (g != null) UnityEngine.Object.DestroyImmediate(g); }
 
